@@ -1,3 +1,4 @@
+import { apiUrl, nativeApp, mobileRedirect, mobileLogoutRedirect, openIdentity } from './mobile';
 import type { BusinessBranding } from '../business-profile/business-profile.service';
 import { environment } from '../../environments/environment';
 import { authorizationUrl, consumeVerifier } from './oidc';
@@ -151,13 +152,13 @@ export class AuthService {
   }
 
   async loginWithKeycloak(): Promise<void> {
-    const url = new URL(await authorizationUrl(environment, window.location.origin, sessionStorage));
+    const url = new URL(await authorizationUrl(environment, window.location.origin, sessionStorage, crypto, false, nativeApp ? mobileRedirect : undefined));
     if (sessionStorage.getItem(AuthService.FORCE_FRESH_LOGIN_KEY) === 'true') {
       sessionStorage.removeItem(AuthService.FORCE_FRESH_LOGIN_KEY);
       url.searchParams.set('prompt', 'login');
       url.searchParams.set('max_age', '0');
     }
-    window.location.href = url.toString();
+    await openIdentity(url.toString());
   }
 
   checkAvailability(): Observable<unknown> {
@@ -165,7 +166,7 @@ export class AuthService {
   }
 
   async resetPasswordWithKeycloak(): Promise<void> {
-    window.location.href = await authorizationUrl(environment, window.location.origin, sessionStorage, crypto, true);
+    await openIdentity(await authorizationUrl(environment, window.location.origin, sessionStorage, crypto, true, nativeApp ? mobileRedirect : undefined));
   }
 
   validateSession(): Observable<User> {
@@ -189,7 +190,7 @@ export class AuthService {
   }
 
   exchangeCodeForToken(code: string, state?: string): Observable<User> {
-    const redirectUri = `${window.location.origin}/login/callback`;
+    const redirectUri = nativeApp ? mobileRedirect : `${window.location.origin}/login/callback`;
 
     // Exchange the authorization code for a session on the backend
     // The backend (BFF) stores the tokens and returns only user info
@@ -219,7 +220,7 @@ export class AuthService {
   async logout(): Promise<void> {
     // Finish clearing the BFF session before leaving the application.
     try {
-      const response = await fetch('/api/logout', { method: 'POST', credentials: 'include', keepalive: true,
+      const response = await fetch(apiUrl('/api/logout'), { method: 'POST', credentials: 'include', keepalive: true,
         signal: AbortSignal.timeout(10000) });
       if (!response.ok) console.warn('Local logout returned status', response.status);
     } catch {
@@ -244,9 +245,9 @@ export class AuthService {
     // Logout from Keycloak and redirect back to home page
     const baseUrl = window.location.origin;
     const keycloakLogoutUrl = `${environment.keycloakBaseUrl}/realms/${environment.keycloakRealm}/protocol/openid-connect/logout`;
-    const redirectUri = encodeURIComponent(`${baseUrl}/`);
+    const redirectUri = encodeURIComponent(nativeApp ? mobileLogoutRedirect : `${baseUrl}/`);
 
-    window.location.href = `${keycloakLogoutUrl}?client_id=arena-ui&post_logout_redirect_uri=${redirectUri}`;
+    await openIdentity(`${keycloakLogoutUrl}?client_id=arena-ui&post_logout_redirect_uri=${redirectUri}`);
   }
 
   logoutAfterAccessDenied(message: string): void {
@@ -254,7 +255,7 @@ export class AuthService {
     // actual access error is visible. Redirecting to Keycloak's end-session
     // endpoint without an id_token_hint opens its logout confirmation page
     // and makes a rejected login look like an unexpected logout.
-    fetch('/api/logout', { method: 'POST', credentials: 'include', keepalive: true }).catch(() => undefined);
+    fetch(apiUrl('/api/logout'), { method: 'POST', credentials: 'include', keepalive: true }).catch(() => undefined);
     localStorage.clear();
     sessionStorage.clear();
     sessionStorage.setItem(AuthService.ACCESS_DENIED_MESSAGE_KEY, message);

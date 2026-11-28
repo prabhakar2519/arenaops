@@ -2,7 +2,7 @@ import {facilityCheckinUrl} from '../checkin/facility-qr.utils';
 import {MVP_FEATURES} from '../features';
 import {BarcodeFormat,QRCodeWriter} from '@zxing/library';
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DashboardInformationService } from './dashboard-information.service';
@@ -12,7 +12,20 @@ import { AuthService } from '../services/auth';
 import { RunningDashboard, RunningSession, RunningSessionsService, SessionFacility,CustomerCheckin,FacilityQr,StopQuote,DiscountInbox,DiscountRequest } from './running-sessions.service';
 
 @Component({ selector: 'app-running-dashboard', standalone: true, imports: [CommonModule, FormsModule, RouterLink], templateUrl: './running-dashboard.component.html', styleUrls: ['./running-dashboard.component.scss','./dashboard-structure.scss'] })
-export class RunningDashboardComponent implements OnInit, OnDestroy {
+export class RunningDashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
+  @ViewChild('dashboardTabs') private dashboardTabs?: ElementRef<HTMLElement>;
+  private revealedTab?: HTMLElement;
+  ngAfterViewChecked(): void {
+    const strip = this.dashboardTabs?.nativeElement;
+    const selected = strip?.querySelector<HTMLElement>('button.active');
+    if (!strip || !selected || selected === this.revealedTab) return;
+    this.revealedTab = selected;
+    // Scroll only the strip: scrollIntoView would also move the page vertically.
+    const bounds = strip.getBoundingClientRect();
+    const tab = selected.getBoundingClientRect();
+    if (tab.left < bounds.left + 8) strip.scrollLeft -= bounds.left + 8 - tab.left;
+    else if (tab.right > bounds.right - 8) strip.scrollLeft += tab.right - bounds.right + 8;
+  }
 readonly features=MVP_FEATURES;  private readonly service = inject(RunningSessionsService);
   readonly auth = inject(AuthService);
   readonly information = inject(DashboardInformationService);
@@ -53,6 +66,7 @@ readonly features=MVP_FEATURES;  private readonly service = inject(RunningSessio
   get bookableFacilities(): SessionFacility[] { return (this.data?.facilities || []).filter(f=>(!this.features.snookerFacilitiesOnly||f.sport==='SNOOKER')&&f.active && f.configured && Number(f.hourlyRate)>0); }
   openReservation(): void { const facility=this.bookableFacilities[0]; if(facility)this.openStart(facility,true); }
   stopTarget: RunningSession | null = null;
+  cancelConfirmation = false;
   paidAmount = '';
   stopQuote:StopQuote|null=null;quoteLoading=false;discountAmount=0;discountReason='';private quoteGeneration=0;
   inbox:DiscountInbox={canApprove:false,requests:[]};decisionTarget:DiscountRequest|null=null;decisionApprove=true;decisionReason='';
@@ -119,7 +133,7 @@ readonly features=MVP_FEATURES;  private readonly service = inject(RunningSessio
   refresh(showLoading = true): void {
     if (showLoading) this.loading = true;
     this.service.dashboard().subscribe({
-      next: value => { this.data = value; this.information.setFacilitySnapshot(value);this.loadInbox();this.loadCheckins(); this.error = ''; this.errorCorrelationId = undefined; this.loading = false; },
+      next: value => { const autoCancelled=(this.data?.running||[]).some(session=>session.longRunningApprovalRequired&&!value.running.some(current=>current.id===session.id)&&value.recent.some(closed=>closed.id===session.id&&closed.status==='CANCELLED'&&closed.stopType==='LONG_RUNNING_TIMEOUT'));this.data = value; if(autoCancelled){this.activeTab='HISTORY';this.message='An unapproved long-running session was cancelled. It is now in Recent sessions.';} this.information.setFacilitySnapshot(value);this.loadInbox();this.loadCheckins(); this.error = ''; this.errorCorrelationId = undefined; this.loading = false; },
       error: failure => {
         const error = apiError(failure);
         this.error = error.description;
@@ -133,6 +147,7 @@ readonly features=MVP_FEATURES;  private readonly service = inject(RunningSessio
   get heroImage(): string { return this.data?.facilitySummary[0]?.sport === 'BADMINTON' ? '/images/games/badminton/badminton-2.jpg' : '/snooker_legends_hero.png'; }
   sportIcon(sport: string): string { return sport.toUpperCase() === 'BADMINTON' ? '🏸' : sport.toUpperCase() === 'SNOOKER' ? '🎱' : '◈'; }
   get running(): RunningSession[] { return this.data?.running || []; }
+  get longRunningApprovals(): RunningSession[] { return this.running.filter(session => session.longRunningApprovalRequired); }
   get available(): SessionFacility[] { return (this.data?.facilities || []).filter(facility => facility.available); }
   get reserved(): RunningSession[] { return this.data?.reserved || []; }
   reservationsFor(facilityId:number): RunningSession[] { return this.reserved.filter(s=>s.facilityId===facilityId).sort((a,b)=>(a.reservedStart || '').localeCompare(b.reservedStart || '')); }
@@ -148,9 +163,21 @@ readonly features=MVP_FEATURES;  private readonly service = inject(RunningSessio
     const request = this.reservationMode ? this.service.reserve(this.startTarget.id, this.playerName.trim(),this.reservedStart,this.reservedEnd) : this.service.start(this.startTarget.id, this.playerName.trim(),this.plannedEndAt || undefined,this.playerMobile.trim()||undefined);
     request.subscribe({ next: () => { this.busy = false; this.startTarget = null; this.message = this.reservationMode ? 'Facility reserved.' : 'Session started.'; this.activeTab = this.reservationMode ? 'RESERVED' : 'RUNNING'; this.refresh(); }, error: failure => { this.busy = false; this.error = failure?.status===409 ? 'That facility is already booked or running during the selected time. Choose another time or facility.' : apiError(failure).description; } });
   }
-  openStop(session:RunningSession):void {if(this.busy)return;this.stopTarget=session;this.stopQuote=null;this.discountAmount=0;this.discountReason='';this.quickStop=false;this.markUnsettled=false;this.paidAmount='';this.error='';this.refreshStopQuote();}
+  openStop(session:RunningSession):void {if(this.busy)return;this.stopTarget=session;this.cancelConfirmation=false;this.stopQuote=null;this.discountAmount=0;this.discountReason='';this.quickStop=false;this.markUnsettled=false;this.paidAmount='';this.error='';this.refreshStopQuote();}
   refreshStopQuote():void {if(!this.stopTarget||this.quoteLoading||this.busy)return;const target=this.stopTarget;const generation=++this.quoteGeneration;this.quoteLoading=true;this.stopQuote=null;this.error='';this.service.quote(target.id).subscribe({next:quote=>{if(generation!==this.quoteGeneration){this.service.cancelQuote(target.id,quote.token).subscribe({error:()=>{}});return;}this.stopQuote=quote;this.quoteLoading=false;this.paidAmount=String(this.payable);},error:e=>{if(generation===this.quoteGeneration){this.quoteLoading=false;this.error=apiError(e).description;}}});}
-  closeStop():void {if(this.busy)return;const target=this.stopTarget,quote=this.stopQuote;this.quoteGeneration++;this.quoteLoading=false;this.stopTarget=null;this.stopQuote=null;if(target&&quote)this.service.cancelQuote(target.id,quote.token).subscribe({error:()=>{}});}
+  closeStop():void {if(this.busy)return;const target=this.stopTarget,quote=this.stopQuote;this.quoteGeneration++;this.quoteLoading=false;this.stopTarget=null;this.stopQuote=null;this.cancelConfirmation=false;if(target&&quote)this.service.cancelQuote(target.id,quote.token).subscribe({error:()=>{}});}
+
+  cancelRunningSession():void {
+    if(!this.stopTarget||this.busy)return;
+    const target=this.stopTarget;this.busy=true;this.error='';
+    this.service.cancelActive(target.id).subscribe({next:()=>{this.busy=false;this.closeStop();this.activeTab='HISTORY';this.message='Session cancelled without charge.';this.refresh();},error:failure=>{this.busy=false;this.error=apiError(failure).description;}});
+  }
+
+  decideLongRunning(session:RunningSession,approve:boolean):void {
+    if(this.busy)return;
+    this.busy=true;this.error='';
+    this.service.decideLongRunning(session.id,approve).subscribe({next:result=>{this.busy=false;if(result.status==='CANCELLED')this.activeTab='HISTORY';this.message=result.status==='CANCELLED'?'Session cancelled because the 10-hour approval deadline passed.':approve?'Session approved to continue.':'Session rejected and cancelled without charge.';this.refresh();},error:failure=>{this.busy=false;this.error=apiError(failure).description;}});
+  }
 
   stop(): void {
     if (!this.stopTarget || !this.stopQuote || this.quoteLoading || this.busy) return;

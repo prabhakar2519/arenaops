@@ -48,6 +48,7 @@ export class DashboardInformationService {
   private readScope='';
   readonly attentionCount=computed(()=>this.alerts().reduce((total,alert)=>total+alert.count,0));
   readonly unreadAlerts=computed(()=>this.alerts().filter(alert=>this.readAlerts()[alert.id]!==this.alertRevision(alert)));
+  readonly unreadAttentionCount=computed(()=>this.unreadAlerts().reduce((total,alert)=>total+alert.count,0));
   notificationLabel():string {const n=this.unreadAlerts().length;return `Operational notifications, ${n} unread notification${n===1?'':'s'}`;}
   isUnread(alert:OperationalAlert):boolean{return this.readAlerts()[alert.id]!==this.alertRevision(alert);}
   private alertRevision(alert:OperationalAlert):string{return `${alert.count}:${alert.revision||''}`;}

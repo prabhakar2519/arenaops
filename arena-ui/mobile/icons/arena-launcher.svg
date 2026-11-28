@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-label="ArenaOps sports arena">
+  <path d="M42 29H66C79 29 85 39 85 54S79 79 66 79H42C29 79 23 69 23 54S29 29 42 29Z" fill="#0A6957" stroke="#FFFFFF" stroke-width="3.5"/>
+  <path d="M39 40H69Q72 40 72 43V65Q72 68 69 68H39Q36 68 36 65V43Q36 40 39 40Z" fill="#087F65" stroke="#FFFFFF" stroke-width="2.5"/>
+  <path d="M54 40V68M59 54A5 5 0 1 1 49 54A5 5 0 1 1 59 54Z" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+  <path d="M29 46V62M79 46V62" fill="none" stroke="#8DDFCA" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M49 84H59" fill="none" stroke="#F4C96B" stroke-width="3" stroke-linecap="round"/>
+</svg>

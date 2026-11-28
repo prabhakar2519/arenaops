@@ -1,4 +1,5 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
+import { MobileLifecycle } from './services/mobile-lifecycle';
+import { ApplicationConfig, provideAppInitializer, inject, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 
@@ -8,9 +9,10 @@ import { apiErrorInterceptor } from './api-error';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    provideAppInitializer(() => inject(MobileLifecycle).start()),
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([withCredentialsInterceptor, apiErrorInterceptor]))
+    provideHttpClient(withInterceptors([apiErrorInterceptor, withCredentialsInterceptor]))
   ]
 };

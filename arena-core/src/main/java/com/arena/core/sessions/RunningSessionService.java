@@ -35,6 +35,8 @@ public class RunningSessionService {
   @org.springframework.beans.factory.annotation.Autowired(required=false) private com.arena.core.publicclub.ClubCustomerService clubCustomers;
   public void validatePublicWindow(Long academy,Long facility,LocalDateTime from,LocalDateTime to){assertWindowAvailable(academy,facility,from,to,null);}
   private static final List<String> HISTORY_STATUSES = List.of("STOPPED", "UNCONFIRMED", "CANCELLED");
+  private static final Duration LONG_RUNNING_WARNING = Duration.ofHours(9);
+  private static final Duration LONG_RUNNING_LIMIT = Duration.ofHours(10);
   private final AcademyAuthorization authorization;
   private final AcademyPlayAreaRepository facilities;
   private final FacilityService facilityService;
@@ -121,6 +123,59 @@ public class RunningSessionService {
     session.setEndedAt(session.getStartedAt()); session.setStoppedAt(now(actor.academyId()));
     session.setStoppedBy(actor.user().getUsername()); session.setTotalAmount(BigDecimal.ZERO);
     return view(sessions.saveAndFlush(session), facility(actor.academyId(), session.getFacilityId()), sport(actor.academyId(), session.getSportId()));
+  }
+
+  public SessionView cancelActive(Jwt jwt, Long id) {
+    var actor = authorization.actor(jwt);
+    var session = lockedSession(id, actor.academyId());
+    requireOperator(actor, session.getSportId());
+    if (!"STARTED".equals(session.getStatus())) throw new ArenaOpsException(ErrorCode.INVALID_STATE);
+    cancelWithoutCharge(session, now(actor.academyId()), "MANUAL_CANCEL", actor.user().getUsername());
+    return view(sessions.saveAndFlush(session), facility(actor.academyId(), session.getFacilityId()), sport(actor.academyId(), session.getSportId()));
+  }
+
+  public SessionView decideLongRunning(Jwt jwt, Long id, boolean approve) {
+    var actor = authorization.actor(jwt);
+    var session = lockedSession(id, actor.academyId());
+    if (!actor.owner() && !actor.roles().contains("STAFF")) throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
+    requireOperator(actor, session.getSportId());
+    if (!"STARTED".equals(session.getStatus()) || session.getLongRunningApprovedAt() != null)
+      throw new ArenaOpsException(ErrorCode.INVALID_STATE);
+    LocalDateTime now = now(actor.academyId());
+    if (now.isBefore(session.getStartedAt().plus(LONG_RUNNING_WARNING))) throw new ArenaOpsException(ErrorCode.INVALID_STATE);
+    if (!now.isBefore(session.getStartedAt().plus(LONG_RUNNING_LIMIT))) {
+      cancelWithoutCharge(session, now, "LONG_RUNNING_TIMEOUT", null);
+    } else if (approve) {
+      session.setLongRunningApprovedAt(now);
+      session.setLongRunningApprovedBy(actor.user().getUsername());
+    } else {
+      cancelWithoutCharge(session, now, "LONG_REJECTED", actor.user().getUsername());
+    }
+    return view(sessions.saveAndFlush(session), facility(actor.academyId(), session.getFacilityId()), sport(actor.academyId(), session.getSportId()));
+  }
+
+  public void expireLongRunningSessions() {
+    for (var candidate : sessions.findByStatus("STARTED")) {
+      var session = sessions.findByIdAndAcademyIdForUpdate(candidate.getId(), candidate.getAcademyId()).orElse(null);
+      if (session == null || !"STARTED".equals(session.getStatus()) || session.getLongRunningApprovedAt() != null) continue;
+      LocalDateTime now = now(session.getAcademyId());
+      if (!now.isBefore(session.getStartedAt().plus(LONG_RUNNING_LIMIT))) {
+        cancelWithoutCharge(session, now, "LONG_RUNNING_TIMEOUT", null);
+        sessions.save(session);
+      }
+    }
+  }
+
+  private void cancelWithoutCharge(AcademyRunningSession session, LocalDateTime now, String reason, String stoppedBy) {
+    applyOpenPause(session, now);
+    session.setStatus("CANCELLED");
+    session.setStopType(reason);
+    session.setEndedAt(now);
+    session.setStoppedAt(now);
+    session.setStoppedBy(stoppedBy);
+    session.setOriginalAmount(BigDecimal.ZERO);
+    session.setTotalAmount(BigDecimal.ZERO);
+    session.setPaidAmount(BigDecimal.ZERO);
   }
 
   public SessionView stop(Jwt jwt, Long id, Stop request) {
@@ -297,11 +352,11 @@ public class RunningSessionService {
   private SessionView historyView(AcademyRunningSession s,AcademyAuthorization.Actor a){
     SessionView v=view(s);if(checkout.financial(a))return v;
     // History-only exception: original charge and coarse settlement state. Never operator-based financial access.
-    return new SessionView(v.id(),v.facilityId(),v.facilityCode(),v.facilityName(),v.sportId(),v.sport(),v.facilityType(),v.status(),v.startedAt(),v.endedAt(),v.stoppedAt(),v.pausedAt(),v.durationSeconds(),v.totalPausedSeconds(),null,null,null,null,null,v.paymentStatus(),v.playerName(),v.startedBy(),v.stoppedBy(),v.stopType(),v.reservedStart(),v.reservedEnd(),v.plannedEndAt(),v.originalAmount(),null,null,null,null,null,null,false,v.catalogueCode(),v.playerMobile());
+    return new SessionView(v.id(),v.facilityId(),v.facilityCode(),v.facilityName(),v.sportId(),v.sport(),v.facilityType(),v.status(),v.startedAt(),v.endedAt(),v.stoppedAt(),v.pausedAt(),v.durationSeconds(),v.totalPausedSeconds(),null,null,null,null,null,v.paymentStatus(),v.playerName(),v.startedBy(),v.stoppedBy(),v.stopType(),v.reservedStart(),v.reservedEnd(),v.plannedEndAt(),v.originalAmount(),null,null,null,null,null,null,false,v.catalogueCode(),v.playerMobile(),v.longRunningApprovalRequired(),v.longRunningDeadlineAt());
   }
   private SessionView redact(SessionView v,AcademyAuthorization.Actor a){
     if(checkout.financial(a)||java.util.Objects.equals(a.user().getUsername(),v.startedBy())||java.util.Objects.equals(a.user().getUsername(),v.stoppedBy()))return v;
-    return new SessionView(v.id(),v.facilityId(),v.facilityCode(),v.facilityName(),v.sportId(),v.sport(),v.facilityType(),v.status(),v.startedAt(),v.endedAt(),v.stoppedAt(),v.pausedAt(),v.durationSeconds(),v.totalPausedSeconds(),null,null,null,null,null,null,v.playerName(),v.startedBy(),v.stoppedBy(),v.stopType(),v.reservedStart(),v.reservedEnd(),v.plannedEndAt(),null,null,null,null,null,null,null,false,v.catalogueCode(),v.playerMobile());
+    return new SessionView(v.id(),v.facilityId(),v.facilityCode(),v.facilityName(),v.sportId(),v.sport(),v.facilityType(),v.status(),v.startedAt(),v.endedAt(),v.stoppedAt(),v.pausedAt(),v.durationSeconds(),v.totalPausedSeconds(),null,null,null,null,null,null,v.playerName(),v.startedBy(),v.stoppedBy(),v.stopType(),v.reservedStart(),v.reservedEnd(),v.plannedEndAt(),null,null,null,null,null,null,null,false,v.catalogueCode(),v.playerMobile(),v.longRunningApprovalRequired(),v.longRunningDeadlineAt());
   }
 
   private SessionView view(AcademyRunningSession session) {
@@ -310,6 +365,9 @@ public class RunningSessionService {
 
   private SessionView view(AcademyRunningSession session, AcademyPlayArea facility, AcademySport sport) {
     LocalDateTime end = session.getEndedAt() == null ? now(session.getAcademyId()) : session.getEndedAt();
+    LocalDateTime longRunningDeadline = session.getStartedAt().plus(LONG_RUNNING_LIMIT);
+    boolean approvalRequired = "STARTED".equals(session.getStatus()) && session.getLongRunningApprovedAt() == null
+        && !end.isBefore(session.getStartedAt().plus(LONG_RUNNING_WARNING));
     long seconds = "RESERVED".equals(session.getStatus()) ? 0 : billableSeconds(session, end);
     BigDecimal current = "STARTED".equals(session.getStatus()) ? amount(session.getRatePerHour(), seconds, sport.getCatalogueCode()) : zero(session.getTotalAmount());
     BigDecimal total = session.getTotalAmount(); BigDecimal paid = zero(session.getPaidAmount());
@@ -319,7 +377,7 @@ public class RunningSessionService {
         facility.getDisplayName() == null ? facility.getCode() : facility.getDisplayName(), sport.getId(), sport.getName(),
         facility.getFacilityType(), session.getStatus(), session.getStartedAt(), session.getEndedAt(), session.getStoppedAt(), session.getPausedAt(),
         seconds, session.getTotalPausedSeconds(), session.getRatePerHour(), current, total, paid, outstanding,
-        paymentStatus, session.getPlayerName(), session.getStartedBy(), session.getStoppedBy(), session.getStopType(),session.getReservedStart(),session.getReservedEnd(),session.getPlannedEndAt(),session.getOriginalAmount()==null?total:session.getOriginalAmount(),zero(session.getApprovedDiscount()),zero(session.getRequestedDiscount()),session.getDiscountStatus(),session.getDiscountReason(),session.getDiscountRequestId(),total==null?"RUNNING":outstanding.signum()==0?"SETTLED":"UNSETTLED",true,sport.getCatalogueCode(),clubCustomers==null||!"STARTED".equals(session.getStatus())?null:clubCustomers.sessionMobile(session.getAcademyId(),session.getId()));
+        paymentStatus, session.getPlayerName(), session.getStartedBy(), session.getStoppedBy(), session.getStopType(),session.getReservedStart(),session.getReservedEnd(),session.getPlannedEndAt(),session.getOriginalAmount()==null?total:session.getOriginalAmount(),zero(session.getApprovedDiscount()),zero(session.getRequestedDiscount()),session.getDiscountStatus(),session.getDiscountReason(),session.getDiscountRequestId(),total==null?"RUNNING":outstanding.signum()==0?"SETTLED":"UNSETTLED",true,sport.getCatalogueCode(),clubCustomers==null||!"STARTED".equals(session.getStatus())?null:clubCustomers.sessionMobile(session.getAcademyId(),session.getId()),approvalRequired,longRunningDeadline);
   }
 
   private AcademyRunningSession lockedSession(Long id, Long academyId) {

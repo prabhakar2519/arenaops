@@ -5,7 +5,6 @@ import { CommonModule } from '@angular/common';
 import { RouterLink, Router, NavigationEnd } from '@angular/router';
 import { AuthService } from '../services/auth';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ThemeService } from '../services/theme';
 
 @Component({
     selector: 'app-header',
@@ -18,7 +17,6 @@ export class HeaderComponent implements OnInit {
     auth = inject(AuthService);
     readonly information = inject(DashboardInformationService);
     get canSeeNotifications():boolean {return this.auth.hasRole('OWNER')||this.auth.hasRole('MANAGER');}
-    themeService = inject(ThemeService);
     router = inject(Router);
     linkCopied = false;
     showBookingLinkPanel = false;
@@ -133,10 +131,6 @@ export class HeaderComponent implements OnInit {
 
     login() {
         void this.router.navigate(['/login']);
-    }
-
-    toggleTheme() {
-        this.themeService.toggleTheme();
     }
 
     toggleBookingLinkPanel(): void {

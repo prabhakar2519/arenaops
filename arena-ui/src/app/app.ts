@@ -6,6 +6,7 @@ import { AuthService } from './services/auth';
 import { CommonModule } from '@angular/common';
 import {UiFeedbackComponent} from './ui/ui-feedback.component';
 import { SidebarComponent } from './sidebar/sidebar.component';
+import { ThemeService } from './services/theme';
 
 @Component({
   selector: 'app-root',
@@ -17,6 +18,7 @@ import { SidebarComponent } from './sidebar/sidebar.component';
 export class App implements OnInit {
   protected readonly title = signal('arena-ui');
   readonly auth = inject(AuthService);
+  private readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
 
   get publicCheckin():boolean {return window.location.pathname.startsWith('/public/')||clubHostname()||this.router.url.split(/[?#]/)[0]==='/check-in'||window.location.pathname==='/check-in';}

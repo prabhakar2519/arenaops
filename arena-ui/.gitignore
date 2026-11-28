@@ -1,0 +1,10 @@
+/artifacts/
+/android/.gradle/
+/android/local.properties
+/android/**/build/
+/android/captures/
+/android/.idea/
+*.apk
+*.aab
+*.jks
+*.keystore

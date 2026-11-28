@@ -1,0 +1,9 @@
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.17.xsd">
+ <changeSet id="long-running-sessions-01" author="arena">
+  <sql><![CDATA[
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_running_session
+ ADD COLUMN long_running_approved_at TIMESTAMP,
+ ADD COLUMN long_running_approved_by VARCHAR(100);
+  ]]></sql>
+ </changeSet>
+</databaseChangeLog>

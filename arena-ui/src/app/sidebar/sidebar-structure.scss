@@ -25,3 +25,10 @@
 /* Keep desktop navigation labels on one line without reducing typography. */
 .workspace-sidebar nav a { padding-inline:8px;gap:8px;white-space:nowrap; }
 .workspace-sidebar nav a>span { width:20px;flex:0 0 20px; }
+
+.mobile-nav-toggle {min-height:44px;cursor:pointer;}
+.workspace-sidebar :is(a,summary):focus-visible,.mobile-nav-toggle:focus-visible {outline:2px solid var(--brand);outline-offset:2px;}
+@media(max-width:900px) {
+  .mobile-nav-toggle {margin:8px 12px 0;}
+  .workspace-sidebar.open {box-sizing:border-box;width:min(300px,calc(100vw - 48px));overflow-y:auto;overscroll-behavior:contain;}
+}

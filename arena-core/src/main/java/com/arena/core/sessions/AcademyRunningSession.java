@@ -25,6 +25,8 @@ public class AcademyRunningSession {
   @Column(name = "reserved_start") private LocalDateTime reservedStart;
   @Column(name = "reserved_end") private LocalDateTime reservedEnd;
   @Column(name = "planned_end_at") private LocalDateTime plannedEndAt;
+  @Column(name = "long_running_approved_at") private LocalDateTime longRunningApprovedAt;
+  @Column(name = "long_running_approved_by", length = 100) private String longRunningApprovedBy;
   @Column(name = "ended_at") private LocalDateTime endedAt;
   @Column(name = "stopped_at") private LocalDateTime stoppedAt;
   @Column(name = "paused_at") private LocalDateTime pausedAt;

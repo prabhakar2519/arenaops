@@ -177,3 +177,17 @@ test('runtime config resolves from the current host root on every SPA route', ()
     }
   }
 });
+
+test('Android uses an exact private-scheme callback with the existing single-use PKCE state', async () => {
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
+  const config = { arenaEnv: 'sit', keycloakRealm: 'arena-sit', keycloakBaseUrl: 'https://sit.arenaops.in/auth' };
+  const url = new URL(await authorizationUrl(config, 'https://localhost', storage, webcrypto, false, 'in.arenaops.app://auth/login/callback'));
+  assert.equal(url.searchParams.get('redirect_uri'), 'in.arenaops.app://auth/login/callback');
+  assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
+  assert.throws(() => consumeVerifier('forged-state', storage), /verification failed/);
+  assert.throws(() => consumeVerifier(url.searchParams.get('state'), storage), /verification failed/);
+  const fresh = new URL(await authorizationUrl(config, 'https://localhost', storage, webcrypto, false, 'in.arenaops.app://auth/login/callback'));
+  assert.match(consumeVerifier(fresh.searchParams.get('state'), storage), /^[A-Za-z0-9_-]{43}$/);
+  assert.throws(() => consumeVerifier(fresh.searchParams.get('state'), storage), /verification failed/);
+});

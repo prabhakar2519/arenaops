@@ -37,3 +37,43 @@
 .attention-banner .attention-list {display:flex;flex-wrap:wrap;gap:8px 20px;margin:6px 0 0;}
 .attention-banner .attention-list a {color:var(--warning);text-decoration:underline;text-underline-offset:3px;line-height:1.5;}
 .floor-filters small {color:var(--text-muted);}
+
+/* Keep intrinsic tab widths inside the dashboard's grid track. Native scrolling
+   supports touch, trackpads and keyboard focus without moving the document. */
+.dashboard>.tabs {
+  box-sizing:border-box;width:100%;min-width:0;max-width:100%;
+  flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;
+  scrollbar-width:thin;scrollbar-color:var(--border-main) transparent;
+  background:
+    linear-gradient(to right,var(--bg-card) 30%,transparent) left / 24px 100% local,
+    linear-gradient(to left,var(--bg-card) 30%,transparent) right / 24px 100% local,
+    linear-gradient(to right,var(--border-main),transparent) left / 14px 100% scroll,
+    linear-gradient(to left,var(--border-main),transparent) right / 14px 100% scroll;
+  background-repeat:no-repeat;background-color:var(--bg-card);
+}
+.dashboard>.tabs button {flex:1 0 auto;min-height:44px;padding:10px 14px;}
+.dashboard :is(button,input,select,a):focus-visible {outline:2px solid var(--brand);outline-offset:2px;}
+.floor-filters label,.facility-row,.session-card {min-width:0;}
+.facility-row h2,.running-card h2,.snapshot-heading h2 {overflow-wrap:anywhere;}
+@media(max-width:600px) {
+  .dashboard {padding:10px 12px 24px;}
+  .reference-hero.information-layout {margin-bottom:12px;}
+  .information-layout .club-copy h1 {margin-bottom:4px;}
+  .information-layout .club-copy p {margin-block:4px;}
+  .information-layout>.metrics-panel {margin-top:12px;padding:12px;}
+  .information-layout .snapshot-heading {margin-bottom:8px;}
+  .information-layout .snapshot-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .snapshot-grid article {padding:10px;border-radius:12px;}
+  .attention-banner {margin:10px 0 0;padding:8px 12px;}
+  .attention-summary {gap:6px;}
+  .attention-banner .attention-list {gap:0 12px;margin-top:2px;}
+  .attention-banner .attention-list a {min-height:44px;display:flex;align-items:center;gap:6px;}
+  .dashboard>.tabs {margin-bottom:12px;padding:4px;gap:4px;}
+  .floor-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px;}
+  .floor-filters label {min-width:0;gap:4px;}
+  .floor-filters label:has(input[type=search]) {grid-column:1/-1;}
+  .floor-filters input,.floor-filters select {box-sizing:border-box;}
+  .floor-filters button {min-height:44px;}
+  .facility-grid,.session-grid {grid-template-columns:1fr;margin-bottom:16px;}
+  .reservation-toolbar {flex-wrap:wrap;}
+}

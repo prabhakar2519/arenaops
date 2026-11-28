@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 export interface RunningSession {
   playerMobile?:string|null;catalogueCode?:string;originalAmount?:number;approvedDiscount?:number;requestedDiscount?:number;discountStatus?:string;discountReason?:string;discountRequestId?:number;financialStatus?:string;financialVisible?:boolean;
-  reservedStart?: string; reservedEnd?: string; plannedEndAt?: string;
+  reservedStart?: string; reservedEnd?: string; plannedEndAt?: string;longRunningApprovalRequired:boolean;longRunningDeadlineAt:string|null;
   id: number; facilityId: number; facilityCode: string; facilityName: string; sportId: number; sport: string; facilityType: string;
   status: string; startedAt: string; endedAt: string | null; stoppedAt: string | null; pausedAt: string | null;
   durationSeconds: number; totalPausedSeconds: number; ratePerHour: number; currentAmount: number; totalAmount: number | null;
@@ -51,6 +51,8 @@ export class RunningSessionsService {
   reserve(facilityId: number, playerName: string, reservedStart: string, reservedEnd: string): Observable<RunningSession> { return this.http.post<RunningSession>(`${this.url}/reserve`, { facilityId, playerName: playerName || null, reservedStart, reservedEnd }); }
   startReserved(id: number): Observable<RunningSession> { return this.http.post<RunningSession>(`${this.url}/${id}/start-reserved`, {}); }
   cancelReservation(id: number): Observable<RunningSession> { return this.http.post<RunningSession>(`${this.url}/${id}/cancel-reservation`, {}); }
+  cancelActive(id:number):Observable<RunningSession>{return this.http.post<RunningSession>(`${this.url}/${id}/cancel`,{});}
+  decideLongRunning(id:number,approve:boolean):Observable<RunningSession>{return this.http.post<RunningSession>(`${this.url}/${id}/long-running-decision`,{approve});}
   stop(id: number, paidAmount: number, markUnsettled: boolean, quickStop: boolean,quoteToken:string,discountAmount=0,discountReason=''): Observable<RunningSession> { return this.http.post<RunningSession>(`${this.url}/${id}/stop`, { paidAmount, markUnsettled, quickStop,quoteToken,discountAmount,discountReason }); }
   pause(id: number): Observable<RunningSession> { return this.http.post<RunningSession>(`${this.url}/${id}/pause`, {}); }
   resume(id: number): Observable<RunningSession> { return this.http.post<RunningSession>(`${this.url}/${id}/resume`, {}); }
