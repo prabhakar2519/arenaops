@@ -56,7 +56,7 @@ class DatabaseSchemaStartupTest {
         Files.createDirectories(output.getParent());
         Files.writeString(output, Files.readString(file).replace("${ARENA_DB_SCHEMA}", "arena")
             // Exclude all academy/session additions when reconstructing the pre-academy deployment.
-            .replaceAll("(?m)^[ \t]*<include file=\"db/changelog/features/R1_1[0-8]_[^\"]+\"/>", ""));
+            .replaceAll("(?m)^[ \t]*<include file=\"db/changelog/features/R1_1[0-9]_[^\"]+\"/>", ""));
       }
     }
     var dataSource = new DriverManagerDataSource(System.getenv("ARENA_SCHEMA_TEST_DB_URL") + "arena_legacy", "validation", "validation");
@@ -78,7 +78,7 @@ class DatabaseSchemaStartupTest {
         .withPropertyValues("spring.datasource.url=" + System.getenv("ARENA_SCHEMA_TEST_DB_URL") + "arena_legacy")
         .run(context -> {
           assertNull(context.getStartupFailure(), () -> "Existing arena migration failed: " + context.getStartupFailure());
-          assertEquals(count + 18, jdbc.queryForObject("SELECT count(*) FROM arena.databasechangelog", Integer.class));
+          assertEquals(count + 19, jdbc.queryForObject("SELECT count(*) FROM arena.databasechangelog", Integer.class));
           assertEquals("SINGLE", jdbc.queryForObject("SELECT sports FROM arena.customer WHERE customer_name = 'Legacy club'", String.class));
           assertEquals(42, jdbc.queryForObject("SELECT count(*) FROM arena.sport_catalogue", Integer.class));
           assertEquals(42, jdbc.queryForObject("SELECT value FROM arena.compatibility_probe", Integer.class));
