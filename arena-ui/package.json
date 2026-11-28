@@ -11,7 +11,11 @@
     "e2e": "playwright test",
     "e2e:headed": "playwright test --headed",
     "e2e:report": "playwright show-report",
-    "e2e:typecheck": "tsc -p e2e/tsconfig.json --noEmit"
+    "e2e:typecheck": "tsc -p e2e/tsconfig.json --noEmit",
+    "build:android:sit": "ng build --configuration android-sit",
+    "android:sync": "npm run build:android:sit && cap sync android",
+    "android:apk": "npm run android:sync && node scripts/build-android.mjs",
+    "android:open": "cap open android"
   },
   "dependencies": {
     "@angular/common": "^20.3.0",
@@ -20,6 +24,10 @@
     "@angular/forms": "^20.3.30",
     "@angular/platform-browser": "^20.3.0",
     "@angular/router": "^20.3.0",
+    "@capacitor/android": "7.6.10",
+    "@capacitor/app": "7.1.2",
+    "@capacitor/browser": "7.0.5",
+    "@capacitor/core": "7.6.10",
     "@noble/hashes": "^1.8.0",
     "@zxing/browser": "^0.1.5",
     "@zxing/library": "^0.21.3",
@@ -31,6 +39,7 @@
     "@angular/build": "^20.3.9",
     "@angular/cli": "^20.3.9",
     "@angular/compiler-cli": "^20.3.0",
+    "@capacitor/cli": "7.6.10",
     "@playwright/test": "1.63.0",
     "typescript": "~5.9.2"
   }

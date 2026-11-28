@@ -23,12 +23,13 @@ public final class RunningSessionContracts {
       @NotNull @jakarta.validation.constraints.Pattern(regexp="[A-Za-z0-9_-]{43}") String quoteToken,@Size(max=500)String discountReason) {
     public Stop(BigDecimal paidAmount,BigDecimal discountAmount,Integer manualDurationMinutes,boolean quickStop,boolean markUnsettled){this(paidAmount,discountAmount,manualDurationMinutes,quickStop,markUnsettled,null,null);}
   }
+  public record LongRunningDecision(boolean approve) {}
   public record SessionView(Long id, Long facilityId, String facilityCode, String facilityName, Long sportId,
       String sport, String facilityType, String status, LocalDateTime startedAt, LocalDateTime endedAt,
     LocalDateTime stoppedAt, LocalDateTime pausedAt, Long durationSeconds, Long totalPausedSeconds, BigDecimal ratePerHour,
       BigDecimal currentAmount, BigDecimal totalAmount, BigDecimal paidAmount, BigDecimal outstandingAmount,
       String paymentStatus, String playerName, String startedBy, String stoppedBy, String stopType,
-      LocalDateTime reservedStart, LocalDateTime reservedEnd, LocalDateTime plannedEndAt,BigDecimal originalAmount,BigDecimal approvedDiscount,BigDecimal requestedDiscount,String discountStatus,String discountReason,Long discountRequestId,String financialStatus,boolean financialVisible,String catalogueCode,String playerMobile) {}
+      LocalDateTime reservedStart, LocalDateTime reservedEnd, LocalDateTime plannedEndAt,BigDecimal originalAmount,BigDecimal approvedDiscount,BigDecimal requestedDiscount,String discountStatus,String discountReason,Long discountRequestId,String financialStatus,boolean financialVisible,String catalogueCode,String playerMobile,boolean longRunningApprovalRequired,LocalDateTime longRunningDeadlineAt) {}
   public record FacilityOption(Long id, Long sportId, String sport, String sportName, String code, String name,
       String facilityType, boolean active, BigDecimal hourlyRate, BigDecimal frameRate, boolean configured, boolean available) {}
   public record FacilitySummary(Long sportId, String sport, String sportName, long activeFacilities,

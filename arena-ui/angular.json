@@ -43,6 +43,24 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "android-sit": {
+              "outputHashing": "all",
+              "outputPath": "dist/arena-ui-android",
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public",
+                  "ignore": [
+                    "arena-config.js"
+                  ]
+                },
+                {
+                  "glob": "arena-config.js",
+                  "input": "mobile/sit",
+                  "output": "/"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"

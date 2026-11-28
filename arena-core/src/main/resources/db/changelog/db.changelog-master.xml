@@ -31,4 +31,5 @@
     <include file="db/changelog/features/R1_16_session_checkout/01-checkout.xml"/>
     <include file="db/changelog/features/R1_17_facility_checkin/01-checkin.xml"/>
     <include file="db/changelog/features/R1_18_public_clubs/01-public-clubs.xml"/>
+    <include file="db/changelog/features/R1_19_long_running_sessions/01-long-running-sessions.xml"/>
 </databaseChangeLog>

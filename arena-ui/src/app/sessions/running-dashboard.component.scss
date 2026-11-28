@@ -198,6 +198,17 @@ td small { display:block; margin-top:3px; color:var(--text-muted); }
 /* Session state colors are independent of the selected dashboard tab. */
 .running-card .live-state { color:var(--running-ink);background:var(--running-soft); }
 .running-card.paused { border-color:var(--state-paused);background:linear-gradient(150deg,var(--warning-soft),var(--bg-card)); }
+.long-running-inbox { display:grid; gap:12px; margin:0 0 24px; padding:18px; border:1px solid var(--warning-accent); border-radius:12px; background:var(--warning-soft); }
+.long-running-inbox-heading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px; }
+.long-running-inbox-heading h2 { margin:0; font-size:var(--text-section); }
+.long-running-inbox-heading span { font-size:var(--text-body); color:var(--text-muted); }
+.long-running-inbox article { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding-top:12px; border-top:1px solid var(--border-main); }
+.long-running-inbox article p,.cancel-confirmation p { flex:1 1 320px; margin:0; color:var(--text-muted); font-size:var(--text-body); line-height:1.5; }
+.long-running-inbox article div { display:flex; flex-wrap:wrap; gap:8px; }
+.long-running-inbox article button { flex:1 0 auto; }
+.cancel-confirmation { display:grid; gap:14px; }
+.cancel-confirmation h3 { margin:0; font-size:var(--text-card); }
+.cancel-confirmation footer { display:flex; justify-content:flex-end; gap:10px; }
 .running-card.paused .live-state { color:var(--warning);background:var(--warning-soft); }
 
 /* Share the existing secondary action row; preserve its height and card spacing. */

@@ -109,6 +109,91 @@ class RunningSessionServiceTest {
   }
 
   @Test
+  void ownerCanApproveAnOverNineHourSessionToContinueIndefinitely() {
+    stubOwner();
+    AcademyRunningSession session = running(9 * 60 + 30, 0);
+    when(facilities.findById(5L)).thenReturn(Optional.of(facility));
+    when(sports.findById(3L)).thenReturn(Optional.of(sport));
+    when(sessions.findByIdAndAcademyIdForUpdate(8L, 12L)).thenReturn(Optional.of(session));
+    when(sessions.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+    var result = service.decideLongRunning(jwt, 8L, true);
+
+    assertEquals("STARTED", result.status());
+    assertTrue(session.getLongRunningApprovedAt() != null);
+    assertEquals(false, result.longRunningApprovalRequired());
+  }
+
+  @Test
+  void ownerCannotDecideBeforeTheNineHourWarning() {
+    stubOwner();
+    AcademyRunningSession session = running(8 * 60, 0);
+    when(sessions.findByIdAndAcademyIdForUpdate(8L, 12L)).thenReturn(Optional.of(session));
+
+    assertThrows(com.arena.core.exception.ArenaOpsException.class, () -> service.decideLongRunning(jwt, 8L, true));
+    assertEquals("STARTED", session.getStatus());
+  }
+
+  @Test
+  void rejectingAnOverNineHourSessionCancelsItWithoutCharge() {
+    stubOwner();
+    AcademyRunningSession session = running(9 * 60 + 30, 0);
+    when(facilities.findById(5L)).thenReturn(Optional.of(facility));
+    when(sports.findById(3L)).thenReturn(Optional.of(sport));
+    when(sessions.findByIdAndAcademyIdForUpdate(8L, 12L)).thenReturn(Optional.of(session));
+    when(sessions.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+    var result = service.decideLongRunning(jwt, 8L, false);
+
+    assertEquals("CANCELLED", result.status());
+    assertEquals("LONG_REJECTED", result.stopType());
+    assertEquals(BigDecimal.ZERO, result.totalAmount());
+  }
+
+  @Test
+  void overdueUnapprovedSessionsAreAutomaticallyCancelledWithoutCharge() {
+    AcademyRunningSession session = running(11 * 60, 0);
+    when(sessions.findByStatus("STARTED")).thenReturn(List.of(session));
+    when(sessions.findByIdAndAcademyIdForUpdate(8L, 12L)).thenReturn(Optional.of(session));
+    when(sessions.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+    service.expireLongRunningSessions();
+
+    assertEquals("CANCELLED", session.getStatus());
+    assertEquals("LONG_RUNNING_TIMEOUT", session.getStopType());
+    assertEquals(BigDecimal.ZERO, session.getTotalAmount());
+    assertEquals(BigDecimal.ZERO, session.getPaidAmount());
+  }
+
+  @Test
+  void overdueApprovedSessionsContinueRunning() {
+    AcademyRunningSession session = running(11 * 60, 0);
+    session.setLongRunningApprovedAt(LocalDateTime.now(java.time.ZoneId.of("Asia/Kolkata")).minusHours(1));
+    when(sessions.findByStatus("STARTED")).thenReturn(List.of(session));
+    when(sessions.findByIdAndAcademyIdForUpdate(8L, 12L)).thenReturn(Optional.of(session));
+
+    service.expireLongRunningSessions();
+
+    assertEquals("STARTED", session.getStatus());
+  }
+
+  @Test
+  void manuallyCancellingAnActiveSessionCreatesNoCharge() {
+    stubOwner();
+    AcademyRunningSession session = running(30, 0);
+    when(facilities.findById(5L)).thenReturn(Optional.of(facility));
+    when(sports.findById(3L)).thenReturn(Optional.of(sport));
+    when(sessions.findByIdAndAcademyIdForUpdate(8L, 12L)).thenReturn(Optional.of(session));
+    when(sessions.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+    var result = service.cancelActive(jwt, 8L);
+
+    assertEquals("CANCELLED", result.status());
+    assertEquals("MANUAL_CANCEL", result.stopType());
+    assertEquals(BigDecimal.ZERO, result.totalAmount());
+  }
+
+  @Test
   void dashboardReturnsEmptyAcademySummariesWithoutFacilitiesOrSessions() {
     stubOwner();
     when(facilities.findByAcademyIdOrderByName(12L)).thenReturn(List.of());

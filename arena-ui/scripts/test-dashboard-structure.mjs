@@ -24,3 +24,21 @@ test('read notifications remain unresolved actions; changed records and recurren
 test('read state persists by signed-in account in this browser without storing customer details',()=>{const old=globalThis.localStorage;const storage=new Map();globalThis.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};try{const {value,injector}=info('OWNER',false);const auth=injector.get(AuthService);auth.currentUserValue={username:'Owner-A'};const snapshot={recent:[],facilities:[],reserved:[],unsettled:[row(8)]};value.setFacilitySnapshot(snapshot);value.markAllRead();value.reset();value.setFacilitySnapshot(snapshot);assert.equal(value.unreadAlerts().length,0);assert.equal(value.alerts().length,1);auth.currentUserValue={username:'Owner-B'};value.reset();value.setFacilitySnapshot(snapshot);assert.equal(value.unreadAlerts().length,1);assert(!JSON.stringify([...storage]).includes('playerName'));value.reset();injector.destroy();}finally{globalThis.localStorage=old;}});
 test('transient refresh failure does not imply pending approvals or attendance issues were resolved',()=>{const {value,injector}=info();value.setFacilitySnapshot({recent:[],facilities:[],reserved:[]});assert(value.training().provisional>0);const before=value.training();injector.get(TrainingService).all=()=>throwError(()=>({status:503}));value.refreshTraining(true);assert.equal(value.training(),before);assert.ok(value.error());value.approvals.set(2);injector.get(RunningSessionsService).inbox=()=>throwError(()=>({status:503}));value.setFacilitySnapshot({recent:[],facilities:[],reserved:[]});assert.equal(value.approvals(),2);assert(value.alerts().some(a=>a.id==='discount-approvals'));value.reset();injector.destroy();});
 test('authorization denial clears cached approval and training data rather than retaining it',()=>{const {value,injector}=info();value.setFacilitySnapshot({recent:[],facilities:[],reserved:[]});assert(value.training());injector.get(TrainingService).all=()=>throwError(()=>({status:403}));value.refreshTraining(true);assert.equal(value.training(),null);value.approvals.set(3);injector.get(RunningSessionsService).inbox=()=>throwError(()=>({status:403}));value.setFacilitySnapshot({recent:[],facilities:[],reserved:[]});assert.equal(value.approvals(),0);value.reset();injector.destroy();});
+
+test('reading one notification hides only its unread category and preserves operational records',()=>{
+ const {value,injector}=info('OWNER',false);
+ const snapshot={recent:[],reserved:[],unsettled:[row(1),row(2)],facilities:[{id:9,active:true,configured:false}]};
+ value.setFacilitySnapshot(snapshot);
+ assert.equal(value.unreadAttentionCount(),3);
+ value.markRead(value.alerts().find(a=>a.id==='unsettled'));
+ assert.deepEqual(value.unreadAlerts().map(a=>a.id),['configuration']);
+ assert.equal(value.unreadAttentionCount(),1);
+ assert.equal(value.attentionCount(),3);
+ assert.equal(value.facility().unsettled.length,2);
+ value.setFacilitySnapshot(snapshot);
+ assert.deepEqual(value.unreadAlerts().map(a=>a.id),['configuration']);
+ value.markRead(value.alerts().find(a=>a.id==='configuration'));
+ assert.equal(value.unreadAlerts().length,0);
+ assert.equal(value.unreadAttentionCount(),0);
+ value.reset();injector.destroy();
+});

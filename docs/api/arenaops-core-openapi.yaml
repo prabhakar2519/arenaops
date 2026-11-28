@@ -8102,6 +8102,116 @@ paths:
       tags:
       - running-session-controller
       x-handler: com.arena.core.sessions.RunningSessionController#reserve
+  /api/academy/running-sessions/{id}/cancel:
+    post:
+      description: Releases the active facility without charging. The cancelled session
+        remains available in session history.
+      operationId: RunningSessionController_cancelActive_post__api_academy_running_sessions__id__cancel
+      parameters:
+      - description: "Persistent resource ID, resolved within the authorized tenant."
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                batchId: 1
+                batchName: example
+                date: 2026-01-01
+                endTime: 10:00:00
+                id: 1
+                sportId: 1
+                startTime: 09:00:00
+                status: example
+              schema:
+                $ref: "#/components/schemas/SessionView"
+          description: OK
+        "400":
+          content:
+            application/json:
+              examples:
+                INVALID_REQUEST:
+                  description: Correct the request; do not retry unchanged.
+                  summary: INVALID_REQUEST
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: The request is invalid.
+                    errorCode: INVALID_REQUEST
+                    path: /api/academy/running-sessions/1/cancel
+                    status: 400
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "401":
+          content:
+            application/json:
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  description: Sign in again.
+                  summary: AUTHENTICATION_REQUIRED
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: Please sign in to continue.
+                    errorCode: AUTHENTICATION_REQUIRED
+                    path: /api/academy/running-sessions/1/cancel
+                    status: 401
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "403":
+          content:
+            application/json:
+              examples:
+                ACCESS_DENIED:
+                  description: Use an authorized active account; do not change tenant
+                    identifiers to bypass access.
+                  summary: ACCESS_DENIED
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: You do not have permission to perform this operation.
+                    errorCode: ACCESS_DENIED
+                    path: /api/academy/running-sessions/1/cancel
+                    status: 403
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "500":
+          content:
+            application/json:
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  description: Retry only when safe; retain idempotency keys for uncertain
+                    creation results. Supply the correlation ID to support.
+                  summary: INTERNAL_SERVER_ERROR
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: An unexpected error occurred while processing the
+                      request.
+                    errorCode: INTERNAL_SERVER_ERROR
+                    path: /api/academy/running-sessions/1/cancel
+                    status: 500
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+      security:
+      - bearerJwt: []
+      summary: Cancel a running facility session
+      tags:
+      - running-session-controller
+      x-handler: com.arena.core.sessions.RunningSessionController#cancelActive
   /api/academy/running-sessions/{id}/cancel-reservation:
     post:
       description: Releases the tenant-scoped hold with no charge. Only reserved sessions
@@ -8351,6 +8461,156 @@ paths:
       tags:
       - session-checkout-controller
       x-handler: com.arena.core.sessions.SessionCheckoutController#request
+  /api/academy/running-sessions/{id}/long-running-decision:
+    post:
+      description: "Owner or staff may approve a session after nine hours to let it\
+        \ continue indefinitely. Rejection, or no approval by ten hours, cancels the\
+        \ session without charge."
+      operationId: RunningSessionController_decideLongRunning_post__api_academy_running_sessions__id__long_running_decision
+      parameters:
+      - description: "Persistent resource ID, resolved within the authorized tenant."
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            example:
+              approve: true
+            schema:
+              $ref: "#/components/schemas/LongRunningDecision"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                batchId: 1
+                batchName: example
+                date: 2026-01-01
+                endTime: 10:00:00
+                id: 1
+                sportId: 1
+                startTime: 09:00:00
+                status: example
+              schema:
+                $ref: "#/components/schemas/SessionView"
+          description: OK
+        "400":
+          content:
+            application/json:
+              examples:
+                INVALID_REQUEST:
+                  description: Correct the request; do not retry unchanged.
+                  summary: INVALID_REQUEST
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: The request is invalid.
+                    errorCode: INVALID_REQUEST
+                    path: /api/academy/running-sessions/1/long-running-decision
+                    status: 400
+                    timestamp: 2026-01-01T00:00:00Z
+                VALIDATION_FAILED:
+                  description: Correct the request; do not retry unchanged.
+                  summary: VALIDATION_FAILED
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: The request contains invalid fields.
+                    errorCode: VALIDATION_FAILED
+                    fieldErrors:
+                      field: Review the validation rule for this field.
+                    path: /api/academy/running-sessions/1/long-running-decision
+                    reasonCode: INVALID_REQUEST_FIELDS
+                    status: 400
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "401":
+          content:
+            application/json:
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  description: Sign in again.
+                  summary: AUTHENTICATION_REQUIRED
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: Please sign in to continue.
+                    errorCode: AUTHENTICATION_REQUIRED
+                    path: /api/academy/running-sessions/1/long-running-decision
+                    status: 401
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "403":
+          content:
+            application/json:
+              examples:
+                ACCESS_DENIED:
+                  description: Use an authorized active account; do not change tenant
+                    identifiers to bypass access.
+                  summary: ACCESS_DENIED
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: You do not have permission to perform this operation.
+                    errorCode: ACCESS_DENIED
+                    path: /api/academy/running-sessions/1/long-running-decision
+                    status: 403
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "415":
+          content:
+            application/json:
+              examples:
+                UNSUPPORTED_MEDIA_TYPE:
+                  description: Correct the request; do not retry unchanged.
+                  summary: UNSUPPORTED_MEDIA_TYPE
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: This request format is not supported.
+                    errorCode: UNSUPPORTED_MEDIA_TYPE
+                    path: /api/academy/running-sessions/1/long-running-decision
+                    status: 415
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "500":
+          content:
+            application/json:
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  description: Retry only when safe; retain idempotency keys for uncertain
+                    creation results. Supply the correlation ID to support.
+                  summary: INTERNAL_SERVER_ERROR
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: An unexpected error occurred while processing the
+                      request.
+                    errorCode: INTERNAL_SERVER_ERROR
+                    path: /api/academy/running-sessions/1/long-running-decision
+                    status: 500
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+      security:
+      - bearerJwt: []
+      summary: Approve or reject an overlong running session
+      tags:
+      - running-session-controller
+      x-handler: com.arena.core.sessions.RunningSessionController#decideLongRunning
   /api/academy/running-sessions/{id}/pause:
     post:
       description: Records a pause for the authenticated academy's running session;
@@ -28472,6 +28732,11 @@ components:
       - roles
       - username
       - version
+    LongRunningDecision:
+      type: object
+      properties:
+        approve:
+          type: boolean
     ManagerAccess:
       type: object
       properties:

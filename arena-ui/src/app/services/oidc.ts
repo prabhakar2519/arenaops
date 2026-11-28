@@ -9,7 +9,7 @@ function base64Url(bytes: Uint8Array): string {
 }
 
 export async function authorizationUrl(config: ArenaRuntimeConfig, origin: string, storage: Storage,
-    cryptoProvider: Crypto = crypto, resetPassword = false): Promise<string> {
+    cryptoProvider: Crypto = crypto, resetPassword = false, redirectUri = `${origin}/login/callback`): Promise<string> {
   if (!cryptoProvider?.subtle && config.arenaEnv !== 'dev') {
     throw new Error('Sign-in requires a secure connection. Open ArenaOps using HTTPS.');
   }
@@ -25,7 +25,7 @@ export async function authorizationUrl(config: ArenaRuntimeConfig, origin: strin
   storage.setItem(VERIFIER_KEY, verifier);
   const endpoint = resetPassword ? 'login-actions/reset-credentials' : 'protocol/openid-connect/auth';
   const url = new URL(`${config.keycloakBaseUrl}/realms/${config.keycloakRealm}/${endpoint}`);
-  url.search = new URLSearchParams({ client_id: 'arena-ui', redirect_uri: `${origin}/login/callback`,
+  url.search = new URLSearchParams({ client_id: 'arena-ui', redirect_uri: redirectUri,
     response_type: 'code', scope: 'openid profile email roles', state,
     code_challenge: base64Url(new Uint8Array(digest)), code_challenge_method: 'S256' }).toString();
   return url.toString();

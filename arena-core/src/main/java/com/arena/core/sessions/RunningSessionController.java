@@ -52,6 +52,12 @@ public class RunningSessionController {
   @io.swagger.v3.oas.annotations.Operation(summary="Cancel a facility reservation", description="Releases the tenant-scoped hold with no charge. Only reserved sessions can be cancelled this way.")
   @PostMapping("/{id}/cancel-reservation") public SessionView cancelReservation(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id) { return service.cancelReservation(jwt,id); }
 
+  @io.swagger.v3.oas.annotations.Operation(summary="Cancel a running facility session", description="Releases the active facility without charging. The cancelled session remains available in session history.")
+  @PostMapping("/{id}/cancel") public SessionView cancelActive(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id) { return service.cancelActive(jwt,id); }
+
+  @io.swagger.v3.oas.annotations.Operation(summary="Approve or reject an overlong running session", description="Owner or staff may approve a session after nine hours to let it continue indefinitely. Rejection, or no approval by ten hours, cancels the session without charge.")
+  @PostMapping("/{id}/long-running-decision") public SessionView decideLongRunning(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id,@Valid @RequestBody LongRunningDecision request) { return service.decideLongRunning(jwt,id,request.approve()); }
+
   @io.swagger.v3.oas.annotations.Operation(summary="Stop and calculate a facility session",description="Requires a valid unconsumed server quote; freezes end time and bill at quote capture. Stale, expired, or replayed quotes are rejected. Explicit discounts are applied only within authority, otherwise requested for approval. Partial payment never implies a discount. Client manual duration overrides are rejected. Applies the SPMS billable-duration rule excluding pauses. Sessions below one minute are cancelled unless quick-stopped. Snooker totals round down to whole units; Badminton totals use two decimals. Optional payment is a staff-recorded collection, not a gateway transaction.")
   @com.arena.core.documentation.DocumentedErrors({com.arena.core.exception.ErrorCode.SESSION_QUOTE_STALE,com.arena.core.exception.ErrorCode.INVALID_STATE,com.arena.core.exception.ErrorCode.CONFLICT})
   @PostMapping("/{id}/stop") public SessionView stop(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id,@Valid @RequestBody Stop request) { return service.stop(jwt,id,request); }

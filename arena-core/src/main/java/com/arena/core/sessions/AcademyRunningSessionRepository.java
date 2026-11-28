@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface AcademyRunningSessionRepository extends JpaRepository<AcademyRunningSession, Long>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<AcademyRunningSession> {
   List<AcademyRunningSession> findByAcademyIdAndStatusOrderByStartedAtAsc(Long academyId, String status);
+  List<AcademyRunningSession> findByStatus(String status);
   List<AcademyRunningSession> findTop100ByAcademyIdAndStatusInOrderByStartedAtDescIdDesc(Long academyId, List<String> statuses);
   Optional<AcademyRunningSession> findByIdAndAcademyId(Long id, Long academyId);
   boolean existsByAcademyIdAndFacilityIdAndStatus(Long academyId, Long facilityId, String status);

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ArenaOps</string>
+    <string name="title_activity_main">ArenaOps</string>
+    <string name="package_name">in.arenaops.app</string>
+    <string name="custom_url_scheme">in.arenaops.app</string>
+</resources>
