@@ -1,3 +1,4 @@
+import {ArenaFormsModule} from '../ui/standard/form-standard.module';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -11,7 +12,7 @@ import { apiError, applyFieldErrors, scrollToTopOnError } from '../api-error';
     selector: 'app-user-registration',
     host: { '(focusout)': 'scrollToValidationError()' },
     standalone: true,
-    imports: [ReactiveFormsModule, CommonModule, RouterLink],
+    imports: [ArenaFormsModule,ReactiveFormsModule, CommonModule, RouterLink],
     templateUrl: './user-registration.component.html',
     styleUrls: ['./user-registration.component.scss']
 })

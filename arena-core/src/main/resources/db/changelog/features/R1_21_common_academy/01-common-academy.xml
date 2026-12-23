@@ -1,0 +1,28 @@
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.17.xsd">
+<changeSet id="r1-21-common-academy" author="arena"><sql><![CDATA[
+ALTER TABLE ${ARENA_DB_SCHEMA}.club_customer ALTER COLUMN name TYPE varchar(255);
+ALTER TABLE ${ARENA_DB_SCHEMA}.club_customer ALTER COLUMN mobile TYPE varchar(50);
+ALTER TABLE ${ARENA_DB_SCHEMA}.club_customer ADD COLUMN date_of_birth date, ADD COLUMN email varchar(255), ADD COLUMN gender varchar(30), ADD COLUMN address varchar(1000), ADD COLUMN emergency_contact varchar(100), ADD COLUMN guardian_name varchar(160), ADD COLUMN guardian_phone varchar(50), ADD COLUMN guardian_email varchar(255);
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_student ADD COLUMN customer_id bigint REFERENCES ${ARENA_DB_SCHEMA}.club_customer(id);
+INSERT INTO ${ARENA_DB_SCHEMA}.club_customer (academy_id,identity_key,name,mobile,verification,created_at,updated_at,date_of_birth,email,gender,address,emergency_contact,guardian_name,guardian_phone,guardian_email)
+ SELECT academy_id,CONCAT('STUDENT:',id),CONCAT(first_name,' ',last_name),phone,'UNVERIFIED',created_at,updated_at,date_of_birth,email,gender,address,emergency_contact,guardian_name,guardian_phone,guardian_email FROM ${ARENA_DB_SCHEMA}.academy_student s WHERE NOT (s.phone IS NOT NULL AND
+ (SELECT count(*) FROM ${ARENA_DB_SCHEMA}.club_customer c WHERE c.academy_id=s.academy_id AND lower(c.name)=lower(CONCAT(s.first_name,' ',s.last_name)) AND c.mobile=s.phone AND c.deleted_at IS NULL)=1 AND
+ (SELECT count(*) FROM ${ARENA_DB_SCHEMA}.academy_student x WHERE x.academy_id=s.academy_id AND lower(CONCAT(x.first_name,' ',x.last_name))=lower(CONCAT(s.first_name,' ',s.last_name)) AND x.phone=s.phone)=1);
+UPDATE ${ARENA_DB_SCHEMA}.academy_student s SET customer_id=COALESCE((SELECT c.id FROM ${ARENA_DB_SCHEMA}.club_customer c WHERE c.academy_id=s.academy_id AND c.identity_key=CONCAT('STUDENT:',s.id)),(SELECT min(c.id) FROM ${ARENA_DB_SCHEMA}.club_customer c WHERE c.academy_id=s.academy_id AND lower(c.name)=lower(CONCAT(s.first_name,' ',s.last_name)) AND c.mobile=s.phone AND c.deleted_at IS NULL));
+UPDATE ${ARENA_DB_SCHEMA}.club_customer c SET date_of_birth=COALESCE(s.date_of_birth,c.date_of_birth),email=COALESCE(s.email,c.email),gender=COALESCE(s.gender,c.gender),address=COALESCE(s.address,c.address),emergency_contact=COALESCE(s.emergency_contact,c.emergency_contact),guardian_name=COALESCE(s.guardian_name,c.guardian_name),guardian_phone=COALESCE(s.guardian_phone,c.guardian_phone),guardian_email=COALESCE(s.guardian_email,c.guardian_email) FROM ${ARENA_DB_SCHEMA}.academy_student s WHERE s.customer_id=c.id;
+CREATE UNIQUE INDEX student_person_idx ON ${ARENA_DB_SCHEMA}.academy_student(academy_id,customer_id);
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_student_sport ADD COLUMN status varchar(255) NOT NULL DEFAULT 'ACTIVE', ADD COLUMN ended_on date;
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_student_sport DROP CONSTRAINT academy_student_sport_student_id_sport_id_key;
+CREATE UNIQUE INDEX student_active_sport_idx ON ${ARENA_DB_SCHEMA}.academy_student_sport(student_id,sport_id) WHERE status='ACTIVE';
+CREATE TABLE ${ARENA_DB_SCHEMA}.training_plan (id bigserial PRIMARY KEY,version bigint NOT NULL DEFAULT 0,academy_id bigint NOT NULL,sport_id bigint NOT NULL REFERENCES ${ARENA_DB_SCHEMA}.academy_sport(id),name varchar(255) NOT NULL,price numeric(12,2) NOT NULL CHECK(price>=0),validity_days integer NOT NULL CHECK(validity_days>0),sessions_per_week integer NOT NULL CHECK(sessions_per_week BETWEEN 1 AND 7),session_minutes integer NOT NULL CHECK(session_minutes>0),description varchar(2000),active boolean NOT NULL);
+CREATE INDEX training_plan_academy_idx ON ${ARENA_DB_SCHEMA}.training_plan(academy_id,sport_id);
+CREATE TABLE ${ARENA_DB_SCHEMA}.coach_profile (staff_id bigint PRIMARY KEY REFERENCES ${ARENA_DB_SCHEMA}.academy_staff(id),academy_id bigint NOT NULL,version bigint NOT NULL DEFAULT 0,experience_years integer NOT NULL CHECK(experience_years>=0),qualifications varchar(2000),expertise varchar(2000),active boolean NOT NULL);
+CREATE TABLE ${ARENA_DB_SCHEMA}.batch_facility (batch_id bigint NOT NULL REFERENCES ${ARENA_DB_SCHEMA}.training_batch(id),facility_id bigint NOT NULL REFERENCES ${ARENA_DB_SCHEMA}.academy_play_area(id),PRIMARY KEY(batch_id,facility_id));
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_enrollment ADD COLUMN membership_id bigint REFERENCES ${ARENA_DB_SCHEMA}.play_membership(id);
+ALTER TABLE ${ARENA_DB_SCHEMA}.play_membership ADD COLUMN training_sessions_per_week integer, ADD COLUMN training_session_minutes integer, ADD COLUMN training_plan_id bigint REFERENCES ${ARENA_DB_SCHEMA}.training_plan(id), ADD COLUMN student_id bigint REFERENCES ${ARENA_DB_SCHEMA}.academy_student(id);
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_running_session ADD COLUMN training_batch_id bigint REFERENCES ${ARENA_DB_SCHEMA}.training_batch(id);
+CREATE INDEX training_allocation_idx ON ${ARENA_DB_SCHEMA}.academy_running_session(academy_id,training_batch_id,reserved_start);
+]]></sql></changeSet><changeSet id="r1-21-enrollment-cancellation" author="arena"><sql><![CDATA[
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_enrollment DROP CONSTRAINT academy_enrollment_status_check;
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_enrollment ADD CONSTRAINT academy_enrollment_status_check CHECK(status IN ('ACTIVE','ENDED','CANCELLED'));
+]]></sql></changeSet></databaseChangeLog>

@@ -45,7 +45,7 @@ class TrainingOperationsServiceTest {
     service = new TrainingOperationsService(authorization, students, studentSports, enrollments, batches, schedules, sessions);
     jwt = Jwt.withTokenValue("token").header("alg", "none").subject("owner").build();
     AppUserEntity owner = AppUserEntity.builder().id(1L).username("owner").customerId(12L).build();
-    when(authorization.manage(jwt)).thenReturn(new AcademyAuthorization.Actor(owner, null, Set.of("OWNER")));
+    when(authorization.actor(jwt)).thenReturn(new AcademyAuthorization.Actor(owner, null, Set.of("OWNER")));
     AcademyStudent student = new AcademyStudent(); student.setId(44L); student.setAcademyId(12L); student.setStatus("ACTIVE");
     when(students.findByIdAndAcademyId(44L, 12L)).thenReturn(Optional.of(student));
     batch = new TrainingBatch(); batch.setId(9L); batch.setAcademyId(12L); batch.setSportId(5L); batch.setStatus("ACTIVE");
@@ -61,19 +61,19 @@ class TrainingOperationsServiceTest {
     ArenaOpsException error = assertThrows(ArenaOpsException.class, () -> service.enroll(jwt,
         new Enroll(44L, 9L, LocalDate.now(), null)));
 
-    assertEquals(ErrorCode.CONFLICT, error.getErrorCode());
+    assertEquals(ErrorCode.TRAINING_ALREADY_ASSIGNED, error.getErrorCode());
     verify(enrollments, never()).saveAndFlush(any());
   }
 
   @Test
   void fullBatchRejectsAnAdditionalEnrollment() {
     when(enrollments.existsByAcademyIdAndStudentIdAndBatchIdAndStatus(12L, 44L, 9L, "ACTIVE")).thenReturn(false);
-    when(enrollments.countByAcademyIdAndBatchIdAndStatus(12L, 9L, "ACTIVE")).thenReturn(1L);
+    var existing=new com.arena.core.students.AcademyEnrollment();existing.setStatus("ACTIVE");existing.setStartDate(LocalDate.now());when(enrollments.findByAcademyIdAndBatchIdOrderByCreatedAtDesc(12L,9L)).thenReturn(List.of(existing));
 
     ArenaOpsException error = assertThrows(ArenaOpsException.class, () -> service.enroll(jwt,
         new Enroll(44L, 9L, LocalDate.now(), null)));
 
-    assertEquals(ErrorCode.CONFLICT, error.getErrorCode());
+    assertEquals(ErrorCode.TRAINING_BATCH_FULL, error.getErrorCode());
     verify(enrollments, never()).saveAndFlush(any());
   }
 }

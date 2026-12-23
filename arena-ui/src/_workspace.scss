@@ -2,8 +2,8 @@
 :root { --leading-body:1.6; --leading-heading:1.25; --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px; }
 /* Shared SaaS primitives, adapted from SPMS light-theme surfaces and spacing. */
 :root{--radius:12px;--radius-sm:8px;--space:24px;--bg-body:var(--bg-primary);--border-color:var(--border-main)}
-body.light{color-scheme:light;--bg-primary:#F8FAFC;--text-main:#172338;--border-main:#e4e9ef;--border-card:var(--border-main);--shadow-main:0 2px 8px rgb(23 35 56 / 3%)}
-body.dark-green{color-scheme:dark;--bg-primary:#101b20;--bg-secondary:#18272e;--bg-card:#18272e;--bg-header:#152329;--bg-card-hover:#20343c;--bg-modal:#18272e;--bg-gradient:none;--text-main:#eaf0f3;--text-muted:#a3b5c0;--border-main:#30464e;--border-card:#30464e;--shadow-main:0 2px 8px rgb(0 0 0 / 8%)}
+
+
 button,input,select,textarea{font:inherit}button,a,input,select,summary{touch-action:manipulation}:where(button,a,input,select,textarea,summary):focus-visible{outline:3px solid var(--brand);outline-offset:3px}
 .brand-mark{display:grid;place-items:center;background:var(--brand);color:var(--bg-card);width:32px;height:32px;border-radius:9px;font-size:var(--text-section);font-weight:var(--weight-bold)}
 .btn,.ao-workspace button:not(.sport-choice):not(.icon-button){display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:40px;border:1px solid var(--border-main);border-radius:var(--radius-sm);padding:9px 15px;font-size:var(--text-label);font-weight:var(--weight-semibold);background:var(--bg-card);color:var(--text-main);cursor:pointer;text-decoration:none;transition:background .15s}
@@ -17,7 +17,7 @@ button,input,select,textarea{font:inherit}button,a,input,select,summary{touch-ac
 
 .form-divider{grid-column:1/-1;font-size:var(--text-sm);font-weight:var(--weight-semibold);border-top:1px solid var(--border-main);padding-top:20px;margin-top:4px}
 
-body{font-size:var(--text-body);line-height:var(--leading-body)}body.light{--text-muted:#526277}body.dark-green{--text-muted:#b5c4cc}
+body{font-size:var(--text-body);line-height:var(--leading-body)}
 .page-heading h1,.panel h2,.drawer-panel h2,.empty-state h3{font-family:var(--font-heading);line-height:var(--leading-heading);font-weight:var(--weight-semibold)}
 .page-subtitle{font-size:var(--text-body)}.panel h2,.drawer-panel h2{font-size:var(--text-section)}.workspace-sidebar a{font-size:var(--text-label);min-height:46px}.workspace-sidebar a.active{font-weight:var(--weight-semibold);box-shadow:inset 3px 0 var(--brand)}.workspace-sidebar summary{font-size:var(--text-sm);letter-spacing:.2px}.workspace-sidebar a>span{width:24px;font-size:20px}.data-table th{font-size:var(--text-xs);letter-spacing:.5px}.data-table td{font-size:var(--text-body)}.cell-meta,.hint{font-size:var(--text-sm)}.empty-state{padding:var(--space-5)}.empty-state p{font-size:var(--text-sm)}.btn,.ao-workspace button:not(.sport-choice):not(.icon-button){font-size:var(--text-label)}.ao-workspace label{font-size:var(--text-label)}.ao-workspace input:not([type=checkbox]),.ao-workspace select{font-size:var(--text-body);height:44px}.drawer-panel{width:min(680px,100%)}.drawer-content .form-grid{gap:20px}.status-pill{font-size:var(--text-sm)}
 
@@ -25,50 +25,11 @@ body{font-size:var(--text-body);line-height:var(--leading-body)}body.light{--tex
 @media(min-width:761px) and (max-width:900px){.workspace-sidebar.open{top:76px}.navigation-backdrop{inset:76px 0 0}}
 
 /* SPMS-inspired facility operations palette, shared across academy modules. */
-body.light {
 
+/* Original SPMS snooker palette; geometry stays in the shared primitives. */
 
-
-
-  --operations-inset:#f4f7f5;
-
-  --operations-court:#27845e;
-  --operations-court-rail:#c4d9cd;
-  --bg-primary:#f3f6f4;
-  --bg-gradient:none;
-  --text-main:#1c3028;
-  --text-muted:#5b6d64;
-  --border-main:#dfe7e2;
-  --shadow-main:0 3px 14px rgb(24 53 37 / 4%);
-}
-body.dark-green {
-  --bg-primary:#0c3023;
-  --bg-secondary:#123c2e;
-  --bg-card:#12392c;
-  --bg-card-hover:#1b4b39;
-  --bg-header:#0c261d;
-  --bg-modal:#12392c;
-  --bg-gradient:radial-gradient(ellipse at 55% 0%,#1c613e 0%,#103e2b 45%,#0b2c21 100%);
-  --text-main:#edf8f0;
-  --text-muted:#b2cdbb;
-  --border-main:#315641;
-  --border-card:var(--border-main);
-
-
-
-
-
-
-
-  --operations-inset:#0e3024;
-
-  --operations-court:#226d47;
-  --operations-court-rail:#335e46;
-  --shadow-main:0 5px 18px rgb(0 15 8 / 13%);
-  --shadow-lg:0 20px 50px rgb(0 15 8 / 35%);
-}
 .ao-workspace { max-width:1560px; padding:32px clamp(18px,3vw,40px) 48px; }
-.workspace-sidebar { padding:24px 14px 20px; background:var(--bg-header); }
+.workspace-sidebar { padding:24px 14px 20px; background:var(--sidebar-bg); }
 .workspace-sidebar a { min-height:44px; padding:10px 13px; border:1px solid transparent; font-size:13px; gap:10px; transition:background .15s,color .15s; }
 .workspace-sidebar a.active { border-color:var(--border-main); box-shadow:inset 3px 0 var(--brand); }
 .workspace-sidebar a:hover { background:var(--brand-soft); color:var(--brand); }
@@ -81,7 +42,7 @@ body.dark-green {
 .page-heading h1 { letter-spacing:-.7px; }
 @media(max-width:600px) { .ao-workspace { padding:22px 16px 36px; } }
 /* SPMS light badminton reference: cool white surroundings and fine blue-gray borders. */
-body.light { --bg-primary:#f7f9fb; --text-main:#153543; --text-muted:#587186; --border-main:#d9e5ef; --operations-inset:#f7f9fc; --shadow-lg:0 14px 32px rgb(18 43 59 / 9%); }
+
 
 
 body{font-family:var(--font-main);font-weight:500}

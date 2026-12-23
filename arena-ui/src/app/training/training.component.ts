@@ -1,3 +1,4 @@
+import {ArenaFormsModule} from '../ui/standard/form-standard.module';
 import { UiFeedbackService } from '../ui/ui-feedback.service';
 import { activityCategory, activityIcon } from './activity-catalogue';
 import { Component, inject, OnInit, DestroyRef } from '@angular/core';
@@ -7,18 +8,44 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, Observable, Subscription } from 'rxjs';
 import { AuthService, AcademyContext } from '../services/auth';
+import { TeamPresenceComponent } from '../presence/team-presence.component';
 import { apiError } from '../api-error';
 import { PageHeaderComponent, StatusComponent, EmptyStateComponent, DrawerComponent, ConfirmationComponent } from '../ui/shared';
 import { TrainingService, CatalogueItem, AcademySport, AcademyStaff, TrainingBatch, Weekly, BatchDetail } from './training.service';
 
-@Component({selector:'app-training',standalone:true,imports:[CommonModule,FormsModule,RouterLink,PageHeaderComponent,StatusComponent,EmptyStateComponent,DrawerComponent,ConfirmationComponent],templateUrl:'./training.component.html',styleUrl:'./training.component.scss'})
+@Component({selector:'app-training',standalone:true,imports:[ArenaFormsModule,CommonModule,FormsModule,RouterLink,PageHeaderComponent,StatusComponent,EmptyStateComponent,DrawerComponent,ConfirmationComponent,TeamPresenceComponent],templateUrl:'./training.component.html',styleUrl:'./training.component.scss'})
 export class TrainingComponent implements OnInit {
+ readonly coachPermissionOptions=[['SCAN_ATTENDANCE','Reception-assisted QR scanning'],['REGISTER_STUDENTS','Register students'],['UPDATE_STUDENTS','Update assigned student information'],['ASSIGN_BATCHES','Assign students to assigned batches'],['TRANSFER_BATCHES','Transfer students from assigned batches'],['ASSIGN_MEMBERSHIPS','Assign training memberships'],['RENEW_MEMBERSHIPS','Renew training memberships'],['COLLECT_FEES','Collect training fees'],['MANAGE_SCHEDULES','Manage assigned training schedules'],['MANAGE_BATCHES','Manage other training batches'],['FACILITY_OPERATIONS','Manage recreational facility operations'],['MANAGE_BOOKINGS','Manage recreational bookings']];
+ setCoachPermission(member:AcademyStaff,key:string,checked:boolean){member.permissions=checked?[...(member.permissions||[]).filter(p=>p!==key),key]:(member.permissions||[]).filter(p=>p!==key);}
+ /** Operational staff permissions, grouped as agreed. Discount limits stay in the discount policy below;
+  *  payment corrections and refunds stay with Finance authority. */
+ readonly staffPermissionGroups:{label:string;hint?:string;options:[string,string][]}[]=[
+  {label:'Live Operations',options:[['SESSION_START','Start sessions'],['SESSION_STOP','Stop sessions and change the planned end'],['SESSION_PAUSE','Pause and resume sessions'],['FACILITY_TRANSFER','Transfer facilities'],['MANAGE_BOOKINGS','Manage reservations'],['CUSTOMER_CHECKIN','Process customer check-ins']]},
+  {label:'Billing & Payments',hint:'Discounts follow the session discount limits below. Payment corrections and refunds remain with Finance Centre authority.',options:[['VIEW_BILLS','View operational bills'],['COLLECT_PAYMENTS','Collect payments'],['VIEW_UNSETTLED','View unsettled payments'],['TEAM_COLLECTIONS','View other staff members\' collections']]},
+  {label:'Customers & Memberships',hint:'New customers are registered while starting a session or confirming a check-in.',options:[['CUSTOMER_SEARCH','Search customers'],['MEMBERSHIP_VERIFY','Verify memberships'],['MEMBERSHIP_SELL','Sell or renew memberships']]},
+  {label:'Advanced Access',options:[['HISTORY_EXTENDED','Session history before today'],['HISTORY_EXPORT','Export session history']]}
+ ];
+ operationsDraft:string[]=[];
+ /** Operational floor permissions apply to staff members only; owners and managers keep their role authority. */
+ isOperationalStaff(member:AcademyStaff):boolean {const roles=member.applicationRoles||[];return roles.includes('STAFF')&&!roles.includes('MANAGER')&&member.designation!=='MANAGER';}
+ setOperationPermission(key:string,checked:boolean):void {this.operationsDraft=checked?[...this.operationsDraft.filter(p=>p!==key),key]:this.operationsDraft.filter(p=>p!==key);}
+ saveOperationsPermissions(member:AcademyStaff,reset=false):void {
+  if(this.busy)return;
+  const save=()=>this.action(this.api.update<AcademyStaff>(`staff/${member.id}/operations-permissions`,{version:member.version,permissions:reset?[]:this.operationsDraft,reset}),saved=>{this.permissionTarget=saved;this.operationsDraft=[...(saved.operationsPermissions||[])];this.message=reset?'Staff permissions reset to the standard defaults.':'Staff permissions saved.';});
+  if(!reset){save();return;}
+  this.feedback.confirm({title:'Reset to standard staff permissions?',message:'Custom access for '+member.name+' is replaced with the standard operational staff defaults. Advanced and sensitive access is turned off.',confirmText:'Reset permissions',variant:'warning'}).subscribe(ok=>{if(ok)save();});
+ }
+ saveCoachPermissions(member:AcademyStaff){this.action(this.api.update<AcademyStaff>(`staff/${member.id}/coaching-permissions`,{permissions:member.permissions||[]}),saved=>{this.permissionTarget=saved;this.message='Coach permissions saved.';});}
  private api=inject(TrainingService);
  private feedback=inject(UiFeedbackService);
  auth=inject(AuthService);
  private route=inject(ActivatedRoute);
  private router=inject(Router);
  private destroyRef=inject(DestroyRef);
+ facilities:any[]=[];facilityIds=new Set<number>();allocationFrom=this.localToday();coachProfileIds=new Set<number>();
+ private localToday(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+ saveFacilities(){if(!this.editingBatch)return;this.action(this.api.update<TrainingBatch>(`training/batches/${this.editingBatch.id}/facilities`,{version:this.editingBatch.version,facilityIds:[...this.facilityIds],from:this.allocationFrom}),b=>this.editingBatch=b);}
+ get compatibleFacilities(){return this.facilities.filter(f=>f.active&&f.sportId===this.editingBatch?.sportId);}
  section='sports'; menuOpen=false; staffDrawer=false; batchDrawer=false; settingsOpen=false; roleFilter=''; categoryFilter='All activities'; pageLoading=false; context:AcademyContext|null=null;
  error=''; message=''; busy=false; loading=true;
  confirmationSport:AcademySport|null=null;
@@ -34,9 +61,9 @@ export class TrainingComponent implements OnInit {
  selectedSport:AcademySport|null=null; sportTab='Overview'; sportBatchRows:TrainingBatch[]=[];
  permissionTarget:AcademyStaff|null=null;
  discountPolicy={enabled:false,maxPercent:0,maxAmount:0,dailyAllowance:null as number|null,canApprove:false};
- staffPermissions(member:AcademyStaff):void {this.permissionTarget=member;this.error='';this.discountPolicy={enabled:!!member.discountEnabled,maxPercent:member.maxDiscountPercent||0,maxAmount:member.maxDiscountAmount||0,dailyAllowance:member.dailyDiscountAllowance??null,canApprove:!!member.discountApprovalAllowed};}
+ staffPermissions(member:AcademyStaff):void {this.permissionTarget=member;this.operationsDraft=[...(member.operationsPermissions||[])];this.error='';this.discountPolicy={enabled:!!member.discountEnabled,maxPercent:member.maxDiscountPercent||0,maxAmount:member.maxDiscountAmount||0,dailyAllowance:member.dailyDiscountAllowance??null,canApprove:!!member.discountApprovalAllowed};}
  saveDiscountPolicy():void {if(!this.permissionTarget||this.busy)return;this.busy=true;this.api.update<AcademyStaff>(`staff/${this.permissionTarget.id}/discount-policy`,{version:this.permissionTarget.version,...this.discountPolicy}).subscribe({next:()=>{this.busy=false;this.permissionTarget=null;this.message='Staff discount permissions saved.';this.reload();},error:e=>{this.busy=false;this.error=apiError(e).description;}});}
- editingStaff:AcademyStaff|null=null;
+ editingStaff:AcademyStaff|null=null; staffDraftRevision=0;
  staffForm={name:'',email:'',phone:'',role:'COACH',designation:'COACH',active:true}; staffSports=new Set<number>();
  editingBatch:TrainingBatch|null=null;
  batchForm={sportId:0,name:'',code:'',level:'',capacity:null as number|null,startDate:'',endDate:'',status:'DRAFT'};
@@ -50,6 +77,7 @@ export class TrainingComponent implements OnInit {
  }
  reload():void {
   this.loading=true;
+  if(this.section==='batches'){this.api.get<any[]>('facilities').subscribe({next:r=>this.facilities=r,error:e=>this.error=apiError(e).description});this.api.get<any[]>('training/coaches').subscribe({next:r=>this.coachProfileIds=new Set(r.filter(c=>c.profile.active).map(c=>c.profile.staffId)),error:e=>this.error=apiError(e).description});}
   forkJoin({context:this.auth.fetchAcademyContext(),catalogue:this.api.all<CatalogueItem>('catalogue'),sports:this.api.all<AcademySport>('sports'),staff:this.api.all<AcademyStaff>('staff')}).subscribe({
    next:data=>{ this.context=data.context; this.catalogue=data.catalogue; this.sports=data.sports; this.staff=data.staff; if(this.loginTarget)this.loginTarget=this.staff.find(m=>m.id===this.loginTarget?.id)||this.loginTarget; this.loading=false; this.loadPage(); },
    error:e=>{this.error=apiError(e).description;this.loading=false;}
@@ -90,7 +118,7 @@ export class TrainingComponent implements OnInit {
  sportName(id:number):string {return this.sports.find(s=>s.id===id)?.name||'Activity';}
  resumeSetup():void {if(!this.context)return;this.action(this.api.update('settings',{version:this.context.version,timezone:this.context.timezone,skipped:false}));}
  get activeSports():AcademySport[] {return this.sports.filter(s=>s.active&&s.training);}
- get availableCoaches():AcademyStaff[] {return this.staff.filter(m=>m.active&&(m.role==='COACH'||m.applicationRoles?.includes('INSTRUCTOR'))&&m.sportIds.includes(Number(this.editingBatch?.sportId||this.batchForm.sportId)));}
+ get availableCoaches():AcademyStaff[] {return this.staff.filter(m=>m.active&&(m.role==='COACH'||m.applicationRoles?.includes('INSTRUCTOR')||this.coachProfileIds.has(m.id))&&m.sportIds.includes(Number(this.editingBatch?.sportId||this.batchForm.sportId)));}
  get sportCoaches():AcademyStaff[] {return this.staff.filter(m=>(m.role==='COACH'||m.applicationRoles?.includes('INSTRUCTOR'))&&!!this.selectedSport&&m.sportIds.includes(this.selectedSport.id));}
  get facilityLabel():string {return 'Play Areas';}
  toggle<T>(set:Set<T>,value:T):void {set.has(value)?set.delete(value):set.add(value);}
@@ -119,7 +147,7 @@ export class TrainingComponent implements OnInit {
  skip():void {if(!this.context)return;this.action(this.api.update('settings',{version:this.context.version,timezone:this.context.timezone,skipped:true}),()=>void this.router.navigate(['/']),false);}
  saveTimezone():void {if(!this.context)return;this.action(this.api.update('settings',{version:this.context.version,timezone:this.context.timezone,skipped:this.context.skipped}));}
  resetStaff():void {this.error='';this.message='';this.cancelLoginCheck();this.staffFieldErrors={};this.registrationRequestId='';this.loginAtRegistration=false;this.loginForm={username:'',email:''};this.loginRoles=new Set(['INSTRUCTOR']);this.editingStaff=null;this.staffForm={name:'',email:'',phone:'',role:'COACH',designation:'COACH',active:true};this.staffSports.clear();}
- editStaff(m:AcademyStaff):void {this.staffDrawer=true;this.editingStaff=m;this.staffForm={name:m.name,email:m.email||'',phone:m.phone||'',role:m.role,designation:m.designation|| (m.role==='COACH'?'COACH':'GENERAL_STAFF'),active:m.active};this.staffSports=new Set(m.sportIds);}
+ editStaff(m:AcademyStaff):void {this.staffDraftRevision++;this.staffDrawer=true;this.editingStaff=m;this.staffForm={name:m.name,email:m.email||'',phone:m.phone||'',role:m.role,designation:m.designation|| (m.role==='COACH'?'COACH':'GENERAL_STAFF'),active:m.active};this.staffSports=new Set(m.sportIds);}
  saveStaff():void {
   if(this.busy||this.checkingLogin)return;
   const m=this.editingStaff;
@@ -175,6 +203,7 @@ export class TrainingComponent implements OnInit {
  private applyDetail(d:BatchDetail):void {
   const b=d.batch;this.batchDrawer=true;this.editingBatch=b;
   this.batchForm={sportId:b.sportId,name:b.name,code:b.code,level:b.level||'',capacity:b.capacity||null,startDate:b.startDate,endDate:b.endDate||'',status:b.status};
+  this.facilityIds=new Set(b.facilityIds||[]);
   this.coachIds=new Set(b.coachIds);this.leadCoachId=b.leadCoachId||null;this.weekly=d.schedules.map(s=>({...s,effectiveTo:s.effectiveTo||''}));
  }
  saveBatch():void {

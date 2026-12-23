@@ -1,4 +1,5 @@
 import { apiUrl, nativeApp, mobileRedirect, mobileLogoutRedirect, openIdentity } from './mobile';
+import {UiFeedbackService} from '../ui/ui-feedback.service';
 import type { BusinessBranding } from '../business-profile/business-profile.service';
 import { environment } from '../../environments/environment';
 import { authorizationUrl, consumeVerifier } from './oidc';
@@ -73,6 +74,9 @@ export class AuthService {
   public activeSport$ = this.activeSportSubject.asObservable();
 
   constructor() {
+    if(sessionStorage.getItem('arenaops.logoutPending')){
+      localStorage.removeItem('currentUser');sessionStorage.setItem(AuthService.FORCE_FRESH_LOGIN_KEY,'true');
+    }
     // Check local storage for existing session info (profile only)
     const savedUser = localStorage.getItem('currentUser');
     if (savedUser) {
@@ -204,6 +208,7 @@ export class AuthService {
         next: user => {
 
           // Store user profile in localStorage for UI purposes
+          sessionStorage.removeItem('arenaops.logoutPending');
           localStorage.setItem('currentUser', JSON.stringify(user));
           this.currentUserSubject.next(user);
         },
@@ -217,37 +222,36 @@ export class AuthService {
   }
 
 
-  async logout(): Promise<void> {
-    // Finish clearing the BFF session before leaving the application.
-    try {
-      const response = await fetch(apiUrl('/api/logout'), { method: 'POST', credentials: 'include', keepalive: true,
-        signal: AbortSignal.timeout(10000) });
-      if (!response.ok) console.warn('Local logout returned status', response.status);
-    } catch {
-      console.warn('Local logout could not complete; continuing to Keycloak logout.');
-    }
-    // Clear all stored authentication data (profile info)
-    localStorage.removeItem('currentUser');
-    localStorage.removeItem('parlourName');
-    localStorage.removeItem('parlours');
-    localStorage.removeItem('activeSport');
-    this.currentUserSubject.next(null);
-    this.academyContextSubject.next(null);this.setBusinessBranding(null);
-    this.parlourNameSubject.next(null);
-    this.parloursSubject.next([]);
-    this.activeSportSubject.next('SNOOKER');
-    this.registrationOptionsSubject.next(null);
+  private feedback=inject(UiFeedbackService);
+  logout(): void {
+    const user=this.currentUserSubject.value;
+    if(!user){window.location.replace('/login');return;}
+    let initiated=false;
+    this.feedback.confirm({id:'arenaops-sign-out',title:'Sign out of ArenaOps?',
+      message:'You will need to sign in again to access your workspace.',
+      details:[this.businessBrandingValue?.displayName||this.academyContextValue?.name||'',user.name||user.username||'',user.role||''].filter(Boolean),
+      confirmText:'Sign out',cancelText:'Stay signed in',variant:'destructive',dismissible:true,canDismiss:()=>!initiated,busyText:'Signing out…',
+      action:()=>defer(async()=>{
+        initiated=true;sessionStorage.setItem('arenaops.logoutPending','true');
+        window.dispatchEvent(new Event('arenaops-signing-out'));
+        const response=await fetch(apiUrl('/api/sign-out'),{method:'POST',credentials:'include',signal:AbortSignal.timeout(30000)});
+        if(response.status===401){localStorage.removeItem('currentUser');this.currentUserSubject.next(null);sessionStorage.clear();sessionStorage.setItem(AuthService.FORCE_FRESH_LOGIN_KEY,'true');sessionStorage.setItem(AuthService.ACCESS_DENIED_MESSAGE_KEY,'Your session has expired. Sign in again to access your workspace.');window.location.replace('/login?reason=session-expired');return;}
+        if(!response.ok)throw {status:response.status,error:{description:'Sign out could not be confirmed. Retry to securely end your session.'}};
+        localStorage.removeItem('currentUser');localStorage.removeItem('parlourName');localStorage.removeItem('parlours');localStorage.removeItem('activeSport');sessionStorage.clear();
+        this.currentUserSubject.next(null);this.academyContextSubject.next(null);this.setBusinessBranding(null);
+        this.parlourNameSubject.next(null);this.parloursSubject.next([]);this.activeSportSubject.next('SNOOKER');this.registrationOptionsSubject.next(null);
+        // Replace the document: protected views and unsaved application state leave memory.
+        window.location.replace(nativeApp?'/login':'/');
+      })
+    }).subscribe();
+  }
 
-    // Clear all storage
-    localStorage.clear();
-    sessionStorage.clear();
-
-    // Logout from Keycloak and redirect back to home page
-    const baseUrl = window.location.origin;
-    const keycloakLogoutUrl = `${environment.keycloakBaseUrl}/realms/${environment.keycloakRealm}/protocol/openid-connect/logout`;
-    const redirectUri = encodeURIComponent(nativeApp ? mobileLogoutRedirect : `${baseUrl}/`);
-
-    await openIdentity(`${keycloakLogoutUrl}?client_id=arena-ui&post_logout_redirect_uri=${redirectUri}`);
+  async enterAttendanceStation(config:unknown):Promise<void> {
+    const response=await fetch(apiUrl('/api/logout'),{method:'POST',credentials:'include'});
+    if(!response.ok)throw Error('Sign out could not complete. Station activation was not completed.');
+    localStorage.removeItem('currentUser');localStorage.removeItem('parlourName');localStorage.removeItem('parlours');localStorage.removeItem('activeSport');
+    sessionStorage.clear();sessionStorage.setItem('arenaops.station',JSON.stringify(config));
+    this.currentUserSubject.next(null);this.academyContextSubject.next(null);this.setBusinessBranding(null);
   }
 
   logoutAfterAccessDenied(message: string): void {
@@ -287,7 +291,9 @@ export class AuthService {
 
   private membershipUser(user:User):Observable<User> {
     if(user.role==='ADMIN'||user.role==='PLATFORM_ADMIN'||user.role==='OWNER')return of(user);
-    return this.fetchAcademyContext().pipe(switchMap(context=>context.eligible ? this.http.get<{roles:string[]}>('/api/academy/membership').pipe(map(m=>({...user,roles:m.roles,role: (m.roles.includes('MANAGER')?'MANAGER':m.roles.includes('INSTRUCTOR')?'INSTRUCTOR':'STAFF') as UserRole}))) : of(user)));
+    // Business roles come from the server membership for every business type (clubs as well as academies);
+    // Keycloak realm roles alone never describe operational staff.
+    return this.fetchAcademyContext().pipe(switchMap(context=>context.eligible||context.workspaceEligible ? this.http.get<{roles:string[]}>('/api/academy/membership').pipe(map(m=>({...user,roles:m.roles,role: (m.roles.includes('MANAGER')?'MANAGER':m.roles.includes('INSTRUCTOR')?'INSTRUCTOR':'STAFF') as UserRole}))) : of(user)));
   }
   hasRole(role: UserRole): boolean {
     if(role==='ADMIN'&&this.currentUserValue?.role==='PLATFORM_ADMIN')return true;

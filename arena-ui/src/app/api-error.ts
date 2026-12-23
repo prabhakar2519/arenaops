@@ -24,6 +24,16 @@ export function scrollToTopOnError(): void {
 }
 
 const descriptions: Record<string, string> = {
+ FINANCE_CURRENCY_REQUIRED:'Configure the business currency and verify the original currency of the selected historical records before continuing.',
+ FINANCE_REFERENCE_REQUIRED:'Enter the actual external transaction reference for this digital payment.',
+ FINANCE_OVERPAYMENT:'The payment exceeds the remaining amount of the selected obligations. Reduce the amount or explicitly record an authorized advance.',
+ FINANCE_FAMILY_REQUIRED:'Select obligations for one billing recipient or an explicitly linked family account.',
+ FINANCE_REFUND_LIMIT:'This amount exceeds the original payment remaining on this charge after earlier refunds or reversals.',
+ FINANCE_SELF_APPROVAL:'Another authorized person must approve this financial request.',
+ FINANCE_DUPLICATE_REFERENCE:'This external transaction reference is already linked to another payment. Review the existing reconciliation.',
+ FINANCE_ALREADY_CLOSED:'This custody period already has a finalized cash closing. An owner must reopen it for an audited recount.',
+ FINANCE_CASH_DISCREPANCY:'Enter an explanation for the cash shortage or surplus before submitting the closing.',
+
  PUBLIC_BOOKING_INVALID_MOBILE:'Enter a valid mobile number with its country code, for example +919876543210.',
  PUBLIC_BOOKING_INVALID_TIME:'Choose a valid local date and time in the club timezone.',
  PUBLIC_BOOKING_TIME_INCREMENT:'Choose a start time at :00, :15, :30 or :45, with no seconds.',
@@ -60,6 +70,7 @@ const descriptions: Record<string, string> = {
   TRAINING_ACTIVATION_INCOMPLETE: 'An active batch requires at least one coach and one valid schedule.',
   TRAINING_SCHEDULE_INVALID: 'Schedule times and effective dates must be valid and within the batch dates.',
   TRAINING_SCHEDULE_CONFLICT: 'This schedule overlaps another entry or an active batch for an assigned coach.',
+  TRAINING_ADDITIONAL_BATCH_DISABLED: 'This student already has an active batch for this sport. Transfer the existing assignment, or ask the owner to enable additional batches in Training & Batches Settings.',
   TRAINING_MEMBERSHIP_EXISTS: 'This person already belongs to this academy. Edit the existing membership.',
   STAFF_INVITATION_FAILED_SAVED: 'Staff membership was saved, but the invitation was not sent. Retry the invitation from Staff.',
   INVALID_LOGO: 'Upload a valid PNG, JPEG or WebP image (up to 4096 pixels per side and 4 megapixels).',
@@ -94,7 +105,48 @@ const descriptions: Record<string, string> = {
   INVALID_GRACE_END: 'Grace period end must be in the future.',
   INVALID_STATE: 'This operation is not allowed in the current state.',
   RESOURCE_NOT_FOUND: 'The requested resource was not found.',
-  CONFLICT: 'The operation conflicts with existing data. Please refresh and try again.',
+  PRICING_RULE_OVERLAP: "This pricing rule overlaps an existing rule for the same facility and weekdays. Change its days or time range, or edit the existing rule.",
+  MEMBERSHIP_PLAN_INVALID: "Review the plan duration, session credits, billing cycle and eligibility selection.",
+  MEMBERSHIP_BATCH_NOT_ELIGIBLE: "This membership does not cover the selected sport, training level or batch. Choose an eligible membership or batch.",
+  MEMBERSHIP_PERIOD_OVERLAP: "This student already has this plan for part of the selected period. Review the existing membership or choose the next renewal period.",
+  MEMBERSHIP_RENEWAL_EXISTS: "A renewal has already been prepared for this membership. Review and pay that renewal instead of creating another.",
+  TRAINING_BATCH_CODE_EXISTS: "This batch code is already in use. Choose a different code or edit the existing batch.",
+  STUDENT_CODE_EXISTS: "This student code is already in use. Open the existing student profile or choose a different code.",
+  RECORD_CHANGED: "This record was changed by another user. Reload the latest version, review your changes and save again.",
+  CONCURRENT_UPDATE: "Another operation is updating this record. Wait a moment, reload it and try again.",
+  RECORD_SAVE_REJECTED: "This record could not be saved. Review duplicate values and linked records. If the problem continues, share the error reference with support.",
+  REQUEST_ALREADY_USED: "This submission was already used with different details. Review the previous result before submitting a new request.",
+  IDENTITY_MATCH_AMBIGUOUS: "More than one sign-in account matches this username. Contact an administrator to resolve the duplicate accounts.",
+  MEMBERSHIP_CREDITS_INSUFFICIENT: "This membership does not have enough unused minutes for the selected duration. Reduce the duration or add membership credit.",
+  FACILITY_TIME_UNAVAILABLE: "This facility is occupied or reserved during the selected time. Choose another time or facility.",
+  PRICE_CHANGED: "The price has changed since it was displayed. Refresh the price preview and review the new amount before confirming.",
+  REFUND_QUOTE_CHANGED: "The refundable amount has changed. Refresh the cancellation preview and review the refund before confirming.",
+  RESERVATION_CHANGED: "This reservation has changed or is no longer awaiting arrival. Reload the booking before recording arrival.",
+  CHECKIN_ALREADY_HANDLED: "This check-in request has already been processed. Refresh the arrival list to see its current status.",
+  CHECKIN_ALREADY_PENDING: "A check-in request is already waiting for this facility. Ask reception to process it before submitting another.",
+  DISCOUNT_ALREADY_REQUESTED: "This session already has a pending or approved discount. Review the existing discount before requesting another.",
+  DISCOUNT_REVIEW_CHANGED: "This discount request is no longer pending or no longer matches the session. Refresh the approval inbox.",
+  DISCOUNT_SELF_APPROVAL: "You cannot approve or reject your own discount request. Ask another authorized approver to review it.",
+  DISCOUNT_BALANCE_CHANGED: "Payments have changed the outstanding balance. Review the current session balance before approving this discount.",
+  BILLING_ORDER_PENDING: "A subscription payment order is already pending. Complete or review that order before starting another.",
+  TRAINING_ALREADY_ASSIGNED: "This student is already assigned to this batch. Review the existing assignment instead of assigning again.",
+  TRAINING_BATCH_FULL: "This batch has no available seats for the selected dates. Choose another batch or add the student to its waiting list.",
+  TRAINING_TRANSFER_OVERLAP: "This assignment already has a transfer covering part of the selected dates. Review the existing transfer or choose different dates.",
+  TRAINING_MAKEUP_EXISTS: "A makeup or replacement session already exists for this session or start time. Review it before creating another.",
+  TRAINING_COMPENSATION_EXISTS: "This membership has already received compensation for this session. Review the existing compensation record.",
+  TRAINING_SAFETY_CAPACITY: "This admission would exceed the batch or facility safety capacity, or a required facility capacity is missing. Review the safety limits before admitting another student.",
+  FACILITY_INACTIVE: "An assigned facility is unavailable or inactive. Select an active facility before continuing.",
+  TRAINING_CAPACITY_BELOW_ENROLLMENT: "The proposed capacity is below the number of assigned students. Increase capacity or transfer students before saving.",
+  FACILITY_CODE_EXISTS: "This facility code is already in use. Choose a different code or edit the existing facility.",
+  INVITATION_ALREADY_SENT: "An invitation is already active for this staff member. Use the existing invitation or wait until it expires before sending another.",
+  CREDENTIAL_ALREADY_REGISTERED: "This attendance credential is already registered. Use a different credential or review the existing registration.",
+  CREDENTIAL_ALREADY_ACTIVE: "This student already has an active credential of this type. Replace or deactivate it before activating another.",
+  DEVICE_IDENTIFIER_EXISTS: "This device identifier is already registered. Edit the existing device or choose a different identifier.",
+  STUDENT_CUSTOMER_EXISTS: "This customer already has a student profile in this academy. Open the existing student profile instead of creating another.",
+  MIGRATION_REVIEW_CHANGED: "This import has changed or is no longer ready for approval. Reload the import review and resolve any remaining issues.",
+  TRAINING_PLAN_CHANGED: "This training plan has changed, or its sport does not match the saved plan. Reload the plan and review its sport before saving.",
+  MEMBERSHIP_ASSIGNMENT_MISMATCH: "This membership is already linked to another training plan or student. Review that membership and select the correct one.",
+  CONFLICT: "This action could not be completed because the record is no longer available in its expected state. Reload it and review the latest details before trying again.",
   EMAIL_DISABLED: 'Invitation email was not sent because email delivery is currently disabled.',
   EMAIL_DELIVERY_FAILED: 'The invitation email could not be sent. Please retry the invitation.',
   IDENTITY_PROVIDER_UNAVAILABLE: 'Sign-in services are temporarily unavailable. Please try again shortly.',
@@ -148,7 +200,7 @@ export function applyFieldErrors(form: FormGroup, error: unknown): Record<string
 
 @Injectable({ providedIn: 'root' })
 export class ApiNotifications {
-  readonly error = signal<ApiError | null>(null);
+  readonly error = signal<(ApiError & {requestPath?: string}) | null>(null);
   dismiss(): void { this.error.set(null); }
 }
 
@@ -158,7 +210,7 @@ export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
     if (!request.url.startsWith('/api')) return throwError(() => error);
     const normalized = apiError(error);
     scrollToTopOnError();
-    if (normalized.status === 0 || normalized.status >= 500) notifications.error.set(normalized);
+    if (normalized.status === 0 || normalized.status >= 500) notifications.error.set({...normalized,requestPath:request.url.split(/[?#]/,1)[0]});
     return throwError(() => new HttpErrorResponse({
       status: normalized.status,
       headers: error.headers,

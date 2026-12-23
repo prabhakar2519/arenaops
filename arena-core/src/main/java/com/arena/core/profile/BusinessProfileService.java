@@ -46,7 +46,7 @@ public class BusinessProfileService {
  public byte[] image(Jwt jwt){branding(jwt);var u=users.findByUsernameIgnoreCase(identities.resolveUsername(jwt)).orElseThrow(()->new ArenaOpsException(ErrorCode.ACCESS_DENIED));return logos.findById(u.getCustomerId()).orElseThrow(()->new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND)).getImage();}
  public Profile save(Jwt jwt,ProfileUpdate r,MultipartFile file){
   var actor=authorization.operations(jwt);var c=customer(actor.academyId());
-  if(!Objects.equals(c.getVersion(),r.version()))throw new ArenaOpsException(ErrorCode.CONFLICT);
+  if(!Objects.equals(c.getVersion(),r.version()))throw new ArenaOpsException(ErrorCode.RECORD_CHANGED);
   if(("REPLACE".equals(r.logoAction()))!=(file!=null&&!file.isEmpty()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
   byte[] normalized="REPLACE".equals(r.logoAction())?images.normalize(file):null;
   var changes=new ArrayList<String>();

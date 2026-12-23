@@ -310,6 +310,176 @@ paths:
       tags:
       - Authentication / BFF
       x-handler: com.arena.login.controller.TokenController#readiness
+  /api/sign-out:
+    post:
+      description: Uses the ID token retained only in the BFF for RP-Initiated Logout.
+        The post-logout destination is derived from the redirect URI accepted during
+        code exchange. Validates identity-provider completion before invalidating
+        the BFF session. Identity failure returns an error and can be retried; pending
+        sessions cannot access protected BFF data. No tokens are returned to the browser.
+      operationId: TokenController_signOut_post__api_sign_out
+      responses:
+        "204":
+          description: Identity and BFF sessions terminated
+        "401":
+          content:
+            application/json:
+              examples:
+                AUTHENTICATION_FAILED:
+                  description: Sign in again.
+                  summary: AUTHENTICATION_FAILED
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: Your sign-in session is invalid or expired. Please
+                      sign in again.
+                    errorCode: AUTHENTICATION_FAILED
+                    path: /api/sign-out
+                    status: 401
+                    timestamp: 2026-01-01T00:00:00Z
+                AUTHENTICATION_REQUIRED:
+                  description: Sign in again.
+                  summary: AUTHENTICATION_REQUIRED
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: Please sign in to continue.
+                    errorCode: AUTHENTICATION_REQUIRED
+                    path: /api/sign-out
+                    status: 401
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "500":
+          content:
+            application/json:
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  description: Retry only when safe; retain idempotency keys for uncertain
+                    creation results. Supply the correlation ID to support.
+                  summary: INTERNAL_SERVER_ERROR
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: An unexpected error occurred while processing the
+                      request.
+                    errorCode: INTERNAL_SERVER_ERROR
+                    path: /api/sign-out
+                    status: 500
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "503":
+          content:
+            application/json:
+              examples:
+                IDENTITY_PROVIDER_UNAVAILABLE:
+                  description: Retry only when safe; retain idempotency keys for uncertain
+                    creation results. Supply the correlation ID to support.
+                  summary: IDENTITY_PROVIDER_UNAVAILABLE
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: Sign-in services are temporarily unavailable. Please
+                      try again shortly.
+                    errorCode: IDENTITY_PROVIDER_UNAVAILABLE
+                    path: /api/sign-out
+                    status: 503
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+      security: []
+      summary: Securely sign out the current identity session
+      tags:
+      - Authentication / BFF
+      x-handler: com.arena.login.controller.TokenController#signOut
+  /api/sign-out/:
+    post:
+      description: Uses the ID token retained only in the BFF for RP-Initiated Logout.
+        The post-logout destination is derived from the redirect URI accepted during
+        code exchange. Validates identity-provider completion before invalidating
+        the BFF session. Identity failure returns an error and can be retried; pending
+        sessions cannot access protected BFF data. No tokens are returned to the browser.
+      operationId: TokenController_signOut_post__api_sign_out_
+      responses:
+        "204":
+          description: Identity and BFF sessions terminated
+        "401":
+          content:
+            application/json:
+              examples:
+                AUTHENTICATION_FAILED:
+                  description: Sign in again.
+                  summary: AUTHENTICATION_FAILED
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: Your sign-in session is invalid or expired. Please
+                      sign in again.
+                    errorCode: AUTHENTICATION_FAILED
+                    path: /api/sign-out/
+                    status: 401
+                    timestamp: 2026-01-01T00:00:00Z
+                AUTHENTICATION_REQUIRED:
+                  description: Sign in again.
+                  summary: AUTHENTICATION_REQUIRED
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: Please sign in to continue.
+                    errorCode: AUTHENTICATION_REQUIRED
+                    path: /api/sign-out/
+                    status: 401
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "500":
+          content:
+            application/json:
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  description: Retry only when safe; retain idempotency keys for uncertain
+                    creation results. Supply the correlation ID to support.
+                  summary: INTERNAL_SERVER_ERROR
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: An unexpected error occurred while processing the
+                      request.
+                    errorCode: INTERNAL_SERVER_ERROR
+                    path: /api/sign-out/
+                    status: 500
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "503":
+          content:
+            application/json:
+              examples:
+                IDENTITY_PROVIDER_UNAVAILABLE:
+                  description: Retry only when safe; retain idempotency keys for uncertain
+                    creation results. Supply the correlation ID to support.
+                  summary: IDENTITY_PROVIDER_UNAVAILABLE
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: Sign-in services are temporarily unavailable. Please
+                      try again shortly.
+                    errorCode: IDENTITY_PROVIDER_UNAVAILABLE
+                    path: /api/sign-out/
+                    status: 503
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+      security: []
+      summary: Securely sign out the current identity session
+      tags:
+      - Authentication / BFF
+      x-handler: com.arena.login.controller.TokenController#signOut
   /api/token:
     post:
       description: "BFF routes have /api-prefixed and root aliases, including supported\
@@ -1206,6 +1376,176 @@ paths:
       tags:
       - Service metadata
       x-handler: com.arena.login.controller.HomeController#register
+  /sign-out:
+    post:
+      description: Uses the ID token retained only in the BFF for RP-Initiated Logout.
+        The post-logout destination is derived from the redirect URI accepted during
+        code exchange. Validates identity-provider completion before invalidating
+        the BFF session. Identity failure returns an error and can be retried; pending
+        sessions cannot access protected BFF data. No tokens are returned to the browser.
+      operationId: TokenController_signOut_post__sign_out
+      responses:
+        "204":
+          description: Identity and BFF sessions terminated
+        "401":
+          content:
+            application/json:
+              examples:
+                AUTHENTICATION_FAILED:
+                  description: Sign in again.
+                  summary: AUTHENTICATION_FAILED
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: Your sign-in session is invalid or expired. Please
+                      sign in again.
+                    errorCode: AUTHENTICATION_FAILED
+                    path: /sign-out
+                    status: 401
+                    timestamp: 2026-01-01T00:00:00Z
+                AUTHENTICATION_REQUIRED:
+                  description: Sign in again.
+                  summary: AUTHENTICATION_REQUIRED
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: Please sign in to continue.
+                    errorCode: AUTHENTICATION_REQUIRED
+                    path: /sign-out
+                    status: 401
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "500":
+          content:
+            application/json:
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  description: Retry only when safe; retain idempotency keys for uncertain
+                    creation results. Supply the correlation ID to support.
+                  summary: INTERNAL_SERVER_ERROR
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: An unexpected error occurred while processing the
+                      request.
+                    errorCode: INTERNAL_SERVER_ERROR
+                    path: /sign-out
+                    status: 500
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "503":
+          content:
+            application/json:
+              examples:
+                IDENTITY_PROVIDER_UNAVAILABLE:
+                  description: Retry only when safe; retain idempotency keys for uncertain
+                    creation results. Supply the correlation ID to support.
+                  summary: IDENTITY_PROVIDER_UNAVAILABLE
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: Sign-in services are temporarily unavailable. Please
+                      try again shortly.
+                    errorCode: IDENTITY_PROVIDER_UNAVAILABLE
+                    path: /sign-out
+                    status: 503
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+      security: []
+      summary: Securely sign out the current identity session
+      tags:
+      - Authentication / BFF
+      x-handler: com.arena.login.controller.TokenController#signOut
+  /sign-out/:
+    post:
+      description: Uses the ID token retained only in the BFF for RP-Initiated Logout.
+        The post-logout destination is derived from the redirect URI accepted during
+        code exchange. Validates identity-provider completion before invalidating
+        the BFF session. Identity failure returns an error and can be retried; pending
+        sessions cannot access protected BFF data. No tokens are returned to the browser.
+      operationId: TokenController_signOut_post__sign_out_
+      responses:
+        "204":
+          description: Identity and BFF sessions terminated
+        "401":
+          content:
+            application/json:
+              examples:
+                AUTHENTICATION_FAILED:
+                  description: Sign in again.
+                  summary: AUTHENTICATION_FAILED
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: Your sign-in session is invalid or expired. Please
+                      sign in again.
+                    errorCode: AUTHENTICATION_FAILED
+                    path: /sign-out/
+                    status: 401
+                    timestamp: 2026-01-01T00:00:00Z
+                AUTHENTICATION_REQUIRED:
+                  description: Sign in again.
+                  summary: AUTHENTICATION_REQUIRED
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: Please sign in to continue.
+                    errorCode: AUTHENTICATION_REQUIRED
+                    path: /sign-out/
+                    status: 401
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "500":
+          content:
+            application/json:
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  description: Retry only when safe; retain idempotency keys for uncertain
+                    creation results. Supply the correlation ID to support.
+                  summary: INTERNAL_SERVER_ERROR
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: An unexpected error occurred while processing the
+                      request.
+                    errorCode: INTERNAL_SERVER_ERROR
+                    path: /sign-out/
+                    status: 500
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+        "503":
+          content:
+            application/json:
+              examples:
+                IDENTITY_PROVIDER_UNAVAILABLE:
+                  description: Retry only when safe; retain idempotency keys for uncertain
+                    creation results. Supply the correlation ID to support.
+                  summary: IDENTITY_PROVIDER_UNAVAILABLE
+                  value:
+                    correlationId: 00000000-0000-4000-8000-000000000001
+                    description: Sign-in services are temporarily unavailable. Please
+                      try again shortly.
+                    errorCode: IDENTITY_PROVIDER_UNAVAILABLE
+                    path: /sign-out/
+                    status: 503
+                    timestamp: 2026-01-01T00:00:00Z
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Request rejected; see named examples for error codes and recovery
+            guidance.
+      security: []
+      summary: Securely sign out the current identity session
+      tags:
+      - Authentication / BFF
+      x-handler: com.arena.login.controller.TokenController#signOut
   /token:
     post:
       description: "BFF routes have /api-prefixed and root aliases, including supported\
@@ -1863,6 +2203,58 @@ components:
         errorCode:
           type: string
           enum:
+          - WEBSITE_RATE_LIMIT
+          - WEBSITE_PAYLOAD_TOO_LARGE
+          - FINANCE_CURRENCY_REQUIRED
+          - FINANCE_REFERENCE_REQUIRED
+          - FINANCE_OVERPAYMENT
+          - FINANCE_FAMILY_REQUIRED
+          - FINANCE_REFUND_LIMIT
+          - FINANCE_SELF_APPROVAL
+          - FINANCE_DUPLICATE_REFERENCE
+          - FINANCE_ALREADY_CLOSED
+          - FINANCE_CASH_DISCREPANCY
+          - MEMBERSHIP_PLAN_INVALID
+          - MEMBERSHIP_BATCH_NOT_ELIGIBLE
+          - MEMBERSHIP_PERIOD_OVERLAP
+          - MEMBERSHIP_RENEWAL_EXISTS
+          - TRAINING_BATCH_CODE_EXISTS
+          - STUDENT_CODE_EXISTS
+          - PRICING_RULE_OVERLAP
+          - RECORD_CHANGED
+          - CONCURRENT_UPDATE
+          - RECORD_SAVE_REJECTED
+          - REQUEST_ALREADY_USED
+          - IDENTITY_MATCH_AMBIGUOUS
+          - MEMBERSHIP_CREDITS_INSUFFICIENT
+          - FACILITY_TIME_UNAVAILABLE
+          - PRICE_CHANGED
+          - REFUND_QUOTE_CHANGED
+          - RESERVATION_CHANGED
+          - CHECKIN_ALREADY_HANDLED
+          - CHECKIN_ALREADY_PENDING
+          - DISCOUNT_ALREADY_REQUESTED
+          - DISCOUNT_REVIEW_CHANGED
+          - DISCOUNT_SELF_APPROVAL
+          - DISCOUNT_BALANCE_CHANGED
+          - BILLING_ORDER_PENDING
+          - TRAINING_ALREADY_ASSIGNED
+          - TRAINING_BATCH_FULL
+          - TRAINING_TRANSFER_OVERLAP
+          - TRAINING_MAKEUP_EXISTS
+          - TRAINING_COMPENSATION_EXISTS
+          - TRAINING_SAFETY_CAPACITY
+          - FACILITY_INACTIVE
+          - TRAINING_CAPACITY_BELOW_ENROLLMENT
+          - FACILITY_CODE_EXISTS
+          - INVITATION_ALREADY_SENT
+          - CREDENTIAL_ALREADY_REGISTERED
+          - CREDENTIAL_ALREADY_ACTIVE
+          - DEVICE_IDENTIFIER_EXISTS
+          - STUDENT_CUSTOMER_EXISTS
+          - MIGRATION_REVIEW_CHANGED
+          - TRAINING_PLAN_CHANGED
+          - MEMBERSHIP_ASSIGNMENT_MISMATCH
           - FACILITY_INVALID_REQUEST
           - FACILITY_VERSION_CONFLICT
           - FACILITY_CAPABILITY_DISABLED
@@ -1877,6 +2269,12 @@ components:
           - SPORT_RESERVATION_EXISTS
           - TRAINING_SPORT_DUPLICATE
           - TRAINING_DEPENDENCY_EXISTS
+          - TRAINING_COACH_INVALID
+          - TRAINING_ACTIVATION_INCOMPLETE
+          - TRAINING_SCHEDULE_INVALID
+          - TRAINING_SCHEDULE_CONFLICT
+          - TRAINING_ADDITIONAL_BATCH_DISABLED
+          - TRAINING_MEMBERSHIP_EXISTS
           - INVALID_LOGO
           - LOGO_TOO_LARGE
           - INVALID_REQUEST
@@ -1926,6 +2324,7 @@ components:
           - QR_CHECKIN_UNAVAILABLE
           - TOO_MANY_REQUESTS
           - SESSION_QUOTE_STALE
+          - PLAY_BOOKING_CONFLICT
           - CONFLICT
           - EMAIL_DISABLED
           - EMAIL_DELIVERY_FAILED
@@ -2026,9 +2425,34 @@ x-error-catalog:
   AUTHENTICATION_REQUIRED:
     description: Please sign in to continue.
     status: 401
+  BILLING_ORDER_PENDING:
+    description: A subscription payment order is already pending. Complete or review
+      that order before starting another.
+    status: 409
+  CHECKIN_ALREADY_HANDLED:
+    description: This check-in request has already been processed. Refresh the arrival
+      list to see its current status.
+    status: 409
+  CHECKIN_ALREADY_PENDING:
+    description: A check-in request is already waiting for this facility. Ask reception
+      to process it before submitting another.
+    status: 409
+  CONCURRENT_UPDATE:
+    description: "Another operation is updating this record. Wait a moment, reload\
+      \ it and try again."
+    status: 409
   CONFLICT:
-    description: The operation conflicts with existing data. Please refresh and try
-      again.
+    description: This action could not be completed because the record is no longer
+      available in its expected state. Reload it and review the latest details before
+      trying again.
+    status: 409
+  CREDENTIAL_ALREADY_ACTIVE:
+    description: This student already has an active credential of this type. Replace
+      or deactivate it before activating another.
+    status: 409
+  CREDENTIAL_ALREADY_REGISTERED:
+    description: This attendance credential is already registered. Use a different
+      credential or review the existing registration.
     status: 409
   CUSTOMER_ACCESS_BLOCKED:
     description: Your ArenaOps account does not currently have access. Please contact
@@ -2040,6 +2464,26 @@ x-error-catalog:
   CUSTOMER_NOT_FOUND:
     description: Customer with the supplied identifier was not found.
     status: 404
+  DEVICE_IDENTIFIER_EXISTS:
+    description: This device identifier is already registered. Edit the existing device
+      or choose a different identifier.
+    status: 409
+  DISCOUNT_ALREADY_REQUESTED:
+    description: This session already has a pending or approved discount. Review the
+      existing discount before requesting another.
+    status: 409
+  DISCOUNT_BALANCE_CHANGED:
+    description: Payments have changed the outstanding balance. Review the current
+      session balance before approving this discount.
+    status: 409
+  DISCOUNT_REVIEW_CHANGED:
+    description: This discount request is no longer pending or no longer matches the
+      session. Refresh the approval inbox.
+    status: 409
+  DISCOUNT_SELF_APPROVAL:
+    description: You cannot approve or reject your own discount request. Ask another
+      authorized approver to review it.
+    status: 409
   DUPLICATE_EMAIL:
     description: An account already uses this email address. Enter a different email.
     status: 409
@@ -2057,6 +2501,10 @@ x-error-catalog:
     description: Enable Play & Facility Access on the active registered sport before
       configuring facilities.
     status: 409
+  FACILITY_CODE_EXISTS:
+    description: This facility code is already in use. Choose a different code or
+      edit the existing facility.
+    status: 409
   FACILITY_COMMITMENT_EXISTS:
     description: Ongoing or future commitments prevent this facility change.
     status: 409
@@ -2068,6 +2516,10 @@ x-error-catalog:
     description: This operation key was already used with a different request. Reconcile
       the original operation first.
     status: 409
+  FACILITY_INACTIVE:
+    description: An assigned facility is unavailable or inactive. Select an active
+      facility before continuing.
+    status: 409
   FACILITY_INVALID_REQUEST:
     description: Review the highlighted facility fields.
     status: 400
@@ -2077,6 +2529,10 @@ x-error-catalog:
   FACILITY_NOT_FOUND:
     description: The facility was not found.
     status: 404
+  FACILITY_TIME_UNAVAILABLE:
+    description: This facility is occupied or reserved during the selected time. Choose
+      another time or facility.
+    status: 409
   FACILITY_UNSUPPORTED:
     description: This sport or facility type is not operationally supported.
     status: 400
@@ -2084,6 +2540,41 @@ x-error-catalog:
     description: A facility was modified by another user. Review the latest configuration
       before saving.
     status: 409
+  FINANCE_ALREADY_CLOSED:
+    description: This custody period already has a finalized cash closing. An owner
+      must reopen it for an audited recount.
+    status: 409
+  FINANCE_CASH_DISCREPANCY:
+    description: Enter an explanation for the cash shortage or surplus before submitting
+      the closing.
+    status: 400
+  FINANCE_CURRENCY_REQUIRED:
+    description: Configure the business currency and verify the original currency
+      of the selected historical records before continuing.
+    status: 400
+  FINANCE_DUPLICATE_REFERENCE:
+    description: This external transaction reference is already linked to another
+      payment. Review the existing reconciliation.
+    status: 409
+  FINANCE_FAMILY_REQUIRED:
+    description: Select obligations for one billing recipient or an explicitly linked
+      family account.
+    status: 400
+  FINANCE_OVERPAYMENT:
+    description: The payment exceeds the remaining amount of the selected obligations.
+      Reduce the amount or explicitly record an authorized advance.
+    status: 400
+  FINANCE_REFERENCE_REQUIRED:
+    description: Enter the actual external transaction reference for this digital
+      payment.
+    status: 400
+  FINANCE_REFUND_LIMIT:
+    description: This amount exceeds the original payment remaining on this charge
+      after earlier refunds or reversals.
+    status: 400
+  FINANCE_SELF_APPROVAL:
+    description: Another authorized person must approve this financial request.
+    status: 403
   GRACE_PERIOD_ALREADY_ACTIVE:
     description: Customer already has an active grace period.
     status: 409
@@ -2094,6 +2585,10 @@ x-error-catalog:
     description: Your account could not be created in the sign-in service. Please
       try again.
     status: 502
+  IDENTITY_MATCH_AMBIGUOUS:
+    description: More than one sign-in account matches this username. Contact an administrator
+      to resolve the duplicate accounts.
+    status: 409
   IDENTITY_PROVIDER_UNAVAILABLE:
     description: Sign-in services are temporarily unavailable. Please try again shortly.
     status: 503
@@ -2116,6 +2611,10 @@ x-error-catalog:
   INVITATION_ALREADY_CONSUMED:
     description: This invitation has already been used.
     status: 409
+  INVITATION_ALREADY_SENT:
+    description: An invitation is already active for this staff member. Use the existing
+      invitation or wait until it expires before sending another.
+    status: 409
   INVITATION_EMAIL_MISMATCH:
     description: Registration email must match the invited email.
     status: 400
@@ -2137,15 +2636,55 @@ x-error-catalog:
   LOGO_TOO_LARGE:
     description: The logo upload exceeds the allowed request size.
     status: 413
+  MEMBERSHIP_ASSIGNMENT_MISMATCH:
+    description: This membership is already linked to another training plan or student.
+      Review that membership and select the correct one.
+    status: 409
+  MEMBERSHIP_BATCH_NOT_ELIGIBLE:
+    description: "This membership does not cover the selected sport, training level\
+      \ or batch. Choose an eligible membership or batch."
+    status: 409
+  MEMBERSHIP_CREDITS_INSUFFICIENT:
+    description: This membership does not have enough unused minutes for the selected
+      duration. Reduce the duration or add membership credit.
+    status: 409
+  MEMBERSHIP_PERIOD_OVERLAP:
+    description: This student already has this plan for part of the selected period.
+      Review the existing membership or choose the next renewal period.
+    status: 409
+  MEMBERSHIP_PLAN_INVALID:
+    description: "Review the plan duration, session credits, billing cycle and eligibility\
+      \ selection."
+    status: 400
+  MEMBERSHIP_RENEWAL_EXISTS:
+    description: A renewal has already been prepared for this membership. Review and
+      pay that renewal instead of creating another.
+    status: 409
   METHOD_NOT_ALLOWED:
     description: This request method is not supported.
     status: 405
+  MIGRATION_REVIEW_CHANGED:
+    description: This import has changed or is no longer ready for approval. Reload
+      the import review and resolve any remaining issues.
+    status: 409
   NOT_ACCEPTABLE:
     description: The requested response format is not supported.
     status: 406
   PAYMENT_REQUIRED:
     description: Your trial has ended. Please contact your administrator to continue.
     status: 403
+  PLAY_BOOKING_CONFLICT:
+    description: One or more recurring dates are unavailable. Review the conflicting
+      dates.
+    status: 409
+  PRICE_CHANGED:
+    description: The price has changed since it was displayed. Refresh the price preview
+      and review the new amount before confirming.
+    status: 409
+  PRICING_RULE_OVERLAP:
+    description: "This pricing rule overlaps an existing rule for the same facility\
+      \ and weekdays. Change its days or time range, or edit the existing rule."
+    status: 409
   PUBLIC_BOOKING_CONFLICT:
     description: That facility is already booked for the selected time. Choose another
       time or facility.
@@ -2200,6 +2739,26 @@ x-error-catalog:
     description: This QR code or check-in is unavailable or expired. Ask staff for
       a new QR.
     status: 410
+  RECORD_CHANGED:
+    description: "This record was changed by another user. Reload the latest version,\
+      \ review your changes and save again."
+    status: 409
+  RECORD_SAVE_REJECTED:
+    description: "This record could not be saved. Review duplicate values and linked\
+      \ records. If the problem continues, share the error reference with support."
+    status: 409
+  REFUND_QUOTE_CHANGED:
+    description: The refundable amount has changed. Refresh the cancellation preview
+      and review the refund before confirming.
+    status: 409
+  REQUEST_ALREADY_USED:
+    description: This submission was already used with different details. Review the
+      previous result before submitting a new request.
+    status: 409
+  RESERVATION_CHANGED:
+    description: This reservation has changed or is no longer awaiting arrival. Reload
+      the booking before recording arrival.
+    status: 409
   RESOURCE_NOT_FOUND:
     description: The requested resource was not found.
     status: 404
@@ -2225,6 +2784,14 @@ x-error-catalog:
     description: Registration status could not be confirmed. Retry this request before
       adding another staff member.
     status: 503
+  STUDENT_CODE_EXISTS:
+    description: This student code is already in use. Open the existing student profile
+      or choose a different code.
+    status: 409
+  STUDENT_CUSTOMER_EXISTS:
+    description: This customer already has a student profile in this academy. Open
+      the existing student profile instead of creating another.
+    status: 409
   SUBSCRIPTION_ACCESS_BLOCKED:
     description: Your ArenaOps subscription is no longer active. Please contact your
       administrator.
@@ -2241,12 +2808,72 @@ x-error-catalog:
   TOO_MANY_REQUESTS:
     description: Too many check-in attempts. Please wait before trying again.
     status: 429
+  TRAINING_ACTIVATION_INCOMPLETE:
+    description: An active batch requires at least one coach and one valid schedule.
+    status: 409
+  TRAINING_ADDITIONAL_BATCH_DISABLED:
+    description: "This student already has an active batch for this sport. Transfer\
+      \ the existing assignment, or ask the owner to enable additional batches in\
+      \ Training & Batches Settings."
+    status: 409
+  TRAINING_ALREADY_ASSIGNED:
+    description: This student is already assigned to this batch. Review the existing
+      assignment instead of assigning again.
+    status: 409
+  TRAINING_BATCH_CODE_EXISTS:
+    description: This batch code is already in use. Choose a different code or edit
+      the existing batch.
+    status: 409
+  TRAINING_BATCH_FULL:
+    description: This batch has no available seats for the selected dates. Choose
+      another batch or add the student to its waiting list.
+    status: 409
+  TRAINING_CAPACITY_BELOW_ENROLLMENT:
+    description: The proposed capacity is below the number of assigned students. Increase
+      capacity or transfer students before saving.
+    status: 409
+  TRAINING_COACH_INVALID:
+    description: Select active coaches from this academy who are assigned to the batch
+      sport.
+    status: 400
+  TRAINING_COMPENSATION_EXISTS:
+    description: This membership has already received compensation for this session.
+      Review the existing compensation record.
+    status: 409
   TRAINING_DEPENDENCY_EXISTS:
     description: Ongoing or future commitments prevent this change. Review the associated
       training batches.
     status: 409
+  TRAINING_MAKEUP_EXISTS:
+    description: A makeup or replacement session already exists for this session or
+      start time. Review it before creating another.
+    status: 409
+  TRAINING_MEMBERSHIP_EXISTS:
+    description: This person already belongs to this academy. Edit the existing membership.
+    status: 409
+  TRAINING_PLAN_CHANGED:
+    description: "This training plan has changed, or its sport does not match the\
+      \ saved plan. Reload the plan and review its sport before saving."
+    status: 409
+  TRAINING_SAFETY_CAPACITY:
+    description: "This admission would exceed the batch or facility safety capacity,\
+      \ or a required facility capacity is missing. Review the safety limits before\
+      \ admitting another student."
+    status: 409
+  TRAINING_SCHEDULE_CONFLICT:
+    description: This schedule overlaps another entry or an active batch for an assigned
+      coach.
+    status: 409
+  TRAINING_SCHEDULE_INVALID:
+    description: Schedule times and effective dates must be valid and within the batch
+      dates.
+    status: 400
   TRAINING_SPORT_DUPLICATE:
     description: This sport or activity is already registered. Use its existing registration.
+    status: 409
+  TRAINING_TRANSFER_OVERLAP:
+    description: This assignment already has a transfer covering part of the selected
+      dates. Review the existing transfer or choose different dates.
     status: 409
   UNSUPPORTED_MEDIA_TYPE:
     description: This request format is not supported.
@@ -2260,6 +2887,12 @@ x-error-catalog:
   VALIDATION_FAILED:
     description: The request contains invalid fields.
     status: 400
+  WEBSITE_PAYLOAD_TOO_LARGE:
+    description: This website request exceeds the allowed size.
+    status: 413
+  WEBSITE_RATE_LIMIT:
+    description: Too many website requests. Please try again later.
+    status: 429
 x-routing-errors:
   "404": "RESOURCE_NOT_FOUND: no matching handler/resource; security may reject first"
   "405": "METHOD_NOT_ALLOWED: unsupported method on an existing route"

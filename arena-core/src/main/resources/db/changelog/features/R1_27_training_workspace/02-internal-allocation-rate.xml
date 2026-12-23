@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="27-internal-allocation-rate" author="arenaops">
+  <comment>Training and maintenance reserve facilities without a recreational hourly charge. Preserve positive rates for paid sessions and reject all negative rates.</comment>
+  <sql><![CDATA[
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_running_session
+ DROP CONSTRAINT academy_running_session_rate_per_hour_check;
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_running_session
+ ADD CONSTRAINT academy_running_session_rate_per_hour_check CHECK (
+  rate_per_hour > 0 OR (
+   rate_per_hour = 0 AND (
+    (session_type = 'TRAINING' AND training_batch_id IS NOT NULL)
+    OR session_type IN ('MAINTENANCE', 'BLOCKED')
+   ) IS TRUE
+  )
+ );
+  ]]></sql>
+ </changeSet>
+</databaseChangeLog>

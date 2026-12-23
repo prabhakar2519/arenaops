@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+<changeSet id="public-website-website_revision-1" author="arenaops"><preConditions onFail="MARK_RAN"><not><tableExists schemaName="${ARENA_DB_SCHEMA}" tableName="website_revision"/></not></preConditions>
+<createTable schemaName="${ARENA_DB_SCHEMA}" tableName="website_revision">
+<column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+<column name="version" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+<column name="kind" type="VARCHAR(12)" ><constraints nullable="false"/></column>
+<column name="content" type="TEXT" ><constraints nullable="false"/></column>
+<column name="status" type="VARCHAR(12)" ><constraints nullable="false"/></column>
+<column name="effective_at" type="TIMESTAMP WITH TIME ZONE" ><constraints /></column>
+<column name="created_at" type="TIMESTAMP WITH TIME ZONE" ><constraints nullable="false"/></column>
+<column name="actor" type="VARCHAR(255)" ><constraints nullable="false"/></column>
+<column name="reason" type="VARCHAR(500)" ><constraints /></column>
+</createTable><rollback><dropTable schemaName="${ARENA_DB_SCHEMA}" tableName="website_revision"/></rollback></changeSet>
+<changeSet id="public-website-website_lead-1" author="arenaops"><preConditions onFail="MARK_RAN"><not><tableExists schemaName="${ARENA_DB_SCHEMA}" tableName="website_lead"/></not></preConditions>
+<createTable schemaName="${ARENA_DB_SCHEMA}" tableName="website_lead">
+<column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+<column name="version" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+<column name="fingerprint" type="VARCHAR(64)" ><constraints nullable="false" unique="true"/></column>
+<column name="details" type="TEXT" ><constraints nullable="false"/></column>
+<column name="status" type="VARCHAR(24)" ><constraints nullable="false"/></column>
+<column name="notes" type="TEXT" ><constraints nullable="false"/></column>
+<column name="created_at" type="TIMESTAMP WITH TIME ZONE" ><constraints nullable="false"/></column>
+<column name="follow_up_at" type="TIMESTAMP WITH TIME ZONE" ><constraints /></column>
+<column name="customer_id" type="BIGINT" ><constraints /></column>
+</createTable><rollback><dropTable schemaName="${ARENA_DB_SCHEMA}" tableName="website_lead"/></rollback></changeSet>
+<changeSet id="public-website-indexes-1" author="arenaops"><createIndex schemaName="${ARENA_DB_SCHEMA}" tableName="website_revision" indexName="idx_website_effective"><column name="kind"/><column name="status"/><column name="effective_at"/></createIndex><addForeignKeyConstraint baseTableSchemaName="${ARENA_DB_SCHEMA}" baseTableName="website_lead" baseColumnNames="customer_id" referencedTableSchemaName="${ARENA_DB_SCHEMA}" referencedTableName="CUSTOMER" referencedColumnNames="ID" constraintName="fk_website_lead_customer"/><rollback><dropForeignKeyConstraint baseTableSchemaName="${ARENA_DB_SCHEMA}" baseTableName="website_lead" constraintName="fk_website_lead_customer"/><dropIndex schemaName="${ARENA_DB_SCHEMA}" tableName="website_revision" indexName="idx_website_effective"/></rollback></changeSet>
+</databaseChangeLog>

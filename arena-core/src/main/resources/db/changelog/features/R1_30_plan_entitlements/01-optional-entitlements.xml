@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="30-optional-plan-entitlements" author="arenaops">
+  <dropNotNullConstraint schemaName="${ARENA_DB_SCHEMA}" tableName="training_plan" columnName="sessions_per_week" columnDataType="integer"/>
+  <dropNotNullConstraint schemaName="${ARENA_DB_SCHEMA}" tableName="training_plan" columnName="session_minutes" columnDataType="integer"/>
+  <!-- Existing explicit limits and membership snapshots remain unchanged. -->
+ </changeSet>
+</databaseChangeLog>

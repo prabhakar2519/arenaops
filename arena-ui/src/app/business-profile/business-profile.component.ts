@@ -1,3 +1,4 @@
+import {ArenaFormsModule} from '../ui/standard/form-standard.module';
 import {UiFeedbackService} from '../ui/ui-feedback.service';
 import {of} from 'rxjs';
 import {MVP_FEATURES} from '../features';
@@ -10,7 +11,7 @@ import { AuthService } from '../services/auth';
 import { apiError } from '../api-error';
 const fields=['displayName','businessType','publicContactEmail','publicPhone','addressLine','city','region','postalCode','country'] as const;
 type Field=typeof fields[number];
-@Component({selector:'ao-business-profile',standalone:true,imports:[CommonModule,FormsModule,BusinessLogoComponent],templateUrl:'./business-profile.component.html',styleUrl:'./business-profile.component.scss'})
+@Component({selector:'ao-business-profile',standalone:true,imports:[ArenaFormsModule,CommonModule,FormsModule,BusinessLogoComponent],templateUrl:'./business-profile.component.html',styleUrl:'./business-profile.component.scss'})
 export class BusinessProfileComponent implements OnInit,OnDestroy {
  readonly features=MVP_FEATURES;
  feedback=inject(UiFeedbackService);

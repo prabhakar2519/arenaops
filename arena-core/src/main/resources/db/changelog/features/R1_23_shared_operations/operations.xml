@@ -1,0 +1,33 @@
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.17.xsd">
+<changeSet id="r1-23-shared-operations" author="arena"><sql><![CDATA[
+ALTER TABLE ${ARENA_DB_SCHEMA}.play_policy
+ ADD COLUMN upcoming_minutes integer NOT NULL DEFAULT 60,
+ ADD COLUMN reminder_minutes integer NOT NULL DEFAULT 15,
+ ADD COLUMN urgent_minutes integer NOT NULL DEFAULT 5,
+ ADD COLUMN arrival_grace_minutes integer NOT NULL DEFAULT 15,
+ ADD COLUMN no_show_mode varchar(255) NOT NULL DEFAULT 'MANUAL',
+ ADD COLUMN notify_staff boolean NOT NULL DEFAULT true,
+ ADD COLUMN late_arrival_mode varchar(255) NOT NULL DEFAULT 'REMAINING',
+ ADD COLUMN cancellation_notice_minutes integer NOT NULL DEFAULT 1440,
+ ADD COLUMN refund_before_percent numeric(5,2) NOT NULL DEFAULT 0,
+ ADD COLUMN refund_after_percent numeric(5,2) NOT NULL DEFAULT 0,
+ ADD COLUMN no_show_refund_percent numeric(5,2) NOT NULL DEFAULT 0,
+ ADD COLUMN rescheduling_allowed boolean NOT NULL DEFAULT true,
+ ADD COLUMN advance_mode varchar(255) NOT NULL DEFAULT 'NONE',
+ ADD COLUMN advance_type varchar(255) NOT NULL DEFAULT 'PERCENT',
+ ADD COLUMN advance_value numeric(12,2) NOT NULL DEFAULT 0,
+ ADD COLUMN payment_hold_minutes integer NOT NULL DEFAULT 15,
+ ADD COLUMN partial_settlement_allowed boolean NOT NULL DEFAULT true,
+ ADD COLUMN transfers_allowed boolean NOT NULL DEFAULT true;
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_running_session ADD COLUMN no_show_at timestamp, ADD COLUMN release_reason varchar(255), ADD COLUMN payment_due_at timestamp, ADD COLUMN required_advance numeric(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_payment ADD COLUMN customer_id bigint REFERENCES ${ARENA_DB_SCHEMA}.club_customer(id), ADD COLUMN request_key varchar(255), ADD COLUMN external_reference varchar(255);
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_payment DROP CONSTRAINT academy_payment_amount_check;
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_payment ADD CONSTRAINT academy_payment_amount_check CHECK(amount>0 OR (amount<0 AND session_id IS NOT NULL AND request_key LIKE 'REFUND:%'));
+CREATE UNIQUE INDEX payment_request_key_uq ON ${ARENA_DB_SCHEMA}.academy_payment(academy_id,request_key) WHERE request_key IS NOT NULL;
+CREATE TABLE ${ARENA_DB_SCHEMA}.customer_credit_policy(academy_id bigint PRIMARY KEY,mode varchar(255) NOT NULL DEFAULT 'ALLOW',credit_limit numeric(12,2) NOT NULL DEFAULT 0 CHECK(credit_limit>=0),version bigint NOT NULL DEFAULT 0);
+CREATE TABLE ${ARENA_DB_SCHEMA}.facility_usage(id bigserial PRIMARY KEY,academy_id bigint NOT NULL,session_id bigint NOT NULL REFERENCES ${ARENA_DB_SCHEMA}.academy_running_session(id),facility_id bigint NOT NULL REFERENCES ${ARENA_DB_SCHEMA}.academy_play_area(id),started_at timestamp NOT NULL,ended_at timestamp,pricing_snapshot text NOT NULL,charges numeric(12,2),recorded_by varchar(255),paused_seconds bigint NOT NULL DEFAULT 0,CHECK(ended_at IS NULL OR ended_at>=started_at));
+CREATE UNIQUE INDEX facility_usage_active_uq ON ${ARENA_DB_SCHEMA}.facility_usage(session_id) WHERE ended_at IS NULL;
+CREATE INDEX facility_usage_report_idx ON ${ARENA_DB_SCHEMA}.facility_usage(academy_id,facility_id,started_at);
+CREATE TABLE ${ARENA_DB_SCHEMA}.operational_notice(id bigserial PRIMARY KEY,academy_id bigint NOT NULL,session_id bigint NOT NULL REFERENCES ${ARENA_DB_SCHEMA}.academy_running_session(id),kind varchar(255) NOT NULL,message varchar(255) NOT NULL,created_at timestamp NOT NULL,resolved_at timestamp,UNIQUE(academy_id,session_id,kind));
+CREATE TABLE ${ARENA_DB_SCHEMA}.reservation_refund(id bigserial PRIMARY KEY,academy_id bigint NOT NULL,session_id bigint NOT NULL REFERENCES ${ARENA_DB_SCHEMA}.academy_running_session(id),amount numeric(12,2) NOT NULL CHECK(amount>=0),completed_amount numeric(12,2) NOT NULL DEFAULT 0,reason varchar(255),recorded_by varchar(255),created_at timestamp NOT NULL,completed_at timestamp,CHECK(completed_amount>=0 AND completed_amount<=amount));
+]]></sql></changeSet></databaseChangeLog>

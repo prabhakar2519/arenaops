@@ -26,7 +26,7 @@ public class StaffLoginService {
  private static final int LIFESPAN=86400;
  public record Login(@NotNull Long version,@NotBlank @Pattern(regexp="[A-Za-z0-9._@+-]+") @Size(max=100) String username,@NotBlank @Email @Size(max=255) String email,@NotEmpty Set<@Pattern(regexp="MANAGER|INSTRUCTOR|STAFF") String> roles){}
  public record Version(@NotNull Long version){}
- private AcademyStaff member(Jwt jwt,Long id,Long version){var a=authorization.operations(jwt);customers.findBillingCustomerForUpdate(a.academyId()).orElseThrow(()->new ArenaOpsException(ErrorCode.ACCESS_DENIED));var m=staff.findById(id).filter(v->Objects.equals(v.getAcademyId(),a.academyId())).orElseThrow(()->new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND));authorization.personnel(a,m,null,null);if(!Objects.equals(m.getVersion(),version))throw new ArenaOpsException(ErrorCode.CONFLICT);return m;}
+ private AcademyStaff member(Jwt jwt,Long id,Long version){var a=authorization.operations(jwt);customers.findBillingCustomerForUpdate(a.academyId()).orElseThrow(()->new ArenaOpsException(ErrorCode.ACCESS_DENIED));var m=staff.findById(id).filter(v->Objects.equals(v.getAcademyId(),a.academyId())).orElseThrow(()->new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND));authorization.personnel(a,m,null,null);if(!Objects.equals(m.getVersion(),version))throw new ArenaOpsException(ErrorCode.RECORD_CHANGED);return m;}
  @Transactional(noRollbackFor=ArenaOpsException.class)
  public AcademyStaff enable(Jwt jwt,Long id,Login r){
   var m=member(jwt,id,r.version());authorization.personnel(authorization.operations(jwt),m,null,r.roles());if(!m.isActive())throw new ArenaOpsException(ErrorCode.INVALID_STATE);
@@ -58,7 +58,7 @@ public class StaffLoginService {
   return staff.saveAndFlush(m);
  }
  @Transactional(noRollbackFor=ArenaOpsException.class)
- public AcademyStaff resend(Jwt jwt,Long id,Version r){var m=member(jwt,id,r.version());if(!"PENDING".equals(m.getLoginState()))throw new ArenaOpsException(ErrorCode.INVALID_STATE);if("SENT".equals(m.getNotificationState())&&m.getInvitationExpiresAt()!=null&&m.getInvitationExpiresAt().isAfter(LocalDateTime.now()))throw new ArenaOpsException(ErrorCode.CONFLICT);return send(jwt,m);}
+ public AcademyStaff resend(Jwt jwt,Long id,Version r){var m=member(jwt,id,r.version());if(!"PENDING".equals(m.getLoginState()))throw new ArenaOpsException(ErrorCode.INVALID_STATE);if("SENT".equals(m.getNotificationState())&&m.getInvitationExpiresAt()!=null&&m.getInvitationExpiresAt().isAfter(LocalDateTime.now()))throw new ArenaOpsException(ErrorCode.INVITATION_ALREADY_SENT);return send(jwt,m);}
  @Transactional(noRollbackFor=ArenaOpsException.class)
  public AcademyStaff disable(Jwt jwt,Long id,Version r){var m=member(jwt,id,r.version());if(m.getKeycloakSubject()==null)throw new ArenaOpsException(ErrorCode.INVALID_STATE);m.setLoginState("DISABLED");m.setAccessValidAfter(LocalDateTime.now().withNano(0).plusSeconds(1));users.findById(m.getAppUserId()).ifPresent(u->{u.setIsActive(false);users.saveAndFlush(u);});staff.saveAndFlush(m);event(jwt,m,"LOGIN_DISABLED");identities.setAcademyIdentityEnabled(m.getKeycloakSubject(),false);return m;}
  @Transactional

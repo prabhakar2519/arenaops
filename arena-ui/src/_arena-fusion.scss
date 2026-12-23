@@ -1,0 +1,268 @@
+/* Arena Fusion identity. Removing the body class restores Arena Elite.
+   Shared neutral surfaces and brand aliases apply application-wide.
+   Semantic status and authentic sport/court tokens remain independent. */
+body.arena-fusion:is(.light,.dark-green) {
+  --shell-background:var(--fusion-stadium);
+  --shell-text:var(--fusion-on-stadium);
+  --shell-secondary:var(--fusion-stadium-muted);
+  --shell-icon:var(--fusion-stadium-muted);
+  --shell-divider:var(--fusion-stadium-line);
+  --sidebar-bg:var(--fusion-stadium);
+  --sidebar-active:var(--fusion-nav-selected);
+  --sidebar-hover:var(--fusion-nav-selected);
+  :is(.main-header,.workspace-sidebar,.mobile-bottom-nav) {--mint:var(--fusion-action);}
+  --header-avatar-bg:var(--fusion-selected);
+  --header-avatar-text:var(--fusion-stadium);
+  --bg-header:var(--fusion-stadium);
+  .main-header ao-business-logo {--brand:var(--fusion-nav-selected);--on-primary:var(--fusion-on-stadium);}
+  --theme-name:"Arena Fusion";
+  --fusion-money:var(--fusion-stadium);
+  --color-primary:var(--fusion-stadium);--primary-pressed:var(--fusion-stadium);
+  --brand-hover:var(--fusion-nav-selected);--brand-pressed:var(--fusion-stadium);
+  --brand-soft:var(--fusion-selected);--soft-emerald:var(--fusion-selected);
+  --on-primary:var(--fusion-on-stadium);
+  --facility-header:var(--fusion-surface);--facility-body:var(--fusion-surface);
+  --facility-border:var(--fusion-border);--facility-heading:var(--fusion-stadium);
+  --facility-icon:var(--fusion-blue);--facility-secondary-text:var(--fusion-stadium);
+  --facility-action:var(--fusion-action);--facility-action-hover:var(--fusion-action-hover);
+  --facility-action-pressed:var(--fusion-action-hover);--facility-action-text:var(--fusion-stadium);
+  --chart-accent:var(--fusion-blue);
+  --es-primary:var(--af-primary);--es-dark:var(--af-header);--es-soft:var(--af-selected);
+  --es-workspace:var(--af-workspace);--es-surface:var(--af-surface);--es-text:var(--af-text);
+  --es-secondary:var(--af-secondary);--es-muted:var(--af-muted);--es-border:var(--af-border);
+  --es-focus:var(--af-mint);
+
+  .mobile-bottom-nav {
+    background:var(--fusion-stadium);border-color:var(--fusion-stadium-line);
+    color:var(--fusion-stadium-muted);
+    a,button {color:var(--fusion-stadium-muted);}
+    :is(a.active,button.active) {color:var(--fusion-action)!important;}
+    :is(a.active,button.active)>span {background:var(--fusion-nav-selected)!important;}
+  }
+
+    --bg-primary:var(--fusion-workspace);--bg-secondary:var(--fusion-surface);
+    --bg-card:var(--fusion-surface);--surface:var(--fusion-surface);
+    --bg-card-hover:var(--fusion-selected);--surface-muted:var(--fusion-selected);
+    --text-main:var(--fusion-text);--text-primary:var(--fusion-text);
+    --text-muted:var(--fusion-secondary);--text-secondary:var(--fusion-secondary);
+    --text-subtle:var(--fusion-muted);
+    --border-main:var(--fusion-border);--border-color:var(--fusion-border);
+    --brand:var(--fusion-stadium);--primary:var(--fusion-stadium);
+    --primary-hover:var(--fusion-nav-selected);
+    --af-header:var(--fusion-stadium);--af-button:var(--fusion-action);
+    --af-button-text:var(--fusion-stadium);--af-primary:var(--fusion-stadium);
+    --af-active:var(--fusion-action-hover);--af-mint:var(--fusion-blue);
+    --af-selected:var(--fusion-selected);--af-focus:var(--fusion-selected);
+    --af-workspace:var(--fusion-workspace);--af-surface:var(--fusion-surface);
+    --af-text:var(--fusion-text);--af-secondary:var(--fusion-secondary);
+    --af-muted:var(--fusion-muted);--af-border:var(--fusion-border);
+    --af-on-dark:var(--fusion-stadium-muted);--af-dark-divider:var(--fusion-stadium-line);
+
+  :is(ao-command-centre,ao-training-workspace,ao-training-memberships) {
+    color:var(--text-main);
+    > :is(.command-centre,.workspace,.membership-workspace) {background:var(--bg-primary);}
+    h1 {font-family:var(--font-sport);font-weight:700;letter-spacing:.01em;}
+    :is(button.primary,.btn-primary) {
+      background:var(--fusion-action);border-color:var(--fusion-action);
+      color:var(--fusion-stadium);font-weight:700;
+      &:hover:not(:disabled) {background:var(--fusion-action-hover);border-color:var(--fusion-action-hover);}
+    }
+    .btn-primary {color:var(--fusion-stadium)!important;background:var(--fusion-action)!important;border-color:var(--fusion-action)!important;}
+    .btn-primary:hover:not(:disabled),.btn-primary:active {background:var(--fusion-action-hover)!important;}
+    :is(button,a,summary):focus-visible {outline:2px solid var(--fusion-blue);outline-offset:3px;}
+  }
+
+  .workspace-layout:has(> .main-content > :is(ao-command-centre,ao-training-workspace,ao-training-memberships)) {
+    background:var(--fusion-workspace);
+  }
+
+  ao-command-centre {
+    a:not(.btn) {color:var(--af-primary);}
+    .page-heading {
+      position:relative;isolation:isolate;overflow:hidden;
+      padding:16px 22px;border-radius:14px;background:var(--fusion-stadium);
+      color:var(--fusion-on-stadium);
+      &::after {
+        content:'';position:absolute;z-index:-1;right:28%;top:-58px;
+        width:230px;height:210px;border:1px solid var(--fusion-stadium-line);
+        border-radius:50%;transform:rotate(-22deg);pointer-events:none;
+        background:linear-gradient(90deg,transparent 49.5%,var(--fusion-stadium-line) 50%,transparent 50.5%);
+      }
+      h1 {color:var(--fusion-on-stadium);font-size:31px;}
+      p {color:var(--fusion-stadium-muted);}
+      .btn-secondary {background:var(--fusion-nav-selected);color:var(--fusion-on-stadium);border-color:var(--fusion-stadium-line);}
+    }
+    .executive-kpi,.executive-kpi.revenue-hero {
+      background:var(--bg-card)!important;border-color:var(--border-main);
+      color:var(--text-main);border-top:3px solid var(--fusion-blue);
+    }
+    .executive-kpi.revenue-hero {border-top-color:var(--fusion-blue);}
+    .collections-card {border-top-color:var(--fusion-action);}
+    .revenue-hero :is(.kpi-label,small,.hero-footnote) {color:var(--text-muted);}
+    .kpi-label ao-navigation-icon {
+      box-sizing:content-box;padding:7px;border-radius:9px;
+      background:var(--af-selected);color:var(--af-primary);
+    }
+    .collections-card .kpi-label ao-navigation-icon {color:var(--fusion-stadium);background:var(--fusion-action);}
+    .violet-value {color:var(--af-primary);}
+    :is(.mini-kpis strong,.facility-chip strong,.batch-summary strong,.live-summary strong) {
+      font-family:var(--font-sport);font-variant-numeric:tabular-nums;font-weight:600;
+    }
+    ao-analytics-chart {--brand:var(--fusion-blue);--comparison:var(--fusion-nav-selected);}
+    ao-revenue-trend {
+      .current-line {stroke:var(--fusion-blue)!important;}
+      .previous-line {stroke:var(--text-subtle)!important;}
+      .area {fill:var(--fusion-blue);}
+      .selected {fill:var(--fusion-action);stroke:var(--fusion-stadium);}
+      .legend i {background:transparent;border-top-color:var(--fusion-blue);}
+      .legend i.previous {border-top-color:var(--text-subtle);}
+      .compact .current-line {stroke:var(--fusion-blue)!important;}
+    }
+  }
+
+  ao-training-workspace {
+    .page-heading,.batch-identity {
+      background:var(--fusion-stadium);color:var(--fusion-on-stadium);
+      border-radius:14px;padding:18px 22px;gap:16px;
+      h1 {color:var(--fusion-on-stadium);font-size:31px;}
+      p,.eyebrow {color:var(--fusion-stadium-muted);}
+    }
+    .page-heading .toolbar>button:not(.primary) {background:transparent;color:var(--fusion-on-stadium);border-color:var(--fusion-stadium-muted);}
+    .identity-actions .mint {background:var(--fusion-action);color:var(--fusion-stadium);border-color:var(--fusion-action);}
+    .tabs {gap:6px;padding:5px;background:var(--bg-card);border:1px solid var(--border-main);border-radius:11px;}
+    .tabs button {display:inline-flex;gap:7px;align-items:center;border:0;border-radius:8px;min-height:44px;}
+    .tabs ao-navigation-icon {display:inline-flex;width:17px;height:17px;}
+    :is(.tabs,.batch-tabs) button.selected {background:var(--fusion-stadium);color:var(--fusion-on-stadium);}
+    .tabs button.selected ao-navigation-icon,.batch-tabs button.selected .tab-icon {color:var(--fusion-action);}
+    .summary {background:var(--fusion-stadium);padding:18px 22px;}
+    .summary h2 {color:var(--fusion-on-stadium);font-family:var(--font-sport);font-size:29px;}
+    .summary p,.summary>div>span {color:var(--fusion-stadium-muted);}
+    .summary-counts strong {font-family:var(--font-sport);font-variant-numeric:tabular-nums;}
+    .metrics {margin:12px 0 20px;gap:12px;}
+    .metrics strong,.session-stats strong,.identity-capacity dd {font-family:var(--font-sport);font-size:27px;}
+    .session-card {padding:16px;border-top:3px solid var(--sport-accent,var(--fusion-blue));}
+    .session-card h3 {font-family:var(--font-sport);font-size:25px;margin:10px 0 6px;}
+    .session-card .time {font-variant-numeric:tabular-nums;}
+    .batch-row {border-left:3px solid var(--sport-accent,var(--fusion-blue));}
+    .calendar-block {border-left-color:var(--sport-accent,var(--fusion-blue));}
+    .batch-capacity {display:block;width:100%;max-width:140px;height:9px;margin-top:7px;accent-color:var(--fusion-court);}
+    .capacity-track span:not(.over) {background:var(--fusion-court);}
+  }
+
+  ao-training-memberships {
+    .membership-identity {background:var(--fusion-stadium);}
+    .membership-identity h1 {font-size:31px;}
+    .identity-actions .identity-assign {
+      background:var(--fusion-action);border-color:var(--fusion-action);color:var(--fusion-stadium);
+      &:hover:not(:disabled) {background:var(--fusion-action-hover);}
+    }
+    .identity-icon,.metric-icon {background:var(--fusion-nav-selected);color:var(--fusion-action);}
+    .membership-summary article {background:var(--fusion-nav-selected);}
+    .membership-tabs button[aria-pressed=true] {background:var(--fusion-stadium);border-color:var(--fusion-stadium);color:var(--fusion-on-stadium);}
+    .membership-tabs button[aria-pressed=true] ao-navigation-icon {color:var(--fusion-action);}
+    .plan-card-header {
+      background:var(--fusion-stadium);border-top:3px solid var(--fusion-action);
+      position:relative;isolation:isolate;overflow:hidden;
+      &::after {content:'';position:absolute;z-index:-1;right:-24px;top:15px;width:135px;height:95px;
+        border:1px solid var(--fusion-stadium-line);transform:rotate(-18deg);pointer-events:none;
+        background:linear-gradient(90deg,transparent 49%,var(--fusion-stadium-line) 50%,transparent 51%),linear-gradient(transparent 49%,var(--fusion-stadium-line) 50%,transparent 51%);}
+      h2 {color:var(--fusion-on-stadium);}
+      p {color:var(--fusion-stadium-muted);}
+    }
+    .plan-type-icon {background:var(--fusion-nav-selected);color:var(--fusion-action);border-color:var(--fusion-stadium-line);}
+    .plan-card-header h2 {font-family:var(--font-sport);font-size:25px;}
+    .price-block strong {color:var(--fusion-money);}
+    .create-plan-card {background:var(--af-surface);border-color:var(--af-border);color:var(--af-text);}
+    .create-plan-card:hover {background:var(--af-workspace);}
+    .create-plan-card .create-icon {color:var(--fusion-action);background:var(--af-surface);border-color:var(--af-border);}
+    .plan-card-header .status-pill.positive {background:var(--running-soft);color:var(--running-ink);}
+  }
+
+  :is(ao-training-workspace,ao-training-memberships) [data-sport] {--sport-accent:var(--fusion-blue);}
+  :is(ao-training-workspace,ao-training-memberships) [data-sport*=badminton i] {--sport-accent:var(--fusion-court);--sport-detail:var(--fusion-blue);}
+  :is(ao-training-workspace,ao-training-memberships) [data-sport*=snooker i] {--sport-accent:var(--fusion-baize);--sport-detail:var(--fusion-mahogany);}
+  :is(ao-training-workspace,ao-training-memberships) [data-sport*=pool i] {--sport-accent:var(--fusion-pool);}
+  :is(ao-training-workspace,ao-training-memberships) [data-sport*=basketball i] {--sport-accent:var(--fusion-action);--sport-detail:var(--fusion-hardwood);}
+}
+
+body.arena-fusion.dark-green {
+  --bg-primary:var(--fusion-dark-workspace);--bg-secondary:var(--fusion-dark-surface);
+  --bg-card:var(--fusion-dark-surface);--surface:var(--fusion-dark-surface);
+  --bg-card-hover:var(--fusion-dark-selected);--surface-muted:var(--fusion-dark-selected);
+  --text-main:var(--fusion-dark-text);--text-primary:var(--fusion-dark-text);
+  --text-muted:var(--fusion-dark-secondary);--text-secondary:var(--fusion-dark-secondary);
+  --text-subtle:var(--fusion-dark-secondary);
+  --border-main:var(--fusion-dark-border);--border-color:var(--fusion-dark-border);
+  --brand:var(--fusion-dark-text);--primary:var(--fusion-dark-text);
+  --af-primary:var(--fusion-dark-text);--af-selected:var(--fusion-dark-selected);
+  --af-focus:var(--fusion-dark-selected);--af-workspace:var(--fusion-dark-workspace);
+  --af-surface:var(--fusion-dark-surface);--af-text:var(--fusion-dark-text);
+  --af-secondary:var(--fusion-dark-secondary);--af-muted:var(--fusion-dark-secondary);
+  --af-border:var(--fusion-dark-border);
+  --fusion-money:var(--fusion-dark-text);
+  --brand-soft:var(--fusion-dark-selected);--soft-emerald:var(--fusion-dark-selected);
+  --facility-header:var(--fusion-dark-surface);--facility-body:var(--fusion-dark-surface);
+  --facility-border:var(--fusion-dark-border);--facility-heading:var(--fusion-dark-text);
+  --facility-secondary-bg:var(--fusion-dark-surface);--facility-secondary-text:var(--fusion-dark-text);
+}
+@media(max-width:760px) {
+  body.arena-fusion:is(.light,.dark-green) {
+    ao-command-centre .page-heading {padding:16px;}
+    ao-training-workspace .page-heading {padding:16px;flex-direction:column;align-items:stretch;}
+    ao-training-workspace .page-heading .toolbar {display:flex;flex-wrap:wrap;gap:8px;}
+    ao-training-workspace .page-heading .toolbar button {flex:1;white-space:nowrap;}
+    ao-training-workspace .toolbar.filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+    ao-training-workspace .toolbar.filters>* {min-width:0;max-width:100%;width:100%;box-sizing:border-box;}
+    ao-training-workspace .toolbar.filters>input {grid-column:1/-1;}
+    ao-training-workspace .toolbar.filters label input {width:100%;min-width:0;}
+    ao-training-workspace .tabs {overflow-x:auto;}
+    ao-training-workspace .tabs button {white-space:nowrap;flex-shrink:0;padding:8px 10px;}
+    :is(ao-command-centre,ao-training-workspace,ao-training-memberships) h1 {font-size:28px;}
+    ao-training-workspace .summary {padding:16px;gap:14px;}
+  }
+}
+
+body.arena-fusion.dark-green .workspace-layout:has(> .main-content > :is(ao-command-centre,ao-training-workspace,ao-training-memberships)) {
+  background:var(--fusion-dark-workspace);
+}
+
+/* Residual component rules: presentation only, with explicit semantic exceptions. */
+body.arena-fusion:is(.light,.dark-green) {
+  :is(ao-command-centre,app-running-dashboard,ao-play-management,ao-training-workspace,app-students,app-academy-operations,ao-smart-attendance,app-finance-centre,ao-training-memberships) h1 {
+    font-family:var(--font-sport);font-weight:700;
+  }
+  :is(button.primary,a.primary,.btn-primary):not(.stop-button):not(.danger):not(.btn-danger):not(.destructive) {
+    background:var(--af-button);border-color:var(--af-button);color:var(--af-button-text);
+  }
+  .btn-primary {background:var(--af-button)!important;border-color:var(--af-button)!important;color:var(--af-button-text)!important;}
+  .btn-primary:hover,.btn-primary:active {background:var(--af-active)!important;}
+  :is(button.primary,a.primary):not(.stop-button):not(.danger):hover:not(:disabled) {background:var(--af-active);}
+  :is(.status-pill.positive,app-completion-checklist .done,.feedback.success,.notice.success) {
+    background:var(--running-soft);color:var(--running-ink);border-color:var(--running-ink);
+  }
+  app-profile-navigation button.active {background:var(--fusion-stadium);color:var(--fusion-on-stadium);}
+  app-profile-navigation button.active ao-navigation-icon {color:var(--fusion-action);}
+  app-profile-navigation :is(button,select):focus-visible {outline-color:var(--fusion-blue);}
+  .ao-wizard :is(.current,.completed) {background:var(--af-selected);border-color:var(--af-border);}
+  :is(ao-running-dashboard,app-running-dashboard) {
+    .snapshot-grid article.emphasis {background:var(--bg-card);border-color:var(--border-main);border-top:3px solid var(--fusion-blue);}
+    .tabs button.active {background:var(--fusion-stadium);color:var(--fusion-on-stadium);border-color:var(--fusion-stadium);}
+  }
+  ao-command-centre .executive-kpi>strong:not(.due-value):not(.unavailable-value) {color:var(--fusion-money);}
+  app-finance-centre .metrics strong:not(.negative) {color:var(--fusion-money);}
+  app-students {
+    .identity-header,.digital-id header {background:var(--fusion-stadium);}
+    .identity-header :is(p,.identity-eyebrow),.identity-metrics span {color:var(--fusion-stadium-muted);}
+    .identity-metrics {border-color:var(--fusion-stadium-line);}
+    .identity-header app-record-avatar {--es-soft:var(--fusion-nav-selected);--es-primary:var(--fusion-on-stadium);}
+    .identity-edit {border-color:var(--fusion-stadium-line);}
+    .directory-identity .primary {background:var(--fusion-action);color:var(--fusion-stadium);border-color:var(--fusion-action);}
+    .directory-identity .student-metrics ao-navigation-icon {color:var(--fusion-action);}
+    .identity-status {background:var(--running-soft);color:var(--running-ink);}
+  }
+  ao-play-management .schedule-track .slot-plus {background:var(--af-surface);color:var(--af-primary);border-color:var(--af-border);}
+  ao-smart-attendance {
+    .student-list article[data-status=PRESENT] {border-left-color:var(--fusion-court)!important;}
+    .status-label[data-status=PRESENT] {background:var(--running-soft);color:var(--running-ink);}
+  }
+}

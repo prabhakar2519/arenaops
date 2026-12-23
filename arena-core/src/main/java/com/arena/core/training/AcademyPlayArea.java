@@ -9,6 +9,7 @@ public class AcademyPlayArea extends TrainingRecord {
  private String name;
  private String code;
  private String kind;
+ @Column(length=16) private String surfaceType;
  private Integer capacity;
  private boolean active;
  @Column(length=30) private String facilityType;

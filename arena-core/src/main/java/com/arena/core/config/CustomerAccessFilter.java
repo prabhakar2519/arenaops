@@ -77,7 +77,7 @@ public class CustomerAccessFilter extends OncePerRequestFilter {
   }
 
   private boolean shouldSkip(String path) {
-    return path.equals("/api/public/club") || path.equals("/api/public/club/logo") || path.equals("/api/public/club/reservations") || path.equals("/api/public/facility-check-ins/inspect") || path.equals("/api/public/facility-check-ins/submit") || !path.startsWith("/api/")
+    return path.equals("/api/public/website") || path.startsWith("/api/public/website/") || path.equals("/api/public/club") || path.equals("/api/public/club/logo") || path.equals("/api/public/club/reservations") || path.equals("/api/public/facility-check-ins/inspect") || path.equals("/api/public/facility-check-ins/submit") || !path.startsWith("/api/")
         || path.equals("/api/health")
         || path.equals("/api/access/check")
         || path.equals("/api/billing")

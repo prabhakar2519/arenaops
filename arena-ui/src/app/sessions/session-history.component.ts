@@ -1,3 +1,5 @@
+import {BusinessMoneyPipe} from '../finance/finance.service';
+import {ArenaFormsModule} from '../ui/standard/form-standard.module';
 import {DrawerComponent} from '../ui/shared';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
@@ -7,7 +9,7 @@ import { Subscription } from 'rxjs';
 import { apiError } from '../api-error';
 import { RunningSession, RunningSessionsService,DiscountRequest } from './running-sessions.service';
 
-@Component({selector:'app-session-history',standalone:true,imports:[CommonModule,FormsModule,RouterLink,DrawerComponent],templateUrl:'./session-history.component.html',styleUrl:'./session-history.component.scss'})
+@Component({selector:'app-session-history',standalone:true,imports:[BusinessMoneyPipe,ArenaFormsModule,CommonModule,FormsModule,RouterLink,DrawerComponent],templateUrl:'./session-history.component.html',styleUrl:'./session-history.component.scss'})
 export class SessionHistoryComponent implements OnInit, OnDestroy {
   private readonly service=inject(RunningSessionsService);
   private request?:Subscription;

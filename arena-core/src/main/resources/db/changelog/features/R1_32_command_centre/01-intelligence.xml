@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+<changeSet id="command-centre-training_intelligence_settings-1" author="arenaops">
+<preConditions onFail="MARK_RAN"><not><tableExists schemaName="${ARENA_DB_SCHEMA}" tableName="training_intelligence_settings"/></not></preConditions>
+<createTable schemaName="${ARENA_DB_SCHEMA}" tableName="training_intelligence_settings">
+<column name="academy_id" type="BIGINT"><constraints nullable="false" primaryKey="true"/></column>
+<column name="version" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+<column name="early_completion_minutes" type="INT" defaultValueNumeric="10"></column>
+<column name="minimum_sessions" type="INT" defaultValueNumeric="5"></column>
+<column name="consistent_percent" type="INT" defaultValueNumeric="85"></column>
+<column name="low_percent" type="INT" defaultValueNumeric="50"></column>
+<column name="change_points" type="INT" defaultValueNumeric="15"></column>
+<column name="absence_threshold" type="INT" defaultValueNumeric="3"></column>
+<column name="under_percent" type="INT" defaultValueNumeric="40"></column>
+<column name="near_percent" type="INT" defaultValueNumeric="85"></column>
+<column name="renewal_window_days" type="INT" defaultValueNumeric="30"/>
+<column name="observation_days" type="INT" defaultValueNumeric="7"></column>
+<column name="escalation_hours" type="INT" defaultValueNumeric="24"></column>
+<column name="brief_time" type="VARCHAR(5)" defaultValue="07:00"></column>
+<column name="brief_enabled" type="BOOLEAN" defaultValueBoolean="true"></column>
+</createTable>
+<rollback><dropTable schemaName="${ARENA_DB_SCHEMA}" tableName="training_intelligence_settings"/></rollback>
+</changeSet>
+<changeSet id="command-centre-intelligence_action-1" author="arenaops">
+<preConditions onFail="MARK_RAN"><not><tableExists schemaName="${ARENA_DB_SCHEMA}" tableName="intelligence_action"/></not></preConditions>
+<createTable schemaName="${ARENA_DB_SCHEMA}" tableName="intelligence_action">
+<column name="id" type="BIGINT" autoIncrement="true"><constraints nullable="false" primaryKey="true"/></column>
+<column name="academy_id" type="BIGINT"><constraints nullable="false"/></column>
+<column name="dedup_key" type="VARCHAR(255)"><constraints nullable="false"/></column>
+<column name="category" type="VARCHAR(255)"></column>
+<column name="rule_type" type="VARCHAR(255)"></column>
+<column name="severity" type="VARCHAR(255)"></column>
+<column name="source_type" type="VARCHAR(255)"></column>
+<column name="source_id" type="BIGINT"></column>
+<column name="batch_id" type="BIGINT"></column>
+<column name="student_id" type="BIGINT"></column>
+<column name="evidence" type="VARCHAR(2000)"></column>
+<column name="recommendation" type="VARCHAR(500)"></column>
+<column name="status" type="VARCHAR(255)" defaultValue="OPEN"><constraints nullable="false"/></column>
+<column name="responsible_staff_id" type="BIGINT"></column>
+<column name="responsible_role" type="VARCHAR(255)" defaultValue="OPERATIONS"></column>
+<column name="outcome" type="VARCHAR(1000)"></column>
+<column name="next_follow_up" type="DATE"></column>
+<column name="snoozed_until" type="TIMESTAMP"></column>
+<column name="detected_at" type="TIMESTAMP"></column>
+<column name="last_seen_at" type="TIMESTAMP"></column>
+<column name="resolved_at" type="TIMESTAMP"></column>
+<column name="updated_at" type="TIMESTAMP"></column>
+<column name="reopen_count" type="INT" defaultValueNumeric="0"></column>
+<column name="escalation_level" type="INT" defaultValueNumeric="0"></column>
+<column name="source_active" type="BOOLEAN" defaultValueBoolean="true"/>
+<column name="investigation_required" type="BOOLEAN" defaultValueBoolean="false"></column>
+<column name="version" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+</createTable>
+<addUniqueConstraint schemaName="${ARENA_DB_SCHEMA}" tableName="intelligence_action" columnNames="academy_id,dedup_key" constraintName="uk_intelligence_action_tenant_key"/>
+<createIndex schemaName="${ARENA_DB_SCHEMA}" tableName="intelligence_action" indexName="idx_intelligence_action_queue"><column name="academy_id"/><column name="status"/><column name="detected_at"/></createIndex>
+<rollback><dropTable schemaName="${ARENA_DB_SCHEMA}" tableName="intelligence_action"/></rollback>
+</changeSet>
+<changeSet id="command-centre-preference-1" author="arenaops"><preConditions onFail="MARK_RAN"><not><columnExists schemaName="${ARENA_DB_SCHEMA}" tableName="dashboard_preference" columnName="training_hidden"/></not></preConditions><addColumn schemaName="${ARENA_DB_SCHEMA}" tableName="dashboard_preference"><column name="training_hidden" type="VARCHAR(2000)" defaultValue=""/></addColumn><rollback><dropColumn schemaName="${ARENA_DB_SCHEMA}" tableName="dashboard_preference" columnName="training_hidden"/></rollback></changeSet>
+<changeSet id="command-centre-occurrence-index-1" author="arenaops"><preConditions onFail="MARK_RAN"><not><indexExists schemaName="${ARENA_DB_SCHEMA}" tableName="training_session" indexName="idx_training_intelligence_period"/></not></preConditions><createIndex schemaName="${ARENA_DB_SCHEMA}" tableName="training_session" indexName="idx_training_intelligence_period"><column name="academy_id"/><column name="session_date"/><column name="batch_id"/></createIndex><rollback><dropIndex schemaName="${ARENA_DB_SCHEMA}" tableName="training_session" indexName="idx_training_intelligence_period"/></rollback></changeSet>
+<changeSet id="command-centre-capacity-snapshot-1" author="arenaops"><preConditions onFail="MARK_RAN"><not><columnExists schemaName="${ARENA_DB_SCHEMA}" tableName="training_session" columnName="capacity_snapshot"/></not></preConditions><addColumn schemaName="${ARENA_DB_SCHEMA}" tableName="training_session"><column name="capacity_snapshot" type="INT"/></addColumn><rollback><dropColumn schemaName="${ARENA_DB_SCHEMA}" tableName="training_session" columnName="capacity_snapshot"/></rollback></changeSet>
+<changeSet id="command-centre-renewal-activation-evidence-1" author="arenaops"><preConditions onFail="MARK_RAN"><not><columnExists schemaName="${ARENA_DB_SCHEMA}" tableName="play_membership" columnName="training_activated_at"/></not></preConditions><addColumn schemaName="${ARENA_DB_SCHEMA}" tableName="play_membership"><column name="training_activated_at" type="TIMESTAMP"/></addColumn><rollback><dropColumn schemaName="${ARENA_DB_SCHEMA}" tableName="play_membership" columnName="training_activated_at"/></rollback></changeSet>
+</databaseChangeLog>

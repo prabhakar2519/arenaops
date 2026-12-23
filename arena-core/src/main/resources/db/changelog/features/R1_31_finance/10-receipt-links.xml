@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="finance-immutable-receipt-links-10" author="arenaops">
+  <addUniqueConstraint schemaName="${ARENA_DB_SCHEMA}" tableName="finance_document" columnNames="id,academy_id" constraintName="uq_finance_document_tenant_id"/>
+  <addColumn schemaName="${ARENA_DB_SCHEMA}" tableName="academy_payment"><column name="receipt_document_id" type="BIGINT"/></addColumn>
+  <addForeignKeyConstraint baseTableSchemaName="${ARENA_DB_SCHEMA}" baseTableName="academy_payment" baseColumnNames="receipt_document_id,academy_id" referencedTableSchemaName="${ARENA_DB_SCHEMA}" referencedTableName="finance_document" referencedColumnNames="id,academy_id" constraintName="fk_finance_payment_receipt"/>
+  <createIndex schemaName="${ARENA_DB_SCHEMA}" tableName="academy_payment_allocation" indexName="idx_finance_allocation_time"><column name="academy_id"/><column name="created_at"/><column name="charge_id"/></createIndex>
+ </changeSet>
+</databaseChangeLog>

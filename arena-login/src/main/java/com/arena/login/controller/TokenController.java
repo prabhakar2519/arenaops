@@ -63,8 +63,11 @@ public class TokenController {
             validateCoreAccess(tokenResponse.getAccessToken());
 
             // Store tokens in HTTPSession (BFF Pattern)
+            session.removeAttribute("LOGOUT_PENDING");
             session.setAttribute("ACCESS_TOKEN", tokenResponse.getAccessToken());
             session.setAttribute("REFRESH_TOKEN", tokenResponse.getRefreshToken());
+            session.setAttribute("ID_TOKEN", tokenResponse.getIdToken());
+            session.setAttribute("LOGIN_REDIRECT_URI", request.getRedirectUri());
             session.setMaxInactiveInterval(7 * 60 * 60);
             touchPresence(session, tokenResponse.getAccessToken(), true);
             log.info("Stored tokens in session. Session ID: {}", session.getId());
@@ -87,6 +90,7 @@ public class TokenController {
  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="200",description="BFF user identity; no tokens returned",content=@io.swagger.v3.oas.annotations.media.Content(mediaType="application/json",schema=@io.swagger.v3.oas.annotations.media.Schema(implementation=com.arena.login.model.UserInfo.class)))
  @GetMapping({ "/user", "/user/" })
     public ResponseEntity<?> getUserInfo(HttpSession session, HttpServletRequest servletRequest) {
+        if(Boolean.TRUE.equals(session.getAttribute("LOGOUT_PENDING")))return ApiErrors.response(ErrorCode.AUTHENTICATION_REQUIRED,servletRequest);
         try {
             String token = (String) session.getAttribute("ACCESS_TOKEN");
             if (token == null) {
@@ -130,6 +134,27 @@ public class TokenController {
         }
         session.invalidate();
         return ResponseEntity.noContent().build();
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary="Securely sign out the current identity session", description="Uses the ID token retained only in the BFF for RP-Initiated Logout. The post-logout destination is derived from the redirect URI accepted during code exchange. Validates identity-provider completion before invalidating the BFF session. Identity failure returns an error and can be retried; pending sessions cannot access protected BFF data. No tokens are returned to the browser.")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="204",description="Identity and BFF sessions terminated")
+    @com.arena.login.documentation.DocumentedErrors({ErrorCode.AUTHENTICATION_REQUIRED,ErrorCode.AUTHENTICATION_FAILED,ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE})
+    @PostMapping({"/sign-out", "/sign-out/"})
+    public ResponseEntity<Void> signOut(HttpSession session) {
+        String access=(String)session.getAttribute("ACCESS_TOKEN");
+        if(access==null){session.invalidate();throw new ArenaOpsException(ErrorCode.AUTHENTICATION_REQUIRED);}
+        session.setAttribute("LOGOUT_PENDING",true);
+        String id=(String)session.getAttribute("ID_TOKEN");
+        if(id==null){
+            String refresh=(String)session.getAttribute("REFRESH_TOKEN");
+            if(refresh==null)throw new ArenaOpsException(ErrorCode.AUTHENTICATION_REQUIRED);
+            var tokens=tokenService.refreshToken(refresh);id=tokens.getIdToken();
+            session.setAttribute("ID_TOKEN",id);
+            session.setAttribute("ACCESS_TOKEN",tokens.getAccessToken());
+            if(tokens.getRefreshToken()!=null)session.setAttribute("REFRESH_TOKEN",tokens.getRefreshToken());
+        }
+        tokenService.endIdentitySession(id,(String)session.getAttribute("LOGIN_REDIRECT_URI"));
+        return logout(session);
     }
 
     @io.swagger.v3.oas.annotations.Operation(summary="Check Login liveness", description="BFF routes have /api-prefixed and root aliases, including supported trailing slashes. Bearer tokens remain server-side in the JSESSIONID session. Downstream Core errors are sanitized; facility conflicts and field errors are retained.")
@@ -180,6 +205,7 @@ public class TokenController {
 
     public ResponseEntity<byte[]> proxyRequest(HttpServletRequest request, HttpSession session)
             throws URISyntaxException, IOException {
+        if(session!=null&&Boolean.TRUE.equals(session.getAttribute("LOGOUT_PENDING")))return errorBytes(ErrorCode.AUTHENTICATION_REQUIRED,request);
         String path = request.getRequestURI();
 
         // Skip endpoints handled specifically in this controller
@@ -188,7 +214,7 @@ public class TokenController {
             checkPath = checkPath.substring(0, checkPath.length() - 1);
         }
 
-        if (java.util.Set.of("/api/token", "/token", "/api/user", "/user", "/api/logout", "/logout",
+        if (java.util.Set.of("/api/token", "/token", "/api/user", "/user", "/api/logout", "/logout", "/api/sign-out", "/sign-out",
                 "/api/health", "/health", "/api/readiness", "/readiness").contains(checkPath)) {
             // Valid methods use the specific handlers; wildcard routing must not turn unsupported methods into 200.
             return errorBytes(ErrorCode.METHOD_NOT_ALLOWED, request);
@@ -237,7 +263,7 @@ public class TokenController {
                 headers.addAll(headerName, Collections.list(request.getHeaders(headerName)));
             }
         }
-        if(isPublicApi){if(publicClubHost==null)return errorBytes(ErrorCode.RESOURCE_NOT_FOUND,request);publicClubHost.sign(request,headers);}
+        if(isPublicApi&&!path.equals("/api/public/website")&&!path.startsWith("/api/public/website/")&&!java.util.Set.of("/api/public/attendance/check-in","/api/public/attendance/events","/api/public/attendance/station").contains(path)){if(publicClubHost==null)return errorBytes(ErrorCode.RESOURCE_NOT_FOUND,request);publicClubHost.sign(request,headers);}
         headers.set(CorrelationIdFilter.HEADER, CorrelationIdFilter.correlationId(request));
         if (accessToken != null) {
             headers.setBearerAuth(accessToken);
@@ -246,8 +272,14 @@ public class TokenController {
         boolean profileUpload="/api/business-profile".equals(path)&&"PUT".equalsIgnoreCase(request.getMethod());
         int profileLimit=3*1024*1024;
         if(profileUpload&&request.getContentLengthLong()>profileLimit)return errorBytes(ErrorCode.LOGO_TOO_LARGE,request);
-        boolean checkinPublic=java.util.Set.of("/api/public/facility-check-ins/inspect","/api/public/facility-check-ins/submit","/api/public/club/reservations").contains(path);
-        byte[] body = profileUpload?request.getInputStream().readNBytes(profileLimit+1):checkinPublic?request.getInputStream().readNBytes(2049):StreamUtils.copyToByteArray(request.getInputStream());
+        boolean migrationRequest=path.startsWith("/api/academy/migrations")||path.startsWith("/api/academy/admissions");
+        int migrationLimit=path.equals("/api/academy/migrations")&&request.getMethod().equals("POST")?8*1024*1024:256*1024;
+        if(migrationRequest&&request.getContentLengthLong()>migrationLimit)return errorBytes(ErrorCode.INVALID_REQUEST,request);
+        boolean websitePublic=path.equals("/api/public/website")||path.startsWith("/api/public/website/");
+        boolean checkinPublic=java.util.Set.of("/api/public/attendance/check-in","/api/public/attendance/events","/api/public/attendance/station","/api/public/facility-check-ins/inspect","/api/public/facility-check-ins/submit","/api/public/club/reservations").contains(path);
+        byte[] body = websitePublic?request.getInputStream().readNBytes(65537):migrationRequest?request.getInputStream().readNBytes(migrationLimit+1):profileUpload?request.getInputStream().readNBytes(profileLimit+1):checkinPublic?request.getInputStream().readNBytes(2049):StreamUtils.copyToByteArray(request.getInputStream());
+        if(websitePublic&&body.length>65536)return errorBytes(ErrorCode.WEBSITE_PAYLOAD_TOO_LARGE,request);
+        if(migrationRequest&&body.length>migrationLimit)return errorBytes(ErrorCode.INVALID_REQUEST,request);
         if(checkinPublic&&body.length>2048)return errorBytes(ErrorCode.INVALID_REQUEST,request);
         if(profileUpload&&body.length>profileLimit)return errorBytes(ErrorCode.LOGO_TOO_LARGE,request);
         headers.setContentLength(body.length);
@@ -271,6 +303,7 @@ public class TokenController {
 
                         // Update session with new tokens
                         session.setAttribute("ACCESS_TOKEN", refreshed.getAccessToken());
+                        if(refreshed.getIdToken()!=null)session.setAttribute("ID_TOKEN",refreshed.getIdToken());
                         if (refreshed.getRefreshToken() != null) {
                             session.setAttribute("REFRESH_TOKEN", refreshed.getRefreshToken());
                         }
@@ -318,9 +351,9 @@ public class TokenController {
             var recognized = ErrorCode.valueOf(body.path("errorCode").asText());
             if (recognized.getStatus() == status) {
                 code = recognized;
-                if(code.name().startsWith("FACILITY_")){
+                if(code.name().startsWith("FACILITY_")||code==ErrorCode.PLAY_BOOKING_CONFLICT){
                     String candidate=body.path("reasonCode").asText();if(candidate.matches("[A-Z_]{1,80}"))reason=candidate;
-                    if(body.path("conflicts").isArray()) {conflicts=new java.util.ArrayList<>();for(var conflict:body.path("conflicts")){if(conflicts.size()>=200)break;var safe=new java.util.LinkedHashMap<String,Object>();for(String field:java.util.List.of("facilityId","submittedVersion","currentVersion"))if(conflict.path(field).isIntegralNumber())safe.put(field,conflict.path(field).longValue());if(conflict.path("code").asText().matches("[A-Za-z0-9_-]{1,64}"))safe.put("code",conflict.path("code").asText());conflicts.add(safe);}}
+                    if(body.path("conflicts").isArray()) {conflicts=new java.util.ArrayList<>();for(var conflict:body.path("conflicts")){if(conflicts.size()>=(code==ErrorCode.PLAY_BOOKING_CONFLICT?367:200))break;var safe=new java.util.LinkedHashMap<String,Object>();for(String field:java.util.List.of("facilityId","submittedVersion","currentVersion"))if(conflict.path(field).isIntegralNumber())safe.put(field,conflict.path(field).longValue());if(conflict.path("code").asText().matches("[A-Za-z0-9_-]{1,64}"))safe.put("code",conflict.path("code").asText());if(code==ErrorCode.PLAY_BOOKING_CONFLICT){for(String field:java.util.List.of("start","end")){String value=conflict.path(field).asText();if(value.length()<=30){try{safe.put(field,java.time.LocalDateTime.parse(value).toString());}catch(java.time.format.DateTimeParseException ignored){}}}safe.put("message","No eligible court available");}conflicts.add(safe);}}
                 }
                 if ((code == ErrorCode.VALIDATION_FAILED || code.name().startsWith("FACILITY_")) && body.path("fieldErrors").isObject()) {
                     fields = errorMapper.convertValue(body.path("fieldErrors"),
@@ -352,6 +385,7 @@ public class TokenController {
         if (refreshToken == null) throw new ArenaOpsException(ErrorCode.AUTHENTICATION_REQUIRED);
         TokenResponse refreshed = tokenService.refreshToken(refreshToken);
         session.setAttribute("ACCESS_TOKEN", refreshed.getAccessToken());
+                        if(refreshed.getIdToken()!=null)session.setAttribute("ID_TOKEN",refreshed.getIdToken());
         if (refreshed.getRefreshToken() != null) session.setAttribute("REFRESH_TOKEN", refreshed.getRefreshToken());
         return refreshed.getAccessToken();
     }

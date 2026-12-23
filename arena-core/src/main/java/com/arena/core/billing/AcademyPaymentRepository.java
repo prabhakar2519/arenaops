@@ -4,6 +4,7 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AcademyPaymentRepository extends JpaRepository<AcademyPayment, Long> {
+  java.util.Optional<AcademyPayment> findByAcademyIdAndRequestKey(Long academyId,String requestKey);
   List<AcademyPayment> findByAcademyIdAndStudentIdOrderByPaymentDateDescRecordedAtDesc(Long academyId, Long studentId);
   List<AcademyPayment> findByAcademyIdAndSessionIdOrderByRecordedAtAsc(Long academyId,Long sessionId);
   @org.springframework.data.jpa.repository.Query("select p from AcademyPayment p where p.academyId=:academy and p.sessionId is not null and p.paymentDate>=:from and p.paymentDate<=:to order by p.recordedAt")

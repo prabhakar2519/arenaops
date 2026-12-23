@@ -30,8 +30,52 @@
 
 .business-brand .logo-text { font-size:var(--text-title);font-weight:700; }
 
-/* Unread is distinct from unresolved; use existing warning tokens in both themes. */
-.notification-menu>summary.has-unread {color:var(--warning);border-color:var(--warning-accent);background:var(--warning-soft);}
-.notification-count {background:var(--warning-soft);color:var(--warning);border:1px solid var(--warning-accent);border-radius:12px;min-width:20px;text-align:center;}
-.notification-popover a.unread {border-left:3px solid var(--warning-accent);padding-left:10px;}
-.unread-label {color:var(--warning);font-size:var(--text-body);}
+/* Read state uses branding; operational warning banners retain semantic colours. */
+.notification-menu>summary.has-unread {color:var(--brand);border-color:var(--brand);background:var(--brand-soft);}
+.notification-count {background:var(--brand-soft);color:var(--brand);border:1px solid var(--brand);border-radius:12px;min-width:20px;text-align:center;}
+.notification-popover a.unread {border-left:3px solid var(--brand);padding-left:10px;}
+.unread-label {color:var(--brand);font-size:var(--text-body);}
+
+:host-context(body.dark-green) .logo-text { color:var(--brand); }
+
+.theme-toggle { display:grid;place-items:center;flex-shrink:0; }
+
+.notification-count {background:var(--brand);color:var(--on-primary);border-color:var(--brand);}
+
+/* Dark application header across desktop and mobile. */
+.main-header {background:var(--bg-header);padding-inline:24px;gap:16px;}
+.mobile-menu-button {display:none;}
+.notification-count {background:var(--brand);color:var(--on-primary);border-color:var(--brand);}
+@media(max-width:900px) {
+ .main-header {height:calc(64px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));gap:6px;background:var(--bg-header);color:var(--steel);}
+ .mobile-menu-button {display:grid;place-items:center;flex-shrink:0;width:44px;min-height:44px;border:0;background:transparent;color:var(--shell-text);border-radius:7px;cursor:pointer;}
+ .logo-container {flex:1;max-width:none;min-width:0;gap:7px;}
+ .business-brand .logo-text {color:var(--shell-text);font-size:16px;}
+ .business-brand small {color:var(--shell-secondary);font-size:12px;}
+ .user-actions {gap:2px;}.academy-label,.profile-name {display:none;}
+ .icon-button {min-width:44px;min-height:44px;background:transparent;border-color:var(--shell-divider);color:var(--shell-text);}
+ .profile-menu summary {padding-left:4px;border-left:0;min-height:44px;}
+ .profile-menu summary>span:last-child {display:none;}
+ .avatar {width:30px;height:30px;background:var(--sidebar-active);color:var(--shell-text);}
+ .profile-popover {color:var(--text-main);max-width:calc(100vw - 24px);}
+ .main-header :focus-visible {outline-color:var(--mint);}
+ .public-nav {gap:12px;}.public-nav a {color:var(--shell-secondary);}
+}
+@media(max-width:359px) {.theme-toggle {display:none;}.logo-container ao-business-logo {--logo-size:28px;}.business-brand .logo-text {font-size:14px;}}
+
+.compact-theme-toggle {display:none;}
+@media(max-width:359px){.compact-theme-toggle {display:block;}}
+
+/* The application header uses light ink in both theme modes.
+   Popovers continue inheriting the active workspace theme. */
+.main-header {background:var(--bg-header);color:var(--shell-text);border-bottom-color:var(--shell-divider);}
+.main-header .logo-container,.main-header .profile-name {color:var(--shell-text);}
+.main-header .business-brand .logo-text {color:var(--shell-text);}
+.main-header .business-brand small,.main-header .profile-name small,.main-header .public-nav a {color:var(--shell-secondary);}
+.main-header .mobile-menu-button,.main-header .icon-button {color:var(--shell-text);background:transparent;border-color:var(--shell-divider);}
+.main-header .avatar {background:var(--header-avatar-bg);color:var(--header-avatar-text);border-color:var(--shell-divider);}
+.main-header .header-divider,.main-header .profile-menu summary {border-color:var(--shell-divider);}
+.main-header :focus-visible {outline-color:var(--mint);}
+.main-header .notification-menu>summary.has-unread {color:var(--mint);background:var(--sidebar-active);border-color:var(--mint);}
+
+@media(max-width:760px){.main-header{background:var(--shell-mobile-background);}}

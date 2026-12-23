@@ -1,100 +1,13 @@
 /* Font families and semantic accents are centralized in _design-tokens.scss. */
 
 /* Specific Theme Definitions */
-body.dark-green {
-  /* Existing neutral surfaces; semantic aliases are supplied by design tokens. */
 
-  --bg-primary: #0e4d2b;
-  --bg-secondary: #1a8c4e;
 
-  --bg-card: rgba(255, 255, 255, 0.05);
-  --bg-auth-card: rgba(0, 0, 0, 0.85);
-  --bg-card-hover: rgba(255, 255, 255, 0.1);
-  --bg-header: #1b1b1b;
-  --bg-pill: rgba(0, 0, 0, 0.6);
-  --bg-card-header: rgba(0, 0, 0, 0.3);
-  --bg-summary: rgba(0, 0, 0, 0.4);
-  --bg-modal: linear-gradient(145deg, #1a1a1a, #0d0d0d);
-  --bg-occupied: linear-gradient(145deg, rgba(239, 68, 68, 0.2), rgba(0, 0, 0, 0.8));
 
-  --text-main: #ffffff;
-  --text-muted: #e0e0e0;
 
-  --border-main: #2da862;
-  --border-light: rgba(255, 255, 255, 0.1);
-  --border-card: var(--snooker-green-light);
 
-  --glass-effect: blur(5px);
-  --shadow-main: 0 10px 15px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 4px 15px rgba(0, 0, 0, 0.3);
-  --calendar-icon-filter: invert(1);
-  --logo-filter: none;
 
-  /* Production Radial Gradient */
-  --bg-gradient: radial-gradient(circle at center top, #1a8c4e, #0e4d2b);
-}
 
-body.dark-green.badminton-page {
-  --bg-primary: #0e4d2b;
-  --bg-secondary: #1a8c4e;
-  --bg-card: rgba(255, 255, 255, 0.05);
-  --bg-card-hover: rgba(255, 255, 255, 0.1);
-  --bg-pill: rgba(0, 0, 0, 0.6);
-  --bg-card-header: rgba(0, 0, 0, 0.3);
-  --bg-summary: rgba(0, 0, 0, 0.4);
-  --bg-modal: linear-gradient(145deg, #1a1a1a, #0d0d0d);
-  --bg-occupied: linear-gradient(145deg, rgba(239, 68, 68, 0.2), rgba(0, 0, 0, 0.8));
-  --text-main: #ffffff;
-  --text-muted: #e0e0e0;
-
-  --border-main: #2da862;
-  --border-light: rgba(255, 255, 255, 0.1);
-  --border-card: #2da862;
-  --shadow-main: 0 10px 15px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 4px 15px rgba(0, 0, 0, 0.3);
-  --bg-gradient: radial-gradient(circle at center top, #1a8c4e, #0e4d2b);
-}
-
-body.light.badminton-page {
-  --bg-primary: #f8fafc;
-  --bg-secondary: #ffffff;
-  --border-main: #dbe7f3;
-  --border-card: #dbe7f3;
-  --bg-gradient: none;
-}
-
-body.light {
-  /* Premium Snooker Light Theme */
-  --bg-primary: #f8fafc;
-  --bg-secondary: #ffffff;
-
-  --bg-card: #ffffff;
-  --bg-auth-card: #ffffff;
-  --bg-card-hover: #f1f5f9;
-  --bg-header: #ffffff;
-  --bg-pill: #ffffff;
-  --bg-card-header: #f8fafc;
-  --bg-summary: #f1f5f9;
-  --bg-modal: #ffffff;
-  --bg-occupied: linear-gradient(145deg, rgba(239, 68, 68, 0.1), #ffffff);
-
-  --text-main: #0f172a;
-  --text-muted: #64748b;
-
-  /* Clean Snooker Green for buttons */
-
-  --border-main: #e2e8f0;
-  --border-light: #cbd5e1;
-  --border-card: #e2e8f0;
-
-  --glass-effect: none;
-  --shadow-main: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.05);
-  --calendar-icon-filter: none;
-  --logo-filter: none;
-
-  --bg-gradient: none;
-}
 
 body {
   margin: 0;
@@ -133,3 +46,5 @@ body {
 }
 
 /* Apply workspace token overrides after legacy theme declarations. */
+
+@media print{body.attendance-print app-header,body.attendance-print ao-sidebar,body.attendance-print .toast-container{display:none!important}body.attendance-print .workspace-layout{display:block!important}}

@@ -4,7 +4,7 @@ import {apiError} from '../api-error';
 
 export type FeedbackVariant='primary'|'warning'|'destructive'|'information'|'error';
 export interface DialogOptions {
- id?:string; title:string; message:string; icon?:string; details?:string[];
+ id?:string; dismissible?:boolean; canDismiss?:()=>boolean; busyText?:string; title:string; message:string; icon?:string; details?:string[];
  confirmText?:string; cancelText?:string; variant?:FeedbackVariant; acknowledge?:boolean;
  action?:()=>Observable<unknown>; successMessage?:string; canRetry?:()=>boolean;
 }
@@ -38,7 +38,7 @@ export class UiFeedbackService implements OnDestroy {
   });
  }
  private active(){return this.queue.find(r=>r.result===this.current()?.result)||null;}
- cancel(){const request=this.active();if(request&&!request.busy)this.finish(request,false);}
+ cancel(){const request=this.active();if(request&&!request.busy&&request.options.canDismiss?.()!==false)this.finish(request,false);}
  private finish(request:DialogState,result:boolean){
   if(request.settled)return;request.settled=true;this.queue=this.queue.filter(r=>r.result!==request.result);
   // Clear state before delivering results: callbacks may synchronously open another dialog.

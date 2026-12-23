@@ -20,6 +20,11 @@ import lombok.Setter;
 public class AcademyEnrollment {
   @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
+  private Long membershipId;
+  private Long replacementOf;
+  private Long occurrenceId;
+  private Long sourceOccurrenceId;
+  @Column(length=20) private String assignmentType;
   @Column(name = "academy_id", nullable = false) private Long academyId;
   @Column(name = "student_id", nullable = false) private Long studentId;
   @Column(name = "batch_id", nullable = false) private Long batchId;

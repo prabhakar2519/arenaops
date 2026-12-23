@@ -5,3 +5,5 @@
 @media(max-width:600px){.catalogue-grid{grid-template-columns:1fr 1fr}.sport-choice{flex-wrap:wrap;position:relative;padding:var(--space-3);gap:var(--space-2)}.sport-label{flex-basis:100%;padding-right:4px;font-size:var(--text-label)}.sport-choice .selection-mark{position:absolute;right:12px;top:15px}.onboarding li a{font-size:var(--text-xs);max-width:105px}.onboarding ol{gap:var(--space-3)}.onboarding li a>span{width:28px;height:28px}.selection-panel .panel-heading{padding:18px}.setup-footer{font-size:var(--text-sm)}}
 
 .form-grid .field-error{display:block;margin-top:6px;color:var(--danger);font-size:var(--text-body);font-weight:var(--weight-normal)}
+
+.staff-validation-summary{grid-column:1/-1;margin:0}.form-grid input[aria-invalid=true]{border-color:var(--danger)}.form-grid input[aria-invalid=true]:focus-visible{outline-color:var(--danger)}

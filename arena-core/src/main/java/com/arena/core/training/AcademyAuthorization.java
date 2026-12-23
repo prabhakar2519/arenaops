@@ -20,7 +20,21 @@ public class AcademyAuthorization {
   public Long academyId(){return user.getCustomerId();}
   public boolean owner(){return roles.contains("OWNER");}
   public boolean manager(){return owner()||roles.contains("MANAGER");}
+  public boolean coach(){return roles.contains("INSTRUCTOR")||roles.contains("COACH");}
+  public boolean permitted(String permission){return owner()||operations()||manager()&&!Set.of("ASSIGN_MEMBERSHIPS","RENEW_MEMBERSHIPS","COLLECT_FEES").contains(permission)||membership!=null&&membership.getPermissions().contains(permission);}
   public boolean operations(){return owner()||(roles.contains("MANAGER")&&membership!=null&&"FULL_OPERATIONS".equals(membership.getManagerAccess()));}
+  /** Floor capability check shared by owners, managers, operational staff and facility-enabled coaches.
+   *  Owners and managers keep full floor authority; staff use their effective (default or owner-customized) set;
+   *  coaches gain the live floor subset only through FACILITY_OPERATIONS. Sport scope is checked separately. */
+  public boolean can(String permission){
+   if(manager())return true;
+   if(membership==null)return roles.contains("STAFF")&&STAFF_DEFAULT_PERMISSIONS.contains(permission);
+   if(roles.contains("STAFF")&&membership.getOperationsPermissions().contains(permission))return true;
+   var stored=membership.getPermissions();
+   return coach()&&(COACH_PERMISSIONS.contains(permission)&&stored.contains(permission)||stored.contains("FACILITY_OPERATIONS")&&COACH_FLOOR_PERMISSIONS.contains(permission));
+  }
+  /** Operational staff without manager authority: history and collection visibility are narrowed for them. */
+  public boolean staffOnly(){return !manager();}
  }
  public Actor actor(Jwt jwt) {
   if(jwt==null||jwt.getSubject()==null||jwt.getSubject().isBlank()) throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
@@ -40,6 +54,17 @@ public class AcademyAuthorization {
   if(m.getAccessValidAfter()!=null&&(jwt.getIssuedAt()==null||jwt.getIssuedAt().isBefore(m.getAccessValidAfter().atZone(java.time.ZoneId.systemDefault()).toInstant())))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
   return new Actor(u,m,Set.copyOf(m.getApplicationRoles()));
  }
+ /** Owner-configurable operational staff permissions, grouped in the UI as Live Operations, Billing & Payments,
+  *  Customers & Memberships and Advanced Access. Discount limits, payment corrections and refunds keep their existing
+  *  controls (staff discount policy and Finance authority) instead of duplicating them here. */
+ public static final Set<String> STAFF_PERMISSIONS=Set.of("SESSION_START","SESSION_STOP","SESSION_PAUSE","FACILITY_TRANSFER","MANAGE_BOOKINGS","CUSTOMER_CHECKIN","VIEW_BILLS","COLLECT_PAYMENTS","VIEW_UNSETTLED","CUSTOMER_SEARCH","MEMBERSHIP_VERIFY","MEMBERSHIP_SELL","TEAM_COLLECTIONS","HISTORY_EXTENDED","HISTORY_EXPORT");
+ /** Standard operational staff defaults. Sensitive and advanced permissions stay off until granted. */
+ public static final Set<String> STAFF_DEFAULT_PERMISSIONS=Set.of("SESSION_START","SESSION_STOP","SESSION_PAUSE","FACILITY_TRANSFER","MANAGE_BOOKINGS","CUSTOMER_CHECKIN","VIEW_BILLS","COLLECT_PAYMENTS","VIEW_UNSETTLED","CUSTOMER_SEARCH","MEMBERSHIP_VERIFY");
+ /** Live floor subset implied by a coach's FACILITY_OPERATIONS grant (unchanged coach floor behaviour plus later collection). */
+ public static final Set<String> COACH_FLOOR_PERMISSIONS=Set.of("SESSION_START","SESSION_STOP","SESSION_PAUSE","CUSTOMER_CHECKIN","VIEW_BILLS","COLLECT_PAYMENTS","VIEW_UNSETTLED");
+ public Actor floor(Jwt jwt,String permission){var a=actor(jwt);if(!a.can(permission))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);return a;}
+ public static final Set<String> COACH_PERMISSIONS=Set.of("SCAN_ATTENDANCE","REGISTER_STUDENTS","UPDATE_STUDENTS","ASSIGN_BATCHES","TRANSFER_BATCHES","ASSIGN_MEMBERSHIPS","RENEW_MEMBERSHIPS","COLLECT_FEES","MANAGE_SCHEDULES","MANAGE_BATCHES","FACILITY_OPERATIONS","MANAGE_BOOKINGS");
+ public Actor require(Jwt jwt,String permission){var a=actor(jwt);if(!a.permitted(permission))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);return a;}
  public Actor manage(Jwt jwt){Actor a=actor(jwt);if(!a.manager())throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);return a;}
  public Actor operations(Jwt jwt){Actor a=actor(jwt);if(!a.operations())throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);return a;}
  public void personnel(Actor actor,AcademyStaff target,String designation,Set<String> roles){

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -35,7 +36,7 @@ public class AcademyBillingController {
 
   @io.swagger.v3.oas.annotations.Operation(summary = "Record a manual payment", description = "Owner or Manager only. This records a payment reported by staff; it does not initiate a payment gateway transaction. Partial amounts are allowed, and a row lock prevents over-allocation.")
   @PostMapping("/charges/{chargeId}/payments") @ResponseStatus(HttpStatus.CREATED)
-  public PaymentView payment(@AuthenticationPrincipal Jwt jwt, @PathVariable Long chargeId, @Valid @RequestBody PaymentRequest request) { return service.recordPayment(jwt, chargeId, request); }
+  public PaymentView payment(@AuthenticationPrincipal Jwt jwt, @PathVariable Long chargeId, @Valid @RequestBody PaymentRequest request,@RequestHeader(value="Idempotency-Key",required=false) java.util.UUID key) { return service.recordPayment(jwt, chargeId, request,key==null?null:key.toString()); }
 
   @io.swagger.v3.oas.annotations.Operation(summary = "List student payment history", description = "Owner or Manager only. Payment history is scoped to the authenticated academy.")
   @GetMapping("/students/{studentId}/payments")

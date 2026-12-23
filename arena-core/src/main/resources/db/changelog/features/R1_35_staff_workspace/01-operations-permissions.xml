@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+<!-- Operational staff use the role's default floor permissions until an owner customizes them.
+     Existing staff keep today's behaviour: the flag starts false and no permission rows are rewritten. -->
+<changeSet id="staff-operations-permissions-customized-1" author="arenaops"><preConditions onFail="MARK_RAN"><not><columnExists schemaName="${ARENA_DB_SCHEMA}" tableName="academy_staff" columnName="operations_customized"/></not></preConditions><addColumn schemaName="${ARENA_DB_SCHEMA}" tableName="academy_staff"><column name="operations_customized" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column></addColumn><rollback><dropColumn schemaName="${ARENA_DB_SCHEMA}" tableName="academy_staff" columnName="operations_customized"/></rollback></changeSet>
+</databaseChangeLog>

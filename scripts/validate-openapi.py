@@ -55,7 +55,7 @@ def main():
                 for req in op['security']:
                     for scheme in req:assert scheme in spec['components']['securitySchemes']
                 for status,response in op['responses'].items():
-                    assert status!='422' and (status!='429' or (method=='post' and path in {'/api/public/facility-check-ins/inspect','/api/public/facility-check-ins/submit','/api/public/club/reservations'})), (path,status,'not implemented')
+                    assert status!='422' and (status!='429' or (method=='post' and path in {'/api/public/attendance/check-in','/api/public/attendance/events','/api/public/facility-check-ins/inspect','/api/public/facility-check-ins/submit','/api/public/club/reservations'})), (path,status,'not implemented')
                     if int(status)>=400:
                         media=response['content']['application/json'];assert '$ref' in media['schema'] or 'oneOf' in media['schema'] or 'anyOf' in media['schema']
                         for example in media.get('examples',{}).values():

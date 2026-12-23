@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="finance-cash-and-reconciliation-06" author="arenaops">
+ <addColumn schemaName="${ARENA_DB_SCHEMA}" tableName="academy_payment"><column name="cash_custody" type="VARCHAR(80)"/></addColumn>
+<createTable schemaName="${ARENA_DB_SCHEMA}" tableName="finance_cash_movement">
+<column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+<column name="academy_id" type="BIGINT"><constraints nullable="false"/></column>
+<column name="kind" type="VARCHAR(16)"></column>
+<column name="currency" type="VARCHAR(3)"></column>
+<column name="amount" type="NUMERIC(12,2)"></column>
+<column name="from_custody" type="VARCHAR(80)"></column>
+<column name="to_custody" type="VARCHAR(80)"></column>
+<column name="sender_id" type="BIGINT"></column>
+<column name="receiver_id" type="BIGINT"></column>
+<column name="state" type="VARCHAR(16)"></column>
+<column name="reason" type="VARCHAR(500)"></column>
+<column name="recorded_at" type="TIMESTAMP"></column>
+<column name="accepted_at" type="TIMESTAMP"></column>
+<column name="version" type="BIGINT" defaultValueNumeric="0"></column>
+</createTable>
+<createTable schemaName="${ARENA_DB_SCHEMA}" tableName="finance_cash_closing">
+<column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+<column name="academy_id" type="BIGINT"><constraints nullable="false"/></column>
+<column name="custody" type="VARCHAR(80)"></column>
+<column name="currency" type="VARCHAR(3)"></column>
+<column name="business_date" type="DATE"></column>
+<column name="period_from" type="TIMESTAMP"></column>
+<column name="period_to" type="TIMESTAMP"></column>
+<column name="opening" type="NUMERIC(12,2)"></column>
+<column name="collections" type="NUMERIC(12,2)"></column>
+<column name="refunds" type="NUMERIC(12,2)"></column>
+<column name="inflow" type="NUMERIC(12,2)"></column>
+<column name="outflow" type="NUMERIC(12,2)"></column>
+<column name="expected" type="NUMERIC(12,2)"></column>
+<column name="counted" type="NUMERIC(12,2)"></column>
+<column name="discrepancy" type="NUMERIC(12,2)"></column>
+<column name="explanation" type="VARCHAR(500)"></column>
+<column name="denominations" type="TEXT"></column>
+<column name="last_payment_id" type="BIGINT"></column>
+<column name="submitted_by" type="BIGINT"></column>
+<column name="submitted_at" type="TIMESTAMP"></column>
+<column name="state" type="VARCHAR(255)"></column>
+<column name="replaces" type="BIGINT"></column>
+<column name="reopened_by" type="VARCHAR(255)"></column>
+<column name="reopen_reason" type="VARCHAR(500)"></column>
+<column name="reopened_at" type="TIMESTAMP"></column>
+<column name="version" type="BIGINT" defaultValueNumeric="0"></column>
+</createTable>
+<createTable schemaName="${ARENA_DB_SCHEMA}" tableName="finance_reconciliation">
+<column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+<column name="academy_id" type="BIGINT"><constraints nullable="false"/></column>
+<column name="payment_id" type="BIGINT"></column>
+<column name="provider" type="VARCHAR(24)"></column>
+<column name="external_reference" type="VARCHAR(120)"></column>
+<column name="external_amount" type="NUMERIC(12,2)"></column>
+<column name="difference" type="NUMERIC(12,2)"></column>
+<column name="state" type="VARCHAR(24)"></column>
+<column name="evidence" type="VARCHAR(500)"></column>
+<column name="reviewed_by" type="BIGINT"></column>
+<column name="reviewed_at" type="TIMESTAMP"></column>
+<column name="owner_self_verified" type="BOOLEAN"></column>
+<column name="version" type="BIGINT" defaultValueNumeric="0"></column>
+</createTable>
+<addUniqueConstraint schemaName="${ARENA_DB_SCHEMA}" tableName="finance_reconciliation" columnNames="academy_id,payment_id" constraintName="uq_finance_reconciliation_payment"/>
+<addUniqueConstraint schemaName="${ARENA_DB_SCHEMA}" tableName="finance_reconciliation" columnNames="academy_id,provider,external_reference" constraintName="uq_finance_reconciliation_reference"/>
+<addForeignKeyConstraint baseTableSchemaName="${ARENA_DB_SCHEMA}" baseTableName="finance_reconciliation" baseColumnNames="payment_id,academy_id" referencedTableSchemaName="${ARENA_DB_SCHEMA}" referencedTableName="academy_payment" referencedColumnNames="id,academy_id" constraintName="fk_finance_reconciled_payment"/>
+<createIndex schemaName="${ARENA_DB_SCHEMA}" tableName="finance_cash_closing" indexName="idx_finance_cash_scope"><column name="academy_id"/><column name="custody"/><column name="business_date"/></createIndex>
+<createIndex schemaName="${ARENA_DB_SCHEMA}" tableName="finance_cash_movement" indexName="idx_finance_cash_movements"><column name="academy_id"/><column name="accepted_at"/><column name="state"/></createIndex>
+ </changeSet></databaseChangeLog>

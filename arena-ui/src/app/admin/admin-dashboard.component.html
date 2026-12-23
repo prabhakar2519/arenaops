@@ -1,56 +1,67 @@
-<div class="admin-page">
-  <section class="admin-hero">
-    <div>
-      <p>Admin Console</p>
-      <h1>Customer onboarding and billing control</h1>
-    </div>
-    <span class="admin-state" *ngIf="isLoading">Loading</span>
-  </section>
-
-  <div class="message" *ngIf="message" role="status" [class.success]="severity === 'success'"
-    [class.warning]="severity === 'warning'" [class.error]="severity === 'error'">
-    {{ message }}
-  </div>
-  <div *ngFor="let field of fieldErrors | keyvalue" class="field-error" role="alert">
-    {{ field.key }}: {{ field.value }}
-  </div>
-
-  <section class="metric-grid" *ngIf="dashboard">
-    <article><span>Total Customers</span><strong>{{ dashboard.totalCustomers }}</strong></article>
-    <article><span>Active</span><strong>{{ dashboard.activeCustomers }}</strong></article>
-    <article><span>Invited</span><strong>{{ dashboard.pendingRegistration }}</strong></article>
-    <article><span>Payment Due</span><strong>{{ dashboard.paymentDue }}</strong></article>
-    <article><span>Blocked</span><strong>{{ dashboard.accessBlocked }}</strong></article>
-    <article><span>MRR</span><strong>₹{{ dashboard.monthlyRecurringRevenue || 0 }}</strong></article>
-  </section>
-
-  <section class="admin-layout">
-    <form class="admin-form" [formGroup]="invitationForm" (ngSubmit)="createInvitation()">
+<main class="admin-page">
+ <header class="page-heading fusion-identity"><div><p class="eyebrow">PLATFORM COMMAND CENTRE</p><h1>{{heading.title}}</h1><p>{{heading.subtitle}}</p></div><a *ngIf="view!=='invite'" class="button primary" routerLink="/admin" [queryParams]="{view:'invite'}"><ao-navigation-icon name="people"/>Invite Customer</a><a *ngIf="view==='invite'" class="button secondary" routerLink="/admin" [queryParams]="{view:'customers'}">Back to Customers</a></header>
+ <div class="message" *ngIf="message&&severity!=='success'" role="alert" [attr.data-tone]="severity"><span>{{message}}</span><button type="button" aria-label="Dismiss message" (click)="message=''">×</button></div>
+ <section class="toolbar" aria-label="Admin filters" *ngIf="view!=='invite'"><label>Subscription plan<select [(ngModel)]="planFilter" (change)="page=0"><option value="">All plans</option><option *ngFor="let p of planOptions" [value]="p.value">{{p.label}}</option></select></label><span class="snapshot"><i></i>Current snapshot</span><button class="icon-button" (click)="loadAdminData()" [disabled]="isLoading" aria-label="Refresh admin data"><ao-navigation-icon name="refresh"/></button><small *ngIf="view==='overview'">Customer metrics follow the plan filter · MRR is platform-wide</small></section>
+ <ng-container *ngIf="view==='overview'">
+ <section class="executive-grid" aria-label="Platform business metrics" [attr.aria-busy]="isLoading">
+  <article class="revenue-hero"><div class="metric-label">Monthly recurring revenue<ao-navigation-icon name="revenue"/></div><strong>{{money(dashboard?.monthlyRecurringRevenue)}}</strong><span>Current monthly ACTIVE subscriptions · all plans</span><div class="history-unavailable"><ao-navigation-icon name="activity"/><span>Historical MRR unavailable</span></div><details><summary>How MRR is defined</summary><p>MRR sums billing amounts for monthly subscriptions with ACTIVE subscription status. It excludes TRIAL and NOT_STARTED subscriptions and annual billing. Payment status is not separately checked, so this is contracted MRR, not collected cash.</p></details></article>
+  <article class="metric"><div class="metric-label">Total customers<ao-navigation-icon name="people"/></div><strong>{{number(customersLoaded?scopedCustomers.length:undefined)}}</strong><small>All account lifecycle states</small></article>
+  <article class="metric"><div class="metric-label">Paying customers<ao-navigation-icon name="wallet"/></div><strong>{{number(count('PAYING'))}}</strong><small>Active subscription · payment marked paid</small></article>
+  <article class="metric blue"><div class="metric-label">Active trials<ao-navigation-icon name="activity"/></div><strong>{{number(count('TRIAL'))}}</strong><small>Subscription status: Trial</small></article>
+  <article class="metric violet"><div class="metric-label">Pending invitations<ao-navigation-icon name="bookings"/></div><strong>{{number(count('PENDING'))}}</strong><small>Created or sent · not consumed</small></article>
+  <article class="metric warning"><div class="metric-label">Payment due<ao-navigation-icon name="wallet"/></div><strong>{{number(count('DUE'))}}</strong><small>Current payment status: Due</small></article>
+  <article class="metric danger"><div class="metric-label">Blocked customers<ao-navigation-icon name="settings"/></div><strong>{{number(count('BLOCKED'))}}</strong><small>Current access status: Blocked</small></article>
+ </section>
+ <section class="panel revenue-panel" aria-label="Subscription revenue history"><div class="panel-heading"><div><h2>Subscription revenue</h2><p>Historical performance</p></div><span class="badge neutral">History unavailable</span></div><div class="chart-empty"><span class="chart-empty-icon"><ao-navigation-icon name="reports"/></span><h3>Revenue history isn’t available yet</h3><p>Current recurring revenue is shown above. Historical subscription revenue and comparison periods are unavailable, so there is no reliable trend to plot.</p><a routerLink="/admin" [queryParams]="{view:'billing'}" class="button secondary">View Billing &amp; Payments <span aria-hidden="true">↗</span></a></div></section>
+ <div class="overview-grid">
+ <section class="panel" aria-label="Subscription plan distribution"><div class="panel-heading"><h2>Subscription plans</h2><small>Current customer accounts</small></div><div class="plan-distribution" *ngIf="customersLoaded;else loadingCustomers"><div class="distribution-row" *ngFor="let p of planDistribution"><div><span>{{p.label}}</span><strong>{{p.count}}</strong><small>{{p.percent|number:'1.0-0'}}%</small></div><div class="track"><span [style.width.%]="p.percent"></span></div></div><p class="muted" *ngIf="!scopedCustomers.length">No customer accounts in this selection.</p></div></section>
+ <section class="panel" aria-label="Onboarding snapshot"><div class="panel-heading"><h2>Onboarding snapshot</h2><a routerLink="/admin" [queryParams]="{view:'onboarding'}">View onboarding ↗</a></div><div class="onboarding-counts"><div><strong>{{number(count('PENDING'))}}</strong><span>Pending invitations</span></div><div><strong>{{number(count('CONSUMED'))}}</strong><span>Consumed invitations</span></div><div><strong>{{number(count('ACTIVE'))}}</strong><span>Active customer accounts</span></div><div><strong>{{number(count('TRIAL'))}}</strong><span>Active trials</span></div></div><p class="panel-note">Independent current states, not sequential funnel stages. Active customer accounts do not necessarily have paying subscriptions.</p></section>
+ <section class="panel" aria-label="Recent customers"><div class="panel-heading"><h2>Recent customers</h2><a routerLink="/admin" [queryParams]="{view:'customers'}">View all ↗</a></div><button class="compact-customer" *ngFor="let c of recentCustomers;trackBy:trackByCustomer" (click)="openCustomer(c)"><span class="customer-avatar">{{c.organizationName.slice(0,1)}}</span><span><strong>{{c.organizationName}}</strong><small>{{planLabel(c)}} · {{c.primaryContactName}}</small></span><span class="badge" [attr.data-tone]="tone(c.subscriptionStatus)">{{human(c.subscriptionStatus)}}</span></button><p class="muted" *ngIf="customersLoaded&&!recentCustomers.length">No customers to display.</p><ng-container *ngIf="customersLoading" [ngTemplateOutlet]="loadingCustomers"/></section>
+ <section class="panel" aria-label="Administrative attention"><div class="panel-heading"><h2>Requires attention</h2><span class="badge warning">Current lifecycle</span></div><button class="attention-row" *ngFor="let c of attentionCustomers" (click)="openCustomer(c)"><span><strong>{{c.organizationName}}</strong><small>{{c.accessStatus==='BLOCKED'?'Access blocked':c.invitationStatus==='EXPIRED'?'Invitation expired':'Payment due'}}</small></span><span aria-hidden="true">↗</span></button><p class="muted" *ngIf="customersLoaded&&!attentionCustomers.length">No blocked, payment-due or expired-invitation records in this selection.</p><p class="panel-note" *ngIf="attentionCustomers.length">Showing up to five current records.</p></section>
+ <section class="panel full-width" aria-label="Next billing dates"><div class="panel-heading"><h2>Next billing dates</h2><a routerLink="/admin" [queryParams]="{view:'subscriptions'}">View subscriptions ↗</a></div><div class="renewal-grid"><button class="renewal" *ngFor="let c of renewals" (click)="openCustomer(c)"><strong>{{c.organizationName}}</strong><span>{{formatDate(c.nextBillingDate)}}</span><small>{{money(c.billingAmount,c.billingCurrency)}} · {{human(c.subscriptionType)}}</small></button></div><p class="muted" *ngIf="customersLoaded&&!renewals.length">No next billing dates are recorded for active subscriptions in this selection.</p></section>
+ </div>
+ </ng-container>
+ <ng-container *ngIf="!['overview','invite'].includes(view)">
+ <section class="panel directory" [attr.aria-label]="heading.title+' directory'">
+ <div class="directory-tools"><label class="search">Search customers<input type="search" placeholder="Organization, owner, email or phone" [(ngModel)]="search" (ngModelChange)="page=0"></label><label>Lifecycle filter<select [(ngModel)]="statusFilter" (change)="page=0"><option value="ALL">All customers</option><option value="INVITED">Invited</option><option value="ACTIVE">Active customer accounts</option><option value="PAYING">Paying subscriptions</option><option value="TRIAL">Trial</option><option value="DUE">Payment due</option><option value="GRACE">Grace period</option><option value="BLOCKED">Blocked</option><option value="CANCELLED">Cancelled</option><ng-container *ngIf="view==='onboarding'"><option value="PENDING">Pending invitations</option><option value="CONSUMED">Consumed invitations</option><option value="EXPIRED">Expired invitations</option><option value="REVOKED">Revoked invitations</option></ng-container></select></label></div>
+ <div *ngIf="view==='onboarding'" class="summary-strip"><span>Pending <strong>{{number(count('PENDING'))}}</strong></span><span>Consumed <strong>{{number(count('CONSUMED'))}}</strong></span><span>Expired <strong>{{number(count('EXPIRED'))}}</strong></span><span>Revoked <strong>{{number(count('REVOKED'))}}</strong></span><span>Active trials <strong>{{number(count('TRIAL'))}}</strong></span></div>
+ <p *ngIf="view==='billing'" class="panel-note">Billing amounts are configured subscription terms, not an outstanding-balance ledger. Historical payment records and consolidated collected or outstanding totals are unavailable in this view. Use Record Payment to record a receipt.</p>
+ <p *ngIf="view==='subscriptions'" class="panel-note">Subscription, payment and access states are independent. Open a customer to view trial dates, billing frequency, grace and all supported management actions.</p>
+ <ng-container *ngIf="customersLoading" [ngTemplateOutlet]="loadingCustomers"/>
+ <ng-container *ngIf="customersLoaded&&!customersLoading"><div class="table-scroll desktop-directory"><table><thead><tr><th>Customer / owner</th><th>Plan / billing</th><th *ngIf="view==='onboarding'">Invitation</th><th>Subscription</th><th>Payment</th><th>Access</th><th>{{view==='onboarding'?'Invitation expiry':view==='subscriptions'?'Trial / next billing':'Trial expiry / next billing'}}</th><th>Amount</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody><tr *ngFor="let c of pageRows;trackBy:trackByCustomer"><td><button class="customer-link" (click)="openCustomer(c)">{{c.organizationName}}</button><small>{{c.primaryContactName||c.primaryContactEmail}}</small><span class="badge" [attr.data-tone]="tone(c.customerStatus)">{{human(c.customerStatus)}}</span></td><td>{{planLabel(c)}}<small>{{human(c.subscriptionType)}}</small></td><td *ngIf="view==='onboarding'"><span class="badge" [attr.data-tone]="tone(c.invitationStatus)">{{human(c.invitationStatus)}}</span></td><td><span class="badge" [attr.data-tone]="tone(c.subscriptionStatus)">{{human(c.subscriptionStatus)}}</span><small *ngIf="c.graceStatus">Grace · {{formatDate(c.graceEndsAt)}}</small></td><td><span class="badge" [attr.data-tone]="tone(c.paymentStatus)">{{human(c.paymentStatus)}}</span></td><td><span class="badge" [attr.data-tone]="tone(c.accessStatus)">{{human(c.accessStatus)}}</span></td><td>{{formatDate(view==='onboarding'?c.onboardingCodeExpiresAt:c.subscriptionStatus==='TRIAL'?c.trialEndsAtDateTime:c.nextBillingDate)}}</td><td>{{money(c.billingAmount,c.billingCurrency)}}</td><td><button class="row-menu-button" [attr.aria-label]="'Actions for '+c.organizationName" aria-haspopup="menu" (click)="openMenu(c,$event)">···</button></td></tr></tbody></table></div>
+ <div class="mobile-directory"><article *ngFor="let c of pageRows;trackBy:trackByCustomer" class="customer-summary"><div class="customer-summary-heading"><button class="customer-link" (click)="openCustomer(c)">{{c.organizationName}}</button><button class="row-menu-button" [attr.aria-label]="'Actions for '+c.organizationName" aria-haspopup="menu" (click)="openMenu(c,$event)">···</button></div><p>{{c.primaryContactName}} · {{planLabel(c)}} · {{human(c.subscriptionType)}}</p><div class="status-pairs"><span>Customer <b class="badge" [attr.data-tone]="tone(c.customerStatus)">{{human(c.customerStatus)}}</b></span><span>Subscription <b class="badge" [attr.data-tone]="tone(c.subscriptionStatus)">{{human(c.subscriptionStatus)}}</b></span><span>Payment <b class="badge" [attr.data-tone]="tone(c.paymentStatus)">{{human(c.paymentStatus)}}</b></span><span>Access <b class="badge" [attr.data-tone]="tone(c.accessStatus)">{{human(c.accessStatus)}}</b></span><span *ngIf="view==='onboarding'">Invitation <b class="badge" [attr.data-tone]="tone(c.invitationStatus)">{{human(c.invitationStatus)}}</b></span></div><footer><strong>{{money(c.billingAmount,c.billingCurrency)}}</strong><span>{{c.subscriptionStatus==='TRIAL'?'Trial ends':'Next billing'}}<small>{{formatDate(c.subscriptionStatus==='TRIAL'?c.trialEndsAtDateTime:c.nextBillingDate)}}</small></span></footer></article></div>
+ <div class="empty-state" *ngIf="!filteredCustomers.length"><ao-navigation-icon name="people"/><h2>No matching customers</h2><p>Adjust the search or lifecycle filters, or invite a customer.</p></div>
+ <footer class="pagination"><span>{{filteredCustomers.length}} customers · Page {{page+1}} of {{pageCount}}</span><button class="button secondary" [disabled]="page===0" (click)="page=page-1">Previous</button><button class="button secondary" [disabled]="page+1>=pageCount" (click)="page=page+1">Next</button></footer>
+ </ng-container>
+ </section>
+ </ng-container>
+ <!-- Existing reactive form, validators, defaults and POST payload are retained. -->
+    <form *ngIf="view==='invite'" class="admin-form panel" aria-label="Invite Customer form" [formGroup]="invitationForm" (ngSubmit)="createInvitation()">
       <div class="form-heading">
-        <p>New Customer</p>
-        <h2>Create Invitation</h2>
+        <p>INVITATION CONFIGURATION</p>
+        <h2>Customer invitation</h2>
       </div>
 
-      <label>
+      <fieldset><legend>1 · Business information</legend><label>
         Organization / Academy Name *
-        <input formControlName="customerName" placeholder="V111111 Sports Academy" required>
+        <input formControlName="customerName" placeholder="V111111 Sports Academy" required><small class="field-error" *ngIf="fieldError('customerName')">{{fieldError('customerName')}}</small>
       </label>
 
-      <div class="form-row">
+      </fieldset><fieldset><legend>2 · Owner information</legend><div class="form-row">
         <label>
           Owner Name *
-          <input formControlName="ownerName" placeholder="Owner full name" required>
+          <input formControlName="ownerName" placeholder="Owner full name" required><small class="field-error" *ngIf="fieldError('ownerName')">{{fieldError('ownerName')}}</small>
         </label>
         <label>
           Owner Phone *
-          <input type="tel" formControlName="ownerPhone" placeholder="Phone number" required>
+          <input type="tel" formControlName="ownerPhone" placeholder="Phone number" required><small class="field-error" *ngIf="fieldError('ownerPhone')">{{fieldError('ownerPhone')}}</small>
         </label>
       </div>
 
       <label>
         Owner Email *
         <input type="email" formControlName="ownerEmail" placeholder="owner@example.com" required
-          aria-describedby="owner-email-feedback">
+          aria-describedby="owner-email-feedback"><small class="field-error" *ngIf="fieldError('ownerEmail')">{{fieldError('ownerEmail')}}</small>
         <span id="owner-email-feedback" aria-live="polite">
           <small *ngIf="invitationForm.controls.ownerEmail.pending">Checking email...</small>
           <small class="field-error" *ngIf="invitationForm.controls.ownerEmail.hasError('emailRegistered')">Email already registered</small>
@@ -61,7 +72,7 @@
         </span>
       </label>
 
-      <div class="form-row">
+      </fieldset><fieldset><legend>3 · Subscription configuration</legend><div class="form-row">
         <label>
           Plan *
           <select formControlName="customerPlan" required>
@@ -80,17 +91,17 @@
       <div class="form-row">
         <label>
           Trial Duration *
-          <input type="number" min="0" formControlName="trialDays" required>
+          <input type="number" min="0" formControlName="trialDays" required><small class="field-error" *ngIf="fieldError('trialDays')">{{fieldError('trialDays')}}</small>
         </label>
         <label>
           Invitation Expiry *
-          <input type="number" min="1" formControlName="invitationExpiryDays" required>
+          <input type="number" min="1" formControlName="invitationExpiryDays" required><small class="field-error" *ngIf="fieldError('invitationExpiryDays')">{{fieldError('invitationExpiryDays')}}</small>
         </label>
       </div>
 
       <label>
         Billing Amount
-        <input type="number" min="0" formControlName="billingAmount">
+        <input type="number" min="0" formControlName="billingAmount"><small class="field-error" *ngIf="fieldError('billingAmount')">{{fieldError('billingAmount')}}</small>
       </label>
 
       <label>
@@ -98,93 +109,16 @@
         <textarea formControlName="notes" placeholder="Billing or onboarding notes"></textarea>
       </label>
 
+      </fieldset><section class="invitation-summary" aria-label="Invitation summary"><h3>4 · Invitation summary</h3><dl><dt>Business</dt><dd>{{invitationSummary.customerName||'Not entered'}}</dd><dt>Owner</dt><dd>{{invitationSummary.ownerName||'Not entered'}} · {{invitationSummary.ownerEmail||'Email not entered'}}</dd><dt>Subscription</dt><dd>{{invitationPlan}} · {{human(invitationSummary.subscriptionType||'')}}</dd><dt>Billing amount</dt><dd>{{money(invitationSummary.billingAmount)}} per {{invitationSummary.subscriptionType==='YEARLY'?'year':'month'}}</dd><dt>Trial / invitation</dt><dd>{{invitationSummary.trialDays}} trial days · Invitation expires after {{invitationSummary.invitationExpiryDays}} days</dd></dl><p>Review the business, owner and subscription details before creating the invitation.</p></section>
+      <div *ngFor="let field of fieldErrors | keyvalue" class="field-error" role="alert">{{field.key}}: {{field.value}}</div>
+      <p class="field-error" role="alert" *ngIf="invitationForm.touched&&invitationForm.invalid">Complete the required fields and resolve validation errors before creating the invitation.</p>
       <button type="submit" [disabled]="invitationForm.invalid || invitationForm.pending || isCreating">
         {{ isCreating ? 'Creating...' : 'Create Invitation' }}
       </button>
     </form>
-
-    <section class="customer-panel">
-      <div class="panel-heading">
-        <p>Customers</p>
-        <h2>Lifecycle Overview</h2>
-      </div>
-
-      <article class="customer-card" *ngFor="let customer of customers">
-        <div class="customer-main">
-          <div>
-            <p class="customer-name">{{ customer.organizationName }}</p>
-            <span>{{ customer.primaryContactName || customer.primaryContactEmail }} · {{ planLabel(customer) }}</span>
-          </div>
-        </div>
-
-        <div class="status-strip">
-          <span>Customer <strong>{{ customer.customerStatus || '-' }}</strong></span>
-          <span>Invitation <strong>{{ customer.invitationStatus || '-' }}</strong></span>
-          <span>Subscription <strong>{{ customer.subscriptionStatus || '-' }}</strong></span>
-          <span>Payment <strong>{{ customer.paymentStatus || '-' }}</strong></span>
-          <span>Access <strong>{{ customer.accessStatus || '-' }}</strong></span>
-          <span *ngIf="customer.graceStatus">Grace <strong>{{ customer.graceStatus }}</strong></span>
-        </div>
-
-        <div class="customer-grid">
-          <div><span>Owner Email</span><strong>{{ customer.primaryContactEmail || '-' }}</strong></div>
-          <div><span>Owner Phone</span><strong>{{ customer.primaryContactPhone || '-' }}</strong></div>
-          <div><span>Trial Duration</span><strong>{{ customer.trialDurationDays || 0 }} days</strong></div>
-          <div><span>Trial Started</span><strong>{{ formatDate(customer.trialStartedAt) }}</strong></div>
-          <div><span>Trial Ends</span><strong>{{ formatDate(customer.trialEndsAtDateTime) }}</strong></div>
-          <div><span>Invitation Expires</span><strong>{{ formatDate(customer.onboardingCodeExpiresAt) }}</strong></div>
-          <div><span>Next Billing</span><strong>{{ formatDate(customer.nextBillingDate) }}</strong></div>
-          <div><span>Grace Until</span><strong>{{ formatDate(customer.graceEndsAt) }}</strong></div>
-          <div><span>Billing</span><strong>₹{{ customer.billingAmount }} / {{ customer.subscriptionType }}</strong></div>
-        </div>
-
-        <div class="customer-actions">
-          <button type="button" (click)="resendInvitation(customer)" [disabled]="!canResend(customer)">Resend Invitation</button>
-          <button type="button" (click)="revokeInvitation(customer)" [disabled]="!canRevoke(customer)">Revoke Invitation</button>
-          <button type="button" (click)="openAction(customer, 'grace')" [disabled]="!canGrantGrace(customer)">Grant Grace</button>
-          <button type="button" (click)="openAction(customer, 'payment')" [disabled]="!canRecordPayment(customer)">Record Payment</button>
-          <button type="button" (click)="openAction(customer, 'suspend')" [disabled]="!canSuspend(customer)">Suspend</button>
-          <button type="button" (click)="openAction(customer, 'reactivate')" [disabled]="!canReactivate(customer)">Reactivate</button>
-          <button type="button" class="danger" (click)="openAction(customer, 'cancel')">Cancel</button>
-        </div>
-      </article>
-    </section>
-  </section>
-
-  <div class="modal-backdrop" *ngIf="activeActionCustomer" (click)="closeAction()">
-    <section class="renewal-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-      <div class="modal-heading">
-        <div>
-          <p>{{ activeAction }}</p>
-          <h2>{{ activeActionCustomer.organizationName }}</h2>
-        </div>
-        <button type="button" class="modal-close" (click)="closeAction()" aria-label="Close">×</button>
-      </div>
-
-      <label *ngIf="activeAction === 'grace'">
-        Grace ends at
-        <input type="datetime-local" [(ngModel)]="graceEndsAt">
-      </label>
-
-      <label *ngIf="activeAction === 'payment'">
-        Amount
-        <input type="number" min="0" [(ngModel)]="paymentAmount">
-      </label>
-
-      <label *ngIf="activeAction === 'payment'">
-        Payment Reference
-        <input [(ngModel)]="paymentReference" placeholder="Receipt or UPI reference">
-      </label>
-
-      <label>
-        Reason / Notes
-        <textarea [(ngModel)]="actionReason"></textarea>
-      </label>
-
-      <div class="modal-actions">
-        <button type="button" (click)="closeAction()">Cancel</button>
-        <button type="button" (click)="confirmAction()">Confirm</button>
-      </div>
-    </section>
-  </div>
-</div>
+</main>
+<ng-template #loadingCustomers><div class="loading-state" role="status"><div></div><div></div><div></div><span>Loading customer records…</span></div></ng-template>
+<ng-template #actions let-c let-menu="menu"><button type="button" [attr.role]="menu?'menuitem':null" (click)="openCustomer(c)">View lifecycle details</button><button *ngIf="canResend(c)" [attr.role]="menu?'menuitem':null" type="button" (click)="resendInvitation(c)" [disabled]="rowBusy!==null">Resend Invitation</button><button *ngIf="canRevoke(c)" [attr.role]="menu?'menuitem':null" type="button" (click)="requestRevoke(c)" [disabled]="rowBusy!==null">Revoke Invitation</button><button *ngIf="canGrantGrace(c)" [attr.role]="menu?'menuitem':null" type="button" (click)="openAction(c,'grace')">Grant Grace</button><button *ngIf="canRecordPayment(c)" [attr.role]="menu?'menuitem':null" type="button" (click)="openAction(c,'payment')">Record Payment</button><button *ngIf="canSuspend(c)" [attr.role]="menu?'menuitem':null" type="button" (click)="openAction(c,'suspend')">Suspend</button><button *ngIf="canReactivate(c)" [attr.role]="menu?'menuitem':null" type="button" (click)="openAction(c,'reactivate')">Reactivate</button><button type="button" class="destructive" [attr.role]="menu?'menuitem':null" (click)="openAction(c,'cancel')">Cancel Subscription</button></ng-template>
+<button *ngIf="menuCustomer" class="menu-backdrop" aria-label="Close customer action menu" (click)="menuCustomer=null" data-arena-dismiss></button><section *ngIf="menuCustomer as c" role="menu" [attr.aria-label]="'Actions for '+c.organizationName" class="customer-action-menu" [style.left.px]="menuX" [style.top.px]="menuY"><ng-container *ngTemplateOutlet="actions;context:{$implicit:c,menu:true}"/></section>
+<div class="drawer-backdrop" *ngIf="selectedCustomer as c" (click)="closeCustomer()" data-arena-dismiss><section class="customer-drawer admin-dialog" role="dialog" aria-modal="true" aria-labelledby="customer-title" (click)="$event.stopPropagation()"><div class="drawer-heading"><span>CUSTOMER LIFECYCLE</span><button class="button secondary" aria-label="Close customer details" (click)="closeCustomer()">Close</button></div><h2 id="customer-title">{{c.organizationName}}</h2><p>{{c.primaryContactName}} · {{c.primaryContactEmail}}</p><p>{{c.primaryContactPhone}} · {{planLabel(c)}} · {{human(c.subscriptionType)}}</p><section class="detail-section"><h3>Independent lifecycle states</h3><dl><ng-container *ngFor="let state of ['customerStatus','invitationStatus','subscriptionStatus','paymentStatus','accessStatus']"><dt>{{state==='customerStatus'?'Customer':state==='invitationStatus'?'Invitation':state==='subscriptionStatus'?'Subscription':state==='paymentStatus'?'Payment':'Access'}}</dt><dd><span class="badge" [attr.data-tone]="tone($any(c)[state])" [title]="$any(c)[state]||'Not available'">{{human($any(c)[state])}}</span><small class="raw-state">{{$any(c)[state]||'Not available'}}</small></dd></ng-container></dl></section><section class="detail-section"><h3>Subscription information</h3><dl><dt>Plan</dt><dd>{{planLabel(c)}}</dd><dt>Billing frequency</dt><dd>{{human(c.subscriptionType)}}</dd><dt>Configured billing amount</dt><dd>{{money(c.billingAmount,c.billingCurrency)}}</dd><dt>Trial duration</dt><dd>{{c.trialDurationDays==null?'Not available':c.trialDurationDays+' days'}}</dd><dt>Trial started</dt><dd>{{formatDate(c.trialStartedAt)}}</dd><dt>Trial ends</dt><dd>{{formatDate(c.trialEndsAtDateTime)}}</dd><dt>Invitation expires</dt><dd>{{formatDate(c.onboardingCodeExpiresAt)}}</dd><dt>Next billing date</dt><dd>{{formatDate(c.nextBillingDate)}}</dd><dt>Grace status</dt><dd>{{human(c.graceStatus)}}</dd><dt>Grace until</dt><dd>{{formatDate(c.graceEndsAt)}}</dd><dt>Notes</dt><dd>{{c.notes||'Not recorded'}}</dd></dl></section><section class="detail-section" *ngIf="milestones(c).length"><h3>Recorded milestones</h3><p class="panel-note">Dates from the current customer record; this is not a complete lifecycle audit log.</p><ol class="timeline"><li *ngFor="let m of milestones(c)"><strong>{{m.label}}</strong><span>{{formatDate(m.date)}}</span><small *ngIf="m.actor">{{m.actor}}</small></li></ol></section><section class="detail-section"><h3>Manage customer</h3><p class="panel-note">Available actions reflect the current customer lifecycle. Sensitive changes require confirmation.</p><div class="detail-actions"><ng-container *ngTemplateOutlet="actions;context:{$implicit:c,menu:false}"/></div></section></section></div>
+<div class="action-backdrop" *ngIf="activeActionCustomer as c" (click)="closeAction()" data-arena-dismiss><section class="action-modal admin-dialog" role="dialog" aria-modal="true" aria-labelledby="action-title" [attr.aria-busy]="isActing" (click)="$event.stopPropagation()"><div class="drawer-heading"><span>CONFIRM CUSTOMER ACTION</span><button type="button" class="button secondary" aria-label="Close action" (click)="closeAction()" [disabled]="isActing">Close</button></div><h2 id="action-title">{{activeAction==='payment'?'Record Payment':activeAction==='grace'?'Grant Grace':activeAction==='cancel'?'Cancel Subscription':human(activeAction||'')}}</h2><p>{{c.organizationName}}</p><p class="panel-note">Review the details and confirm this customer lifecycle change.</p><label *ngIf="activeAction==='grace'">Grace ends at<input type="datetime-local" [(ngModel)]="graceEndsAt" [disabled]="isActing"></label><label *ngIf="activeAction==='payment'">Amount<input type="number" min="0" [(ngModel)]="paymentAmount" [disabled]="isActing"></label><label *ngIf="activeAction==='payment'">Payment Reference<input [(ngModel)]="paymentReference" placeholder="Receipt or UPI reference" [disabled]="isActing"></label><label>Reason / Notes<textarea [(ngModel)]="actionReason" [disabled]="isActing"></textarea></label><p *ngIf="message&&severity==='error'" role="alert" class="field-error">{{message}}</p><div class="modal-actions"><button class="button secondary" (click)="closeAction()" [disabled]="isActing">Go back</button><button class="button primary" [class.destructive]="activeAction==='cancel'||activeAction==='suspend'" (click)="confirmAction()" [disabled]="isActing">{{isActing?'Saving…':'Confirm'}}</button></div></section></div>

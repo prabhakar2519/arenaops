@@ -1,0 +1,14 @@
+package com.arena.core.dashboard;
+import java.time.*;import org.junit.jupiter.api.Test;import static org.junit.jupiter.api.Assertions.*;
+class DashboardPeriodTest {
+ @Test void todayComparesEquivalentElapsedTime(){var now=LocalDateTime.of(2026,12,5,14,32);var p=DashboardPeriod.resolve("TODAY",null,null,now);assertEquals(now,p.to());assertEquals(now.minusDays(1),p.previousTo());assertEquals("hour",p.granularity());}
+ @Test void currentWeekStopsAtAcademyNowAndComparesPriorWeek(){var now=LocalDateTime.of(2026,12,5,14,32);var p=DashboardPeriod.resolve("WEEK",null,null,now);assertEquals(LocalDate.of(2026,11,30),p.from().toLocalDate());assertEquals(now.minusWeeks(1),p.previousTo());}
+ @Test void pastMonthUsesCompleteCalendarBoundaries(){var p=DashboardPeriod.resolve("LAST_MONTH",null,null,LocalDateTime.of(2026,12,5,14,32));assertEquals(LocalDateTime.of(2026,11,1,0,0),p.from());assertEquals(LocalDateTime.of(2026,12,1,0,0),p.to());assertEquals(LocalDateTime.of(2026,10,1,0,0),p.previousFrom());assertEquals(LocalDateTime.of(2026,11,1,0,0),p.previousTo());}
+ @Test void previousMonthComparisonClampsToAvailableCalendarDays(){var p=DashboardPeriod.resolve("MONTH",null,null,LocalDateTime.of(2026,3,31,14,32));assertEquals(LocalDateTime.of(2026,3,1,0,0),p.previousTo());}
+ @Test void customIsInclusiveDatesAndEquivalentPreviousDuration(){var p=DashboardPeriod.resolve("CUSTOM",LocalDate.of(2026,11,10),LocalDate.of(2026,11,12),LocalDateTime.of(2026,12,5,14,32));assertEquals(LocalDateTime.of(2026,11,13,0,0),p.to());assertEquals(Duration.between(p.from(),p.to()),Duration.between(p.previousFrom(),p.previousTo()));}
+ @Test void invalidAndExcessiveRangesAreRejected(){var now=LocalDateTime.of(2026,12,5,14,32);assertThrows(IllegalArgumentException.class,()->DashboardPeriod.resolve("CUSTOM",null,null,now));assertThrows(IllegalArgumentException.class,()->DashboardPeriod.resolve("CUSTOM",LocalDate.of(2026,12,6),LocalDate.of(2026,12,7),now));assertThrows(IllegalArgumentException.class,()->DashboardPeriod.resolve("CUSTOM",LocalDate.of(2020,1,1),LocalDate.of(2026,1,1),now));assertThrows(IllegalArgumentException.class,()->DashboardPeriod.resolve("UNKNOWN",null,null,now));}
+ @Test void manualIntervalsIncludeYearlyAndRejectExcessiveHourlyRequests(){var p=DashboardPeriod.resolve("YEAR",null,null,LocalDateTime.of(2026,12,5,14,32));assertEquals("year",p.aggregate("year").granularity());assertEquals("month",p.aggregate("AUTO").granularity());assertThrows(IllegalArgumentException.class,()->p.aggregate("hour"));assertThrows(IllegalArgumentException.class,()->p.aggregate("unsafe"));}
+
+ @Test void exclusiveMonthEndDoesNotIncludeNextDayInDateOnlyReports(){var p=DashboardPeriod.resolve("LAST_MONTH",null,null,LocalDateTime.of(2026,12,5,14,32));var parameters=new BusinessAnalytics(null).parameters(1L,null,p,ZoneId.of("Asia/Kolkata"));assertEquals(LocalDate.of(2026,11,30),parameters.get("toDate"));}
+
+}

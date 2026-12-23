@@ -15,16 +15,17 @@ public class PublicCheckinRateLimit extends OncePerRequestFilter {
  private final Map<String,Bucket> peers=new HashMap<>();
  private final ApiErrors errors;
  public PublicCheckinRateLimit(ApiErrors errors){this.errors=errors;}
- private synchronized boolean allow(String peer,long now){
+ private synchronized boolean allow(String peer,long now,int limit){
   peers.entrySet().removeIf(e->now-e.getValue().starts>=600000);
   var b=peers.get(peer);if(b==null){if(peers.size()>=10000)return false;peers.put(peer,new Bucket(now,1));return true;}
-  if(b.count>=600)return false;peers.put(peer,new Bucket(b.starts,b.count+1));return true;
+  if(b.count>=limit)return false;peers.put(peer,new Bucket(b.starts,b.count+1));return true;
  }
  @Override protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain)throws IOException,ServletException {
   var path=request.getRequestURI();
-  if(!Set.of("/api/public/facility-check-ins/inspect","/api/public/facility-check-ins/submit","/public/facility-check-ins/inspect","/public/facility-check-ins/submit","/api/public/club","/public/club","/api/public/club/logo","/public/club/logo","/api/public/club/reservations","/public/club/reservations").contains(path)){chain.doFilter(request,response);return;}
+  if(!Set.of("/api/public/attendance/check-in","/api/public/attendance/events","/api/public/attendance/station","/public/attendance/station","/public/attendance/check-in","/public/attendance/events","/api/public/facility-check-ins/inspect","/api/public/facility-check-ins/submit","/public/facility-check-ins/inspect","/public/facility-check-ins/submit","/api/public/club","/public/club","/api/public/club/logo","/public/club/logo","/api/public/club/reservations","/public/club/reservations").contains(path)){chain.doFilter(request,response);return;}
   response.setHeader("Cache-Control","no-store");response.setHeader("Referrer-Policy","no-referrer");
-  if(!allow(request.getRemoteAddr(),System.currentTimeMillis())){response.setHeader("Retry-After","600");errors.write(request,response,ErrorCode.TOO_MANY_REQUESTS);return;}
+  boolean device=path.endsWith("/attendance/events")||path.endsWith("/attendance/station");
+  if(!allow(request.getRemoteAddr()+(device?":device":""),System.currentTimeMillis(),device?6000:600)){response.setHeader("Retry-After","600");errors.write(request,response,ErrorCode.TOO_MANY_REQUESTS);return;}
   if(request.getContentLengthLong()>2048){errors.write(request,response,ErrorCode.INVALID_REQUEST);return;}
   byte[] body=request.getInputStream().readNBytes(2049);
   if(body.length>2048){errors.write(request,response,ErrorCode.INVALID_REQUEST);return;}

@@ -80,13 +80,13 @@ class BillingServiceTest {
     var first = service.create(jwt,new CreateOrder("STANDARD",Cycle.MONTHLY,key));
     when(orders.findByCustomerIdAndRequestId(1L,key)).thenReturn(Optional.of(order));
     assertEquals(first.id(),service.create(jwt,new CreateOrder("STANDARD",Cycle.MONTHLY,key)).id());
-    assertCode(ErrorCode.CONFLICT,() -> service.create(jwt,new CreateOrder("STANDARD",Cycle.ANNUAL,key)));
+    assertCode(ErrorCode.REQUEST_ALREADY_USED,() -> service.create(jwt,new CreateOrder("STANDARD",Cycle.ANNUAL,key)));
     verify(orders,times(1)).save(any());
   }
   @Test void pendingOrderPreventsSeparateDuplicateOrders() {
     service.create(jwt,new CreateOrder("STANDARD",Cycle.MONTHLY,UUID.randomUUID()));
     when(orders.findFirstByCustomerIdAndStatusInOrderByCreatedAtDesc(eq(1L),any())).thenReturn(Optional.of(order));
-    assertCode(ErrorCode.CONFLICT,() -> service.create(jwt,new CreateOrder("STANDARD",Cycle.ANNUAL,UUID.randomUUID())));
+    assertCode(ErrorCode.BILLING_ORDER_PENDING,() -> service.create(jwt,new CreateOrder("STANDARD",Cycle.ANNUAL,UUID.randomUUID())));
   }
   @Test void successfulPaymentIsIdempotentAndPreservesSports() {
     start(Cycle.MONTHLY); UUID id = attempt.getId();

@@ -1,3 +1,5 @@
+import {FacilityOperationsApi,OperationsContext} from '../play/facility-operations.service';
+import {overdueBadminton} from './badminton-overdue';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Subscription, catchError, forkJoin, of, switchMap } from 'rxjs';
 import { AuthService } from '../services/auth';
@@ -9,6 +11,7 @@ export interface OperationalAlert {count:number;revision?:string;id:string;title
 export interface TrainingSummary {date:string;activeBatches:number;recordedSessions:number;expectedEntries:number;recordedEntries:number;provisional:number;attendanceAvailable:boolean;collections:CollectionSummary|null;missingCoaches:number;}
 @Injectable({providedIn:'root'})
 export class DashboardInformationService {
+  private readonly operationsApi=inject(FacilityOperationsApi);private readonly operationNotices=signal<OperationsContext['notices']>([]);
   private readonly auth=inject(AuthService);
   private readonly sessions=inject(RunningSessionsService);
   private readonly trainingApi=inject(TrainingService);
@@ -30,10 +33,13 @@ export class DashboardInformationService {
       if(unsettled.length)alerts.push({id:'unsettled',count:unsettled.length,revision:unsettled.map(s=>s.id).sort().join(','),title:`${unsettled.length} unsettled facility session${unsettled.length===1?'':'s'}`,description:'Review pending balances and record collections.',path:'/academy/dashboard',query:{view:'UNSETTLED'}});
       const unconfigured=data.facilities.filter(f=>f.active&&!f.configured);
       if(unconfigured.length)alerts.push({id:'configuration',count:unconfigured.length,revision:unconfigured.map(f=>f.id).sort().join(','),title:`${unconfigured.length} facilities need configuration`,description:'Complete facility types and pricing before starting sessions.',path:'/academy/facilities'});
+      const overdue=overdueBadminton(data.running||[],this.localTime(Date.now()-5*60000));
+      if(overdue.length)alerts.push({id:'badminton-overtime',count:overdue.length,revision:overdue.map(s=>`${s.id}:${s.plannedEndAt}`).sort().join(','),title:`${overdue.length} badminton session${overdue.length===1?'':'s'} need attention`,description:'Booked time exceeded by five minutes. Extend or stop the session; the court remains occupied.',path:'/academy/dashboard',query:{view:'RUNNING'}});
       const now=this.localTime(),soon=this.localTime(Date.now()+30*60000);
       const upcoming=(data.reserved||[]).filter(s=>!!s.reservedStart&&!!s.reservedEnd&&s.reservedStart<=soon&&s.reservedEnd>now);
       if(upcoming.length)alerts.push({id:'reservations',count:upcoming.length,revision:upcoming.map(s=>s.id).sort().join(','),title:`${upcoming.length} reservations starting soon or ready`,description:'Review reserved time slots and facility availability.',path:'/academy/dashboard',query:{view:'RESERVED'}});
     }
+    for(const n of this.operationNotices())alerts.push({id:'operation-'+n.id,count:1,revision:n.createdAt,title:n.message,description:'Review the affected reservation or active session.',path:'/academy/dashboard',query:{view:n.kind==='NO_SHOW'?'RESERVED':'RUNNING'}});
     if(training){
       if(training.provisional)alerts.push({id:'attendance-confirmation',count:training.provisional,title:`${training.provisional} attendance entries awaiting confirmation`,description:'Confirm provisional check-ins in Attendance.',path:'/academy/attendance'});
       if(training.missingCoaches)alerts.push({id:'coaches',count:training.missingCoaches,title:`${training.missingCoaches} active batches without a coach`,description:'Review coach assignments in Training & Batches.',path:'/academy/batches'});
@@ -56,7 +62,7 @@ export class DashboardInformationService {
     const username=this.auth.currentUserValue?.username;
     const scope=username?`arenaops-operational-read-v1:${username.toLowerCase()}`:'';
     if(scope===this.readScope)return;this.readScope=scope;this.readAlerts.set({});
-    if(scope)try{const saved=JSON.parse(localStorage.getItem(scope)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved)){const safe:Record<string,string>={};for(const id of ['unsettled','configuration','reservations','attendance-confirmation','coaches','student-dues','discount-approvals'])if(typeof saved[id]==='string'&&saved[id].length<10000)safe[id]=saved[id];this.readAlerts.set(safe);}}catch{ /* Storage is optional; in-memory state remains usable. */ }
+    if(scope)try{const saved=JSON.parse(localStorage.getItem(scope)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved)){const safe:Record<string,string>={};for(const id of Object.keys(saved).filter(id=>['badminton-overtime','unsettled','configuration','reservations','attendance-confirmation','coaches','student-dues','discount-approvals'].includes(id)||/^operation-[0-9]+$/.test(id)))if(typeof saved[id]==='string'&&saved[id].length<10000)safe[id]=saved[id];this.readAlerts.set(safe);}}catch{ /* Storage is optional; in-memory state remains usable. */ }
   }
   private persistReadState():void {if(this.readScope)try{localStorage.setItem(this.readScope,JSON.stringify(this.readAlerts()));}catch{ /* Private browsing/storage limits must not block operations. */ }}
   markRead(alert:OperationalAlert):void {this.restoreReadState();this.readAlerts.update(read=>({...read,[alert.id]:this.alertRevision(alert)}));this.persistReadState();}
@@ -65,8 +71,8 @@ export class DashboardInformationService {
     this.restoreReadState();const present=new Set(this.alerts().map(alert=>alert.id));
     this.readAlerts.update(read=>{const next={...read};for(const id of categories)if(!present.has(id))delete next[id];return next;});this.persistReadState();
   }
-  setFacilitySnapshot(data:RunningDashboard):void {if(!this.canManage)return;this.facility.set(data);this.facilityError.set('');this.lastFacility=Date.now();this.reconcileReadState(['unsettled','configuration','reservations']);this.approvalsRequest?.unsubscribe();this.approvalsRequest=this.sessions.inbox().subscribe({next:box=>{this.approvalRevision.set(box.requests.map(r=>r.id).sort().join(','));this.approvals.set(box.canApprove?box.requests.length:0);this.reconcileReadState(['discount-approvals']);},error:failure=>{if([401,403].includes(failure.status)){this.approvals.set(0);this.approvalRevision.set('');}/* Keep last confirmed pending state only for transient failures. */}});this.refreshTraining();}
-  reset():void {this.approvalsRequest?.unsubscribe();this.trainingRequest?.unsubscribe();this.facilityRequest?.unsubscribe();this.facility.set(null);this.approvals.set(0);this.approvalRevision.set('');this.training.set(null);this.loading.set(false);this.error.set('');this.facilityError.set('');this.lastTraining=0;this.lastFacility=0;this.readScope='';this.readAlerts.set({});}
+  setFacilitySnapshot(data:RunningDashboard):void {if(!this.canManage)return;this.facility.set(data);this.operationsApi.context().subscribe({next:c=>this.operationNotices.set(c.notices||[]),error:()=>{}});this.facilityError.set('');this.lastFacility=Date.now();this.reconcileReadState(['badminton-overtime','unsettled','configuration','reservations']);this.approvalsRequest?.unsubscribe();this.approvalsRequest=this.sessions.inbox().subscribe({next:box=>{this.approvalRevision.set(box.requests.map(r=>r.id).sort().join(','));this.approvals.set(box.canApprove?box.requests.length:0);this.reconcileReadState(['discount-approvals']);},error:failure=>{if([401,403].includes(failure.status)){this.approvals.set(0);this.approvalRevision.set('');}/* Keep last confirmed pending state only for transient failures. */}});this.refreshTraining();}
+  reset():void {this.approvalsRequest?.unsubscribe();this.trainingRequest?.unsubscribe();this.facilityRequest?.unsubscribe();this.facility.set(null);this.operationNotices.set([]);this.approvals.set(0);this.approvalRevision.set('');this.training.set(null);this.loading.set(false);this.error.set('');this.facilityError.set('');this.lastTraining=0;this.lastFacility=0;this.readScope='';this.readAlerts.set({});}
   refresh():void {
     if(!this.canManage){this.reset();return;}
     if(Date.now()-this.lastFacility>30000||!this.facility()){this.facilityRequest?.unsubscribe();this.facilityRequest=this.sessions.dashboard().subscribe({next:data=>this.setFacilitySnapshot(data),error:()=>this.facilityError.set('Facility alerts could not be refreshed. Open Dashboard to retry.')});}

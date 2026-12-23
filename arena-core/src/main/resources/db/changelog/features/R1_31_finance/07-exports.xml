@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="finance-local-export-jobs-07" author="arenaops">
+  <createTable schemaName="${ARENA_DB_SCHEMA}" tableName="finance_export_job">
+   <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column><column name="academy_id" type="BIGINT"><constraints nullable="false"/></column><column name="user_id" type="BIGINT"/><column name="request_key" type="VARCHAR(80)"/><column name="state" type="VARCHAR(24)"/><column name="format" type="VARCHAR(16)"/><column name="request" type="TEXT"><constraints nullable="false"/></column><column name="content" type="BYTEA"/><column name="rows" type="BIGINT"/><column name="file_name" type="VARCHAR(255)"/><column name="message" type="VARCHAR(500)"/><column name="requested_at" type="TIMESTAMP"/><column name="completed_at" type="TIMESTAMP"/><column name="expires_at" type="TIMESTAMP"/><column name="version" type="BIGINT" defaultValueNumeric="0"/>
+  </createTable>
+  <addUniqueConstraint schemaName="${ARENA_DB_SCHEMA}" tableName="finance_export_job" columnNames="academy_id,request_key" constraintName="uq_finance_export_request"/>
+  <createIndex schemaName="${ARENA_DB_SCHEMA}" tableName="finance_export_job" indexName="idx_finance_exports_retention"><column name="expires_at"/><column name="state"/></createIndex>
+ </changeSet>
+</databaseChangeLog>

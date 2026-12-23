@@ -1,3 +1,5 @@
+import {CommandCentreApi} from '../command-centre/command-centre.service';
+import {WorkspaceAccessService} from '../navigation/workspace-access.service';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -42,6 +44,9 @@ interface SportSnapshot {
 })
 export class HomeComponent implements OnInit, OnDestroy {
   authService = inject(AuthService);
+  private commandCentre=inject(CommandCentreApi);
+  private landingSubscription?:Subscription;
+  private workspaceAccess=inject(WorkspaceAccessService);
   private http = inject(HttpClient);
   private router = inject(Router);
   private slideshowSubscription?: Subscription;
@@ -69,13 +74,14 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
 
     if (this.authService.isAuthenticated()) {
-      void this.router.navigate(['/academy/dashboard'], { replaceUrl: true });
+      this.landingSubscription=this.workspaceAccess.landing().subscribe({next:path=>void this.router.navigateByUrl(path,{replaceUrl:true}),error:()=>void this.router.navigate(['/academy/actions'],{replaceUrl:true})});
       return;
     }
     this.slideshowSubscription = interval(5000).subscribe(() => this.nextSlide());
   }
 
   ngOnDestroy() {
+    this.landingSubscription?.unsubscribe();
     this.slideshowSubscription?.unsubscribe();
     this.snapshotRefreshSubscription?.unsubscribe();
   }

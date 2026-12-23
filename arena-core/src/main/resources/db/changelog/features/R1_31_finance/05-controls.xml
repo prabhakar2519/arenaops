@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="finance-compensating-controls-05" author="arenaops">
+  <addColumn schemaName="${ARENA_DB_SCHEMA}" tableName="academy_fee_charge"><column name="adjustment_amount" type="NUMERIC(12,2)" defaultValueNumeric="0"/></addColumn>
+  <addColumn schemaName="${ARENA_DB_SCHEMA}" tableName="play_membership"><column name="billing_adjustment" type="NUMERIC(12,2)" defaultValueNumeric="0"/></addColumn>
+  <addColumn schemaName="${ARENA_DB_SCHEMA}" tableName="academy_payment"><column name="original_payment_id" type="BIGINT"/><column name="correction_type" type="VARCHAR(255)"/></addColumn>
+  <sql>ALTER TABLE ${ARENA_DB_SCHEMA}.academy_payment DROP CONSTRAINT academy_payment_amount_check;
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_payment ADD CONSTRAINT academy_payment_amount_check CHECK(amount&gt;0 OR (amount&lt;0 AND session_id IS NOT NULL AND request_key LIKE 'REFUND:%') OR (amount&lt;0 AND original_payment_id IS NOT NULL AND correction_type IN ('REFUND','REVERSAL') AND (request_key LIKE 'FINANCE_REFUND:%' OR request_key LIKE 'FINANCE_REVERSAL:%')));
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_payment_allocation DROP CONSTRAINT academy_payment_allocation_amount_check;
+ALTER TABLE ${ARENA_DB_SCHEMA}.academy_payment_allocation ADD CONSTRAINT academy_payment_allocation_amount_check CHECK(amount&lt;&gt;0);</sql>
+  <addForeignKeyConstraint baseTableSchemaName="${ARENA_DB_SCHEMA}" baseTableName="academy_payment" baseColumnNames="original_payment_id,academy_id" referencedTableSchemaName="${ARENA_DB_SCHEMA}" referencedTableName="academy_payment" referencedColumnNames="id,academy_id" constraintName="fk_finance_corrected_payment"/>
+  <createTable schemaName="${ARENA_DB_SCHEMA}" tableName="finance_adjustment">
+   <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column><column name="academy_id" type="BIGINT"><constraints nullable="false"/></column><column name="charge_id" type="BIGINT"/><column name="payment_id" type="BIGINT"/><column name="kind" type="VARCHAR(24)"/><column name="amount" type="NUMERIC(12,2)"/><column name="reason" type="VARCHAR(500)"/><column name="state" type="VARCHAR(24)"/><column name="requested_by" type="BIGINT"/><column name="approved_by" type="BIGINT"/><column name="executed_by" type="BIGINT"/><column name="requested_at" type="TIMESTAMP"/><column name="approved_at" type="TIMESTAMP"/><column name="executed_at" type="TIMESTAMP"/><column name="correction_payment_id" type="BIGINT"/><column name="version" type="BIGINT" defaultValueNumeric="0"/>
+  </createTable>
+  <addForeignKeyConstraint baseTableSchemaName="${ARENA_DB_SCHEMA}" baseTableName="finance_adjustment" baseColumnNames="charge_id,academy_id" referencedTableSchemaName="${ARENA_DB_SCHEMA}" referencedTableName="academy_fee_charge" referencedColumnNames="id,academy_id" constraintName="fk_finance_adjustment_charge"/>
+  <createIndex schemaName="${ARENA_DB_SCHEMA}" tableName="finance_adjustment" indexName="idx_finance_adjustment_queue"><column name="academy_id"/><column name="state"/><column name="requested_at"/></createIndex>
+  <createTable schemaName="${ARENA_DB_SCHEMA}" tableName="finance_authority">
+   <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column><column name="academy_id" type="BIGINT"><constraints nullable="false"/></column><column name="user_id" type="BIGINT"/><column name="kind" type="VARCHAR(24)"/><column name="can_execute" type="BOOLEAN"/><column name="can_approve" type="BOOLEAN"/><column name="transaction_limit" type="NUMERIC(12,2)"/><column name="daily_limit" type="NUMERIC(12,2)"/><column name="version" type="BIGINT" defaultValueNumeric="0"/>
+  </createTable>
+  <addUniqueConstraint schemaName="${ARENA_DB_SCHEMA}" tableName="finance_authority" columnNames="academy_id,user_id,kind" constraintName="uq_finance_authority"/>
+ </changeSet>
+</databaseChangeLog>

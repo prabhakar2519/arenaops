@@ -1,3 +1,4 @@
+import {ArenaFormsModule} from '../ui/standard/form-standard.module';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +12,7 @@ import { AcademySport } from '../training/training.service';
 interface Step {key:string;label:string;applicable:boolean;complete:boolean;path:string;}
 interface Progress {percentage:number;status:string;steps:Step[];ownerManaged:boolean;reviewConfirmed:boolean;version:number;profile:{name:string;ownerName:string;email:string;phone:string;timezone:string};}
 interface Facility {id:number;version:number;sportId:number;name:string;code:string;kind:string;capacity:number|null;active:boolean;}
-@Component({selector:'app-academy',standalone:true,imports:[CommonModule,FormsModule,RouterLink,PageHeaderComponent,StatusComponent,DrawerComponent,EmptyStateComponent],template:`
+@Component({selector:'app-academy',standalone:true,imports:[ArenaFormsModule,CommonModule,FormsModule,RouterLink,PageHeaderComponent,StatusComponent,DrawerComponent,EmptyStateComponent],template:`
  <div class="ao-workspace">
  <ao-page-header [title]="page==='facilities'?'Play Areas':page==='setup'?'Academy Setup':'Dashboard'" [subtitle]="page==='dashboard'?'':progress?.profile?.name || 'Your academy workspace'"><button *ngIf="page==='facilities'&&canManage" class="btn-primary" (click)="newFacility()">＋ Add Play Area</button></ao-page-header>
  <p *ngIf="loading" role="status">{{page==='dashboard'?'Loading setup completion…':'Loading academy…'}}</p><p *ngIf="error" class="notice error" role="alert">{{error}}</p><p *ngIf="message" class="notice success" role="status">{{message}}</p>

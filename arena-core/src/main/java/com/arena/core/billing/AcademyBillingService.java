@@ -22,6 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service @Transactional
 public class AcademyBillingService {
+ @org.springframework.beans.factory.annotation.Autowired(required=false) private com.arena.core.finance.FinanceCurrency financeCurrency;
+
+  @org.springframework.beans.factory.annotation.Autowired(required=false) private com.arena.core.training.TrainingMembershipBilling membershipBilling;
   private final AcademyAuthorization authorization;
   private final AcademyStudentRepository students;
   private final TrainingBatchRepository batches;
@@ -68,37 +71,43 @@ public class AcademyBillingService {
         .map(this::charge).toList();
   }
 
-  public PaymentView recordPayment(Jwt jwt, Long chargeId, PaymentRequest request) {
+  public PaymentView recordPayment(Jwt jwt, Long chargeId, PaymentRequest request) {return recordPayment(jwt,chargeId,request,null);}
+  public PaymentView recordPayment(Jwt jwt, Long chargeId, PaymentRequest request,String requestKey) {
     var actor = authorization.manage(jwt);
+    if(requestKey!=null){java.util.UUID.fromString(requestKey);var existing=payments.findByAcademyIdAndRequestKey(actor.academyId(),"CHARGE:"+chargeId+":"+requestKey);if(existing.isPresent()){var p=existing.get();if(p.getAmount().compareTo(request.amount())!=0||!p.getMethod().equals(request.method())||request.paymentDate()!=null&&!request.paymentDate().equals(p.getPaymentDate())||!Objects.equals(p.getExternalReference(),clean(request.reference()))||!Objects.equals(p.getNotes(),clean(request.notes())))throw new ArenaOpsException(ErrorCode.REQUEST_ALREADY_USED);return new PaymentView(p.getId(),p.getAmount(),p.getPaymentDate(),p.getMethod(),p.getExternalReference()==null?p.getReference():p.getExternalReference(),p.getNotes());}}
+
     AcademyFeeCharge charge = charges.findByIdAndAcademyIdForUpdate(chargeId, actor.academyId())
         .orElseThrow(() -> new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND));
+    var membership=membershipBilling==null?null:membershipBilling.invoiceMembership(actor,charge);
     BigDecimal alreadyCollected = zero(allocations.totalForCharge(actor.academyId(), chargeId));
-    BigDecimal outstanding = charge.getAmount().subtract(alreadyCollected);
+    BigDecimal outstanding = charge.getPayableAmount().subtract(alreadyCollected);
     if (request.amount().compareTo(outstanding) > 0) throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
     AcademyPayment payment = new AcademyPayment();
     payment.setAcademyId(actor.academyId()); payment.setStudentId(charge.getStudentId());
-    payment.setAmount(request.amount()); payment.setPaymentDate(request.paymentDate() == null ? LocalDate.now() : request.paymentDate());
-    payment.setMethod(request.method()); payment.setReference(clean(request.reference())); payment.setNotes(clean(request.notes()));
+    payment.setAmount(request.amount()); payment.setPaymentDate(request.paymentDate() == null ? (financeCurrency==null?LocalDate.now():financeCurrency.businessDate(actor.academyId())) : request.paymentDate());
+    payment.setMethod(request.method()); payment.setReference(membership==null?"CHARGE:"+chargeId+":"+(requestKey==null?java.util.UUID.randomUUID():requestKey):"MEMBERSHIP:"+membership.getId()+":"+(requestKey==null?java.util.UUID.randomUUID():requestKey)); payment.setNotes(clean(request.notes()));
+    payment.setExternalReference(clean(request.reference()));if(requestKey!=null)payment.setRequestKey("CHARGE:"+chargeId+":"+requestKey);
     payment.setRecordedBy(actor.user().getUsername());
-    payment = payments.saveAndFlush(payment);
+    payment = payments.saveAndFlush(stamp(payment));
     AcademyPaymentAllocation allocation = new AcademyPaymentAllocation();
     allocation.setAcademyId(actor.academyId()); allocation.setPaymentId(payment.getId()); allocation.setChargeId(chargeId);
     allocation.setAmount(request.amount()); allocation.setCreatedAt(LocalDateTime.now());
     allocations.save(allocation);
-    return new PaymentView(payment.getId(), payment.getAmount(), payment.getPaymentDate(), payment.getMethod(), payment.getReference(), payment.getNotes());
+    if(membership!=null){allocations.flush();membershipBilling.activateOnPayment(actor,membership);}
+    return new PaymentView(payment.getId(), payment.getAmount(), payment.getPaymentDate(), payment.getMethod(), payment.getExternalReference()==null?payment.getReference():payment.getExternalReference(), payment.getNotes());
   }
 
   public List<PaymentView> paymentHistory(Jwt jwt, Long studentId) {
     Long academyId = authorization.manage(jwt).academyId();
     student(studentId, academyId);
     return payments.findByAcademyIdAndStudentIdOrderByPaymentDateDescRecordedAtDesc(academyId, studentId).stream()
-        .map(payment -> new PaymentView(payment.getId(), payment.getAmount(), payment.getPaymentDate(), payment.getMethod(), payment.getReference(), payment.getNotes())).toList();
+        .map(payment -> new PaymentView(payment.getId(), payment.getAmount(), payment.getPaymentDate(), payment.getMethod(), payment.getExternalReference()==null?payment.getReference():payment.getExternalReference(), payment.getNotes())).toList();
   }
 
   public Summary summary(Jwt jwt) {
     Long academyId = authorization.manage(jwt).academyId();
     List<AcademyFeeCharge> all = charges.findByAcademyIdOrderByDueDateAsc(academyId);
-    BigDecimal charged = all.stream().map(AcademyFeeCharge::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    BigDecimal charged = all.stream().map(AcademyFeeCharge::getPayableAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
     BigDecimal collected = zero(allocations.totalForAcademy(academyId));
     BigDecimal outstanding = charged.subtract(collected).max(BigDecimal.ZERO);
     long open = all.stream().filter(charge -> charge(charge).outstanding().signum() > 0).count();
@@ -111,16 +120,16 @@ public class AcademyBillingService {
     AcademyFeeCharge charge = new AcademyFeeCharge(); charge.setAcademyId(academyId); charge.setStudentId(student.getId());
     charge.setBatchId(batch == null ? null : batch.getId()); charge.setDescription(description.strip()); charge.setAmount(amount);
     charge.setDueDate(dueDate); charge.setCreatedBy(actor);
-    return charges.saveAndFlush(charge);
+    if(financeCurrency!=null)financeCurrency.stamp(charge);return charges.saveAndFlush(charge);
   }
 
   private ChargeView charge(AcademyFeeCharge charge) {
-    AcademyStudent student = student(charge.getStudentId(), charge.getAcademyId());
+    AcademyStudent student = charge.getStudentId()==null?null:student(charge.getStudentId(), charge.getAcademyId());
     BigDecimal collected = zero(allocations.totalForCharge(charge.getAcademyId(), charge.getId()));
-    BigDecimal outstanding = charge.getAmount().subtract(collected).max(BigDecimal.ZERO);
+    BigDecimal outstanding = charge.getPayableAmount().subtract(collected).max(BigDecimal.ZERO);
     String status = outstanding.signum() == 0 ? "PAID" : collected.signum() > 0 ? "PARTIALLY_PAID"
         : charge.getDueDate().isBefore(LocalDate.now()) ? "OVERDUE" : "DUE";
-    return new ChargeView(charge.getId(), student.getId(), student.getStudentCode(), student.getFirstName() + " " + student.getLastName(),
+    return new ChargeView(charge.getId(), student==null?null:student.getId(), student==null?null:student.getStudentCode(), student==null?charge.getBillingName():student.getFirstName() + " " + student.getLastName(),
         charge.getBatchId(), charge.getDescription(), charge.getAmount(), collected, outstanding, charge.getDueDate(), status);
   }
 
@@ -132,4 +141,6 @@ public class AcademyBillingService {
   }
   private BigDecimal zero(BigDecimal value) { return value == null ? BigDecimal.ZERO : value; }
   private String clean(String value) { return value == null || value.isBlank() ? null : value.strip(); }
+
+ private com.arena.core.billing.AcademyPayment stamp(com.arena.core.billing.AcademyPayment p){if(financeCurrency!=null)financeCurrency.stamp(p);return p;}
 }

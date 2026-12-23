@@ -1,3 +1,4 @@
+import {presentationAliases} from './presentation-fixture.mjs';
 import '@angular/compiler';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
@@ -8,7 +9,7 @@ import ts from 'typescript';
 import {createEnvironmentInjector,runInInjectionContext} from '@angular/core';
 import {of} from 'rxjs';
 const require=createRequire(import.meta.url);
-async function load(path,aliases={}) {let code=ts.transpileModule(fs.readFileSync(new URL(path,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022,experimentalDecorators:true}}).outputText;code=code.replace(/from ['"]([^'"]+)['"]/g,(_m,name)=>`from '${aliases[name]||pathToFileURL(require.resolve(name)).href}'`);const url='data:text/javascript;base64,'+Buffer.from(code).toString('base64');return {url,module:await import(url)};}
+async function load(path,aliases={}) {aliases={...presentationAliases,...aliases};let code=ts.transpileModule(fs.readFileSync(new URL(path,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022,experimentalDecorators:true}}).outputText;code=code.replace(/from ['"]([^'"]+)['"]/g,(_m,name)=>`from '${aliases[name]||pathToFileURL(require.resolve(name)).href}'`);const url='data:text/javascript;base64,'+Buffer.from(code).toString('base64');return {url,module:await import(url)};}
 const serviceURL='data:text/javascript;base64,'+Buffer.from('export class RunningSessionsService {}').toString('base64');
 const {RunningSessionsService}=await import(serviceURL);
 const errors=await load('../src/app/api-error.ts');

@@ -18,6 +18,10 @@ import static com.arena.core.training.TrainingRequests.*;
 
 @Service @lombok.RequiredArgsConstructor(onConstructor_=@org.springframework.beans.factory.annotation.Autowired) @Transactional
 public class TrainingService {
+ @org.springframework.beans.factory.annotation.Autowired(required=false) private TrainingMembershipBilling membershipBilling;
+ @org.springframework.beans.factory.annotation.Autowired(required=false) private com.arena.core.students.AcademyEnrollmentRepository trainingEnrollments;
+ @org.springframework.beans.factory.annotation.Autowired(required=false) private TrainingAllocations trainingAllocations;
+ @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager trainingEntityManager;
  private final AppUserRepository users;
  private final CustomerRepository customers;
  private final CustomerAccessService access;
@@ -51,9 +55,9 @@ public class TrainingService {
   access.assertCustomerCanUseApp(user);
   return c;
  }
- private boolean coaching(AcademyStaff m){return "COACH".equals(m.getRole())||m.getApplicationRoles().contains("INSTRUCTOR");}
+ private boolean coaching(AcademyStaff m){var profile=trainingEntityManager==null?null:trainingEntityManager.find(CoachProfile.class,m.getId());return profile!=null?profile.isActive():"COACH".equals(m.getRole())||m.getApplicationRoles().contains("INSTRUCTOR");}
  private void version(TrainingRecord e,Long supplied) {
-  if(supplied==null || !Objects.equals(e.getVersion(),supplied)) throw new ArenaOpsException(ErrorCode.CONFLICT);
+  if(supplied==null || !Objects.equals(e.getVersion(),supplied)) throw new ArenaOpsException(ErrorCode.RECORD_CHANGED);
  }
  private <T extends TrainingRecord> T touched(T e,Jwt jwt) {
   String actor=authorization.resolveUsername(jwt);
@@ -105,7 +109,7 @@ public class TrainingService {
  }
  public Map<String,Object> settings(Jwt jwt,Settings request) {
   academyAuthorization.owner(jwt); CustomerEntity c=scope(jwt);
-  if(!Objects.equals(c.getVersion(),request.version())) throw new ArenaOpsException(ErrorCode.CONFLICT);
+  if(!Objects.equals(c.getVersion(),request.version())) throw new ArenaOpsException(ErrorCode.RECORD_CHANGED);
   if(!ZoneId.getAvailableZoneIds().contains(request.timezone())) throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
   try { ZoneId.of(request.timezone()); } catch(DateTimeException e) { throw new ArenaOpsException(ErrorCode.INVALID_REQUEST); }
   c.setTrainingTimezone(request.timezone()); c.setTrainingSetupSkipped(request.skipped());
@@ -137,7 +141,7 @@ public class TrainingService {
  private void capabilities(AcademySport s,boolean training,boolean sessions) {
   s.setTraining(training); s.setSessions(sessions);
  }
- public AcademySport getSport(Jwt jwt,Long id){var actor=academyAuthorization.actor(jwt);var s=sport(id,actor.academyId());if(!actor.manager()&&(!actor.roles().contains("INSTRUCTOR")||!actor.membership().getSportIds().contains(id)))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);return s;}
+ public AcademySport getSport(Jwt jwt,Long id){var actor=academyAuthorization.actor(jwt);var s=sport(id,actor.academyId());if(!actor.permitted("MANAGE_BATCHES")&&(!actor.coach()||!actor.membership().getSportIds().contains(id)))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);return s;}
  private String normalizedName(String name){if(name==null)throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);String clean=name.strip().replaceAll("\\s+"," ");if(clean.length()<2||clean.length()>160||clean.codePoints().anyMatch(Character::isISOControl))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);return clean;}
  private AcademySport activity(Long academy,Activity request){
   var s=new AcademySport();s.setAcademyId(academy);s.setActive(!Boolean.FALSE.equals(request.active()));
@@ -233,26 +237,29 @@ public class TrainingService {
  }
  public Page<TrainingBatch> batches(Jwt jwt,String search,Long sportId,String status,int page,int size) {
   var actor=academyAuthorization.actor(jwt);Long academy=actor.academyId(); Specification<TrainingBatch> spec=filter(academy,"name",search,null);
-  if(!actor.manager()){if(!actor.roles().contains("INSTRUCTOR"))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);spec=spec.and((r,q,cb)->{q.distinct(true);return cb.equal(r.join("coachIds"),actor.membership().getId());});}
+  if(!actor.permitted("MANAGE_BATCHES")){if(!actor.coach())throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);spec=spec.and((r,q,cb)->{q.distinct(true);return cb.equal(r.join("coachIds"),actor.membership().getId());});}
   if(sportId!=null) { sport(sportId,academy); spec=spec.and((r,q,cb)->cb.equal(r.get("sportId"),sportId)); }
   if(status!=null&&!status.isBlank()) spec=spec.and((r,q,cb)->cb.equal(r.get("status"),status));
   return batches.findAll(spec,pagination(page,size,"name"));
  }
  public Map<String,Object> detail(Jwt jwt,Long id) {
   var actor=academyAuthorization.actor(jwt);TrainingBatch b=batch(id,actor.academyId());
-  if(!actor.manager()&&(!actor.roles().contains("INSTRUCTOR")||!b.getCoachIds().contains(actor.membership().getId())))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
+  if(!actor.permitted("MANAGE_BATCHES")&&(!actor.coach()||!b.getCoachIds().contains(actor.membership().getId())))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
   return Map.of("batch",b,"schedules",schedules.findByBatchIdAndActiveTrueOrderByDayOfWeekAscStartTimeAsc(id));
  }
  public TrainingBatch saveBatch(Jwt jwt,Long id,Batch request) {
-  Long academy=scope(jwt).getId(); TrainingBatch b=id==null?new TrainingBatch():batch(id,academy);
+  Long academy=academyAuthorization.require(jwt,"MANAGE_BATCHES").academyId(); TrainingBatch b=id==null?new TrainingBatch():batch(id,academy);
   if(id!=null) version(b,request.version());
   AcademySport s=sport(request.sportId(),academy); if(!"INACTIVE".equals(request.status()) && (!s.isActive()||!s.isTraining())) throw new ArenaOpsException(ErrorCode.INVALID_STATE);
   if(id!=null&&!Objects.equals(b.getSportId(),request.sportId())) throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
   if(request.endDate()!=null&&request.endDate().isBefore(request.startDate())) throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+  if(id!=null&&trainingAllocations!=null)trainingAllocations.snapshotLegacy(b);
   b.setAcademyId(academy); b.setSportId(s.getId()); b.setName(request.name().trim()); b.setCode(request.code().trim().toUpperCase(Locale.ROOT));
-  b.setLevel(request.level()); b.setCapacity(request.capacity()); b.setStartDate(request.startDate()); b.setEndDate(request.endDate()); b.setStatus(request.status());
+  if(request.hardCapacity()!=null&&(request.capacity()==null||request.hardCapacity()<request.capacity()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+  b.setDescription(request.description());b.setHardCapacity(request.hardCapacity());b.setLevel(request.level()); b.setCapacity(request.capacity()); b.setStartDate(request.startDate()); b.setEndDate(request.endDate()); b.setStatus(request.status());
   List<BatchSchedule> entries=id==null?List.of():schedules.findByBatchIdAndActiveTrueOrderByDayOfWeekAscStartTimeAsc(id);
-  validateBatch(b,entries); batches.saveAndFlush(touched(b,jwt)); event(jwt,academy,"BATCH_UPDATED",b.getId()); return b;
+  if(trainingEnrollments!=null&&id!=null&&b.getCapacity()!=null&&EnrollmentRules.maximum(trainingEnrollments.findByAcademyIdAndBatchIdOrderByCreatedAtDesc(academy,id),trainingToday(academy),b.getEndDate())>b.getCapacity())throw new ArenaOpsException(ErrorCode.TRAINING_CAPACITY_BELOW_ENROLLMENT);
+  validateBatch(b,entries); if(trainingAllocations!=null&&id!=null)trainingAllocations.sync(jwt,b,trainingToday(academy)); batches.saveAndFlush(touched(b,jwt)); event(jwt,academy,"BATCH_UPDATED",b.getId()); return b;
  }
  private void validateCoaches(TrainingBatch b) {
   for(Long id:b.getCoachIds()) {
@@ -264,30 +271,72 @@ public class TrainingService {
  private void validateBatch(TrainingBatch b,List<BatchSchedule> entries) {
   // Historical inactive batches can retain deactivated staff/sport references.
   if(!"INACTIVE".equals(b.getStatus())){var activity=sport(b.getSportId(),b.getAcademyId());if(!activity.isActive()||!activity.isTraining())throw new ArenaOpsException(ErrorCode.INVALID_STATE);validateCoaches(b);}
-  entries.forEach(e->ScheduleRules.validate(e,b)); ScheduleRules.noInternalOverlap(entries);
+  entries.forEach(e->{ScheduleRules.validate(e,b);
+   for(var coach:e.getCoachIds()){var m=member(coach,b.getAcademyId());if(!m.isActive()||!coaching(m)||!m.getSportIds().contains(b.getSportId()))throw new ArenaOpsException(ErrorCode.TRAINING_COACH_INVALID);}
+   for(var facility:e.getFacilityIds()){var f=facilities.findById(facility).filter(v->v.getAcademyId().equals(b.getAcademyId())&&v.isActive()&&v.getSportId().equals(b.getSportId())).orElseThrow(()->new ArenaOpsException(ErrorCode.INVALID_REQUEST));}
+  }); ScheduleRules.noInternalOverlap(entries);
   boolean ownerManaged=customers.findById(b.getAcademyId()).map(c->Boolean.TRUE.equals(c.getOwnerManaged())).orElse(false);
-  if("ACTIVE".equals(b.getStatus()) && ((!ownerManaged&&b.getCoachIds().isEmpty())||entries.isEmpty())) throw new ArenaOpsException(ErrorCode.TRAINING_ACTIVATION_INCOMPLETE);
+  if("ACTIVE".equals(b.getStatus()) && ((!ownerManaged&&b.getCoachIds().isEmpty()&&entries.stream().anyMatch(e->e.getCoachIds().isEmpty()))||entries.isEmpty())) throw new ArenaOpsException(ErrorCode.TRAINING_ACTIVATION_INCOMPLETE);
   if("INACTIVE".equals(b.getStatus())) return;
   for(TrainingBatch other:batches.findByAcademyIdOrderByName(b.getAcademyId())) {
-   if(Objects.equals(other.getId(),b.getId())||!"ACTIVE".equals(other.getStatus())||(Collections.disjoint(b.getCoachIds(),other.getCoachIds())&&!(ownerManaged&&b.getCoachIds().isEmpty()&&other.getCoachIds().isEmpty()))) continue;
-   for(BatchSchedule left:entries) for(BatchSchedule right:schedules.findByBatchIdAndActiveTrueOrderByDayOfWeekAscStartTimeAsc(other.getId()))
-    if(ScheduleRules.overlaps(left,right)) throw new ArenaOpsException(ErrorCode.TRAINING_SCHEDULE_CONFLICT);
+   if(Objects.equals(other.getId(),b.getId())||!"ACTIVE".equals(other.getStatus()))continue;
+   boolean sharedCoach=!Collections.disjoint(b.getCoachIds(),other.getCoachIds())||(ownerManaged&&b.getCoachIds().isEmpty()&&other.getCoachIds().isEmpty());
+   for(BatchSchedule left:entries)for(BatchSchedule right:schedules.findByBatchIdAndActiveTrueOrderByDayOfWeekAscStartTimeAsc(other.getId()))if(ScheduleRules.overlaps(left,right)){
+    if(!Collections.disjoint(left.getCoachIds().isEmpty()?b.getCoachIds():left.getCoachIds(),right.getCoachIds().isEmpty()?other.getCoachIds():right.getCoachIds())||sharedCoach&&left.getCoachIds().isEmpty()&&right.getCoachIds().isEmpty())throw new ArenaOpsException(ErrorCode.TRAINING_SCHEDULE_CONFLICT);
+    if(trainingEnrollments!=null&&b.getId()!=null)for(var x:trainingEnrollments.findByAcademyIdAndBatchIdOrderByCreatedAtDesc(b.getAcademyId(),b.getId()))for(var y:trainingEnrollments.findByAcademyIdAndBatchIdOrderByCreatedAtDesc(b.getAcademyId(),other.getId()))if(!"CANCELLED".equals(x.getStatus())&&!"CANCELLED".equals(y.getStatus())&&x.getStudentId().equals(y.getStudentId())){
+     var from=x.getStartDate().isAfter(y.getStartDate())?x.getStartDate():y.getStartDate();if(from.isBefore(trainingToday(b.getAcademyId())))from=trainingToday(b.getAcademyId());var to=x.getEndDate()==null?y.getEndDate():y.getEndDate()==null||x.getEndDate().isBefore(y.getEndDate())?x.getEndDate():y.getEndDate();
+     if(EnrollmentRules.conflict(left,right,from,to))throw new ArenaOpsException(ErrorCode.TRAINING_SCHEDULE_CONFLICT);
+    }
+   }
   }
  }
  public TrainingBatch assignCoaches(Jwt jwt,Long id,Coaches request) {
   Long academy=scope(jwt).getId(); TrainingBatch b=batch(id,academy); version(b,request.version());
+  if(trainingAllocations!=null)trainingAllocations.snapshotLegacy(b);
   b.setCoachIds(new HashSet<>(request.coachIds())); b.setLeadCoachId(request.leadCoachId());
   validateCoaches(b); validateBatch(b,schedules.findByBatchIdAndActiveTrueOrderByDayOfWeekAscStartTimeAsc(id));
   batches.saveAndFlush(touched(b,jwt)); event(jwt,academy,"BATCH_COACHES",id); return b;
  }
+ private LocalDate trainingToday(Long academy){return LocalDate.now(ZoneId.of(customers.findById(academy).map(c->c.getTrainingTimezone()).filter(Objects::nonNull).orElse("Asia/Kolkata")));}
  public Map<String,Object> replaceSchedules(Jwt jwt,Long id,Schedules request) {
-  Long academy=scope(jwt).getId(); TrainingBatch b=batch(id,academy); version(b,request.version());
+  var actor=academyAuthorization.require(jwt,"MANAGE_SCHEDULES");Long academy=actor.academyId();if(!actor.permitted("MANAGE_BATCHES")&&(actor.membership()==null||!batch(id,academy).getCoachIds().contains(actor.membership().getId())))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED); TrainingBatch b=batch(id,academy); version(b,request.version());
+  if(trainingAllocations!=null)trainingAllocations.snapshotLegacy(b);
   List<BatchSchedule> next=new ArrayList<>();
   for(Weekly w:request.schedules()) { BatchSchedule s=new BatchSchedule(); s.setBatchId(id); s.setDayOfWeek(w.dayOfWeek());
-   s.setStartTime(w.startTime()); s.setEndTime(w.endTime()); s.setEffectiveFrom(w.effectiveFrom()); s.setEffectiveTo(w.effectiveTo()); s.setActive(true); next.add(s); }
+   s.setStartTime(w.startTime()); s.setEndTime(w.endTime()); s.setEffectiveFrom(w.effectiveFrom()); s.setEffectiveTo(w.effectiveTo()); s.setActive(true); s.setCoachIds(new HashSet<>(w.coachIds()==null?Set.of():w.coachIds()));s.setFacilityIds(new HashSet<>(w.facilityIds()==null?Set.of():w.facilityIds())); next.add(s); }
   validateBatch(b,next);
   for(BatchSchedule previous:schedules.findByBatchIdAndActiveTrueOrderByDayOfWeekAscStartTimeAsc(id)) { previous.setActive(false); schedules.save(touched(previous,jwt)); }
   for(BatchSchedule entry:next) schedules.save(touched(entry,jwt));
+  schedules.flush(); if(trainingAllocations!=null)trainingAllocations.sync(jwt,b,trainingToday(academy));
   batches.saveAndFlush(touched(b,jwt)); event(jwt,academy,"BATCH_SCHEDULES",id); return detail(jwt,id);
  }
+ public TrainingBatch createConfigured(Jwt jwt,TrainingWorkspaceContracts.Create r){
+  var v=r.batch();var b=saveBatch(jwt,null,new Batch(null,v.sportId(),v.name(),v.code(),v.level(),v.capacity(),v.startDate(),v.endDate(),"DRAFT"));
+  assignCoaches(jwt,b.getId(),new Coaches(b.getVersion(),r.coachIds(),r.leadCoachId()));
+  replaceSchedules(jwt,b.getId(),new Schedules(b.getVersion(),r.schedules()));
+  b.setDescription(v.description());b.setHardCapacity(v.hardCapacity());b.setFacilityIds(new HashSet<>(r.facilityIds()));b.setStatus(v.status());
+  validateBatch(b,schedules.findByBatchIdAndActiveTrueOrderByDayOfWeekAscStartTimeAsc(b.getId()));
+  if(trainingAllocations!=null)trainingAllocations.sync(jwt,b,trainingToday(b.getAcademyId()));
+  batches.saveAndFlush(touched(b,jwt));event(jwt,b.getAcademyId(),"BATCH_CREATED",b.getId());return b;
+ }
+ public Object previewConfiguration(Jwt jwt,Long id,TrainingWorkspaceContracts.Effective r){var a=academyAuthorization.require(jwt,"MANAGE_BATCHES");var b=batch(id,a.academyId());version(b,r.configuration().batch().version());if(r.from().isBefore(trainingToday(a.academyId())))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);var future=trainingEntityManager.createQuery("from TrainingSession where academyId=:a and batchId=:b and sessionDate>=:d and status='SCHEDULED'",TrainingSession.class).setParameter("a",a.academyId()).setParameter("b",id).setParameter("d",r.from()).getResultList();return Map.of("futureScheduledSessions",future.size(),"preservedExceptions",future.stream().filter(TrainingSession::isAssignmentException).count(),"enrolledStudents",trainingEnrollments.findByAcademyIdAndBatchIdOrderByCreatedAtDesc(a.academyId(),id).stream().filter(e->!"CANCELLED".equals(e.getStatus())).count(),"membershipChanges",0,"from",r.from());}
+ public Object reconfigure(Jwt jwt,Long id,TrainingWorkspaceContracts.Effective r){
+  previewConfiguration(jwt,id,r);var b=batch(id,academyAuthorization.actor(jwt).academyId());var v=r.configuration().batch();if(trainingAllocations!=null)trainingAllocations.snapshotLegacy(b);if(!v.sportId().equals(b.getSportId())||!v.startDate().equals(b.getStartDate())||v.endDate()!=null&&v.endDate().isBefore(r.from()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+  if(v.hardCapacity()!=null&&(v.capacity()==null||v.hardCapacity()<v.capacity()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);b.setDescription(v.description());b.setHardCapacity(v.hardCapacity());b.setName(v.name().strip());b.setLevel(v.level());b.setCapacity(v.capacity());b.setEndDate(v.endDate());b.setStatus(v.status());b.setCoachIds(new HashSet<>(r.configuration().coachIds()));b.setLeadCoachId(r.configuration().leadCoachId());b.setFacilityIds(new HashSet<>(r.configuration().facilityIds()));
+  if(b.getCapacity()!=null&&EnrollmentRules.maximum(trainingEnrollments.findByAcademyIdAndBatchIdOrderByCreatedAtDesc(b.getAcademyId(),id),r.from(),b.getEndDate())>b.getCapacity())throw new ArenaOpsException(ErrorCode.TRAINING_CAPACITY_BELOW_ENROLLMENT);
+  var next=new ArrayList<BatchSchedule>();for(var w:r.configuration().schedules()){
+   if(w.effectiveFrom().isBefore(r.from()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);var s=new BatchSchedule();s.setBatchId(id);s.setDayOfWeek(w.dayOfWeek());s.setStartTime(w.startTime());s.setEndTime(w.endTime());s.setEffectiveFrom(w.effectiveFrom());s.setEffectiveTo(w.effectiveTo());s.setCoachIds(new HashSet<>(w.coachIds()==null?Set.of():w.coachIds()));s.setFacilityIds(new HashSet<>(w.facilityIds()==null?Set.of():w.facilityIds()));s.setActive(true);next.add(s);
+  }validateBatch(b,next);
+  for(var old:schedules.findByBatchIdAndActiveTrueOrderByDayOfWeekAscStartTimeAsc(id)){if(!old.getEffectiveFrom().isBefore(r.from()))old.setActive(false);else if(old.getEffectiveTo()==null||!old.getEffectiveTo().isBefore(r.from()))old.setEffectiveTo(r.from().minusDays(1));schedules.save(touched(old,jwt));}
+  for(var s:next)schedules.save(touched(s,jwt));schedules.flush();
+  var now=LocalDateTime.now(ZoneId.of(customers.findById(b.getAcademyId()).orElseThrow().getTrainingTimezone()));
+  for(var session:trainingEntityManager.createQuery("from TrainingSession where academyId=:a and batchId=:b and sessionDate>=:d and status='SCHEDULED'",TrainingSession.class).setParameter("a",b.getAcademyId()).setParameter("b",id).setParameter("d",r.from()).getResultList()){
+   if(!session.getSessionDate().atTime(session.getStartTime()).isAfter(now))continue;
+   if(session.isAssignmentException()&&"ACTIVE".equals(b.getStatus()))continue;
+   var rule=next.stream().filter(s->s.getDayOfWeek()==session.getSessionDate().getDayOfWeek().getValue()&&s.getStartTime().equals(session.getStartTime())&&!session.getSessionDate().isBefore(s.getEffectiveFrom())&&(s.getEffectiveTo()==null||!session.getSessionDate().isAfter(s.getEffectiveTo()))).findFirst().orElse(null);
+   if(rule==null||!"ACTIVE".equals(b.getStatus())){session.setStatus("CANCELLED");if(membershipBilling!=null)membershipBilling.cancelled(academyAuthorization.actor(jwt),session);session.setChangeReason(r.reason());for(var allocation:trainingEntityManager.createQuery("from AcademyRunningSession where academyId=:a and trainingBatchId=:b and reservedStart=:t and status='RESERVED'",com.arena.core.sessions.AcademyRunningSession.class).setParameter("a",b.getAcademyId()).setParameter("b",id).setParameter("t",session.getSessionDate().atTime(session.getStartTime())).getResultList()){allocation.setStatus("CANCELLED");allocation.setStoppedAt(now);}}else{session.setEndTime(rule.getEndTime());session.setCoachIds(new HashSet<>(rule.getCoachIds().isEmpty()?b.getCoachIds():rule.getCoachIds()));session.setFacilityIds(new HashSet<>(rule.getFacilityIds().isEmpty()?b.getFacilityIds():rule.getFacilityIds()));session.setAssignmentSnapshot(true);}
+  }
+  if(trainingAllocations!=null)trainingAllocations.sync(jwt,b,r.from());batches.saveAndFlush(touched(b,jwt));audit.record("TRAINING_CONFIGURATION_EFFECTIVE",b.getAcademyId(),AuditActorType.CUSTOMER,authorization.resolveUsername(jwt),null,"status="+b.getStatus(),r.reason(),"batch="+id+";from="+r.from());return detail(jwt,id);
+ }
+
 }

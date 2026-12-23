@@ -32,7 +32,8 @@
             "styles": [
               "src/styles.scss",
               "src/_workspace.scss",
-              "src/_design-tokens.scss"
+              "src/_design-tokens.scss",
+              "src/_arena-forms.scss"
             ]
           },
           "configurations": {

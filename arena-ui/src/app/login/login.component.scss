@@ -80,3 +80,8 @@
         opacity: 0.7;
     }
 }
+
+.login-card {border-top:4px solid var(--brand);}
+.login-action {background:var(--brand);border-color:var(--brand);color:var(--on-primary);}
+.login-action:hover:not(:disabled) {background:var(--accent-hover);}
+.login-action:active:not(:disabled) {background:var(--accent-pressed);}

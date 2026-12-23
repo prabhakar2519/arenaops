@@ -22,6 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service @Transactional
 public class AttendanceService {
+  @org.springframework.beans.factory.annotation.Autowired(required=false) private TrainingMembershipBilling trainingBilling;
+  @org.springframework.beans.factory.annotation.Autowired(required=false) private com.arena.core.sessions.RunningSessionService trainingAvailability;
+  @org.springframework.beans.factory.annotation.Autowired(required=false) private TrainingAllocations trainingAllocations;
   private final AcademyAuthorization authorization;
   private final AcademyStudentRepository students;
   private final AcademyEnrollmentRepository enrollments;
@@ -37,87 +40,37 @@ public class AttendanceService {
     this.batches = batches; this.sessions = sessions; this.credentials = credentials; this.attendance = attendance;
   }
 
-  public Credential issueQr(Jwt jwt, Long studentId) { return issue(jwt, studentId, "QR", null); }
-  public Credential registerNfc(Jwt jwt, Long studentId, String tagId) { return issue(jwt, studentId, "NFC", tagId); }
+  public Credential issueQr(Jwt jwt, Long studentId) { return credential(jwt,studentId,new SmartAttendanceContracts.CredentialInput("QR",null,null,null)); }
+  public Credential registerNfc(Jwt jwt, Long studentId, String tagId) { return credential(jwt,studentId,new SmartAttendanceContracts.CredentialInput("NFC",tagId,null,null)); }
 
-  private Credential issue(Jwt jwt, Long studentId, String kind, String supplied) {
-    var actor = authorization.manage(jwt);
-    AcademyStudent student = student(studentId, actor.academyId());
-    String raw = kind.equals("QR") ? "AOQR-" + UUID.randomUUID() : supplied == null ? "" : supplied.strip();
-    if (raw.isBlank() || raw.length() > 200) throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
-    credentials.findByStudentIdAndAcademyIdAndKindAndActiveTrue(studentId, actor.academyId(), kind).forEach(existing -> {
-      existing.setActive(false); existing.setRevokedAt(LocalDateTime.now());
-    });
-    AttendanceCredential credential = new AttendanceCredential();
-    credential.setAcademyId(actor.academyId()); credential.setStudentId(studentId); credential.setKind(kind);
-    credential.setTokenHash(hash(raw)); credential.setCreatedBy(actor.user().getUsername());
-    credential = credentials.saveAndFlush(credential);
-    return new Credential(credential.getId(), kind, kind.equals("QR") ? raw : null,
-        kind.equals("QR") ? "Store this QR credential securely; it is shown only once." : "Tag registered.");
-  }
 
-  public void revoke(Jwt jwt, Long credentialId) {
-    var actor = authorization.manage(jwt);
-    AttendanceCredential credential = credentials.findById(credentialId)
-        .filter(value -> actor.academyId().equals(value.getAcademyId()))
-        .orElseThrow(() -> new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND));
-    credential.setActive(false); credential.setRevokedAt(LocalDateTime.now());
-  }
+  public void revoke(Jwt jwt,Long id){credentialState(jwt,id,"REVOKE");}
 
-  public AttendanceView captureQr(Jwt jwt, Capture request) { return capture(jwt, request, "QR"); }
-  public AttendanceView captureNfc(Jwt jwt, Capture request) { return capture(jwt, request, "NFC"); }
+  public AttendanceView captureQr(Jwt jwt,Capture r){var result=scan(jwt,new SmartAttendanceContracts.Scan(r.credential(),r.sessionId()));if(result.attendanceId()==null)throw new ArenaOpsException(ErrorCode.INVALID_STATE);return safeView(authorization.actor(jwt),attendance.findById(result.attendanceId()).orElseThrow());}
+  public AttendanceView captureNfc(Jwt jwt,Capture r){throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);}
 
-  private AttendanceView capture(Jwt jwt, Capture request, String method) {
-    var actor = authorization.actor(jwt);
-    TrainingSession session = session(request.sessionId(), actor.academyId());
-    requireSessionAccess(actor, session);
-    AttendanceCredential credential = credentials.findByTokenHashAndActiveTrue(hash(request.credential().strip()))
-        .filter(value -> method.equals(value.getKind()))
-        .orElseThrow(() -> new ArenaOpsException(ErrorCode.ACCESS_DENIED));
-    if (!actor.academyId().equals(credential.getAcademyId())) throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
-    AcademyStudent student = student(credential.getStudentId(), actor.academyId());
-    AcademyEnrollment enrollment = activeEnrollment(student.getId(), session);
-    return record(actor.user().getUsername(), student, enrollment, session, method, "PROVISIONAL", null, null);
-  }
 
-  public AttendanceView manual(Jwt jwt, Manual request) {
-    var actor = authorization.actor(jwt);
-    TrainingSession session = session(request.sessionId(), actor.academyId());
-    requireSessionAccess(actor, session);
-    AcademyStudent student = student(request.studentId(), actor.academyId());
-    AcademyEnrollment enrollment = activeEnrollment(student.getId(), session);
-    String state = normalizeFinalStatus(request.status());
-    return record(actor.user().getUsername(), student, enrollment, session, "MANUAL", state, state, request.note());
-  }
+  public AttendanceView manual(Jwt jwt,Manual r){saveRegister(jwt,r.sessionId(),new SmartAttendanceContracts.Confirmation(List.of(new SmartAttendanceContracts.Mark(r.studentId(),r.status(),r.note()))),false);var a=authorization.actor(jwt);return sessionAttendance(jwt,r.sessionId()).stream().filter(x->x.studentId().equals(r.studentId())).findFirst().orElseThrow();}
 
-  public AttendanceView confirm(Jwt jwt, Long attendanceId, Confirm request) {
-    var actor = authorization.actor(jwt);
-    AcademyAttendance record = attendance.findByIdAndAcademyId(attendanceId, actor.academyId())
-        .orElseThrow(() -> new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND));
-    requireSessionAccess(actor, session(record.getSessionId(), actor.academyId()));
-    if (!"PROVISIONAL".equals(record.getStatus())) throw new ArenaOpsException(ErrorCode.INVALID_STATE);
-    record.setStatus(normalizeFinalStatus(request.status()));
-    record.setNote(clean(request.note()));
-    record.setConfirmedAt(LocalDateTime.now());
-    record.setConfirmedBy(actor.user().getUsername());
-    return view(attendance.save(record));
-  }
 
-  @Transactional(readOnly = true)
+  public AttendanceView confirm(Jwt jwt,Long id,Confirm r){var a=authorization.actor(jwt);var row=attendance.findByIdAndAcademyId(id,a.academyId()).orElseThrow(()->new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND));saveRegister(jwt,row.getSessionId(),new SmartAttendanceContracts.Confirmation(List.of(new SmartAttendanceContracts.Mark(row.getStudentId(),r.status(),r.note()))),true);return safeView(a,row);}
+
+
+  @Transactional
   public List<AttendanceView> sessionAttendance(Jwt jwt, Long sessionId) {
     var actor = authorization.actor(jwt);
     TrainingSession session = session(sessionId, actor.academyId());
     requireSessionAccess(actor, session);
-    return attendance.findByAcademyIdAndSessionIdOrderByCapturedAt(actor.academyId(), sessionId).stream().map(this::view).toList();
+    return attendance.findByAcademyIdAndSessionIdOrderByCapturedAt(actor.academyId(), sessionId).stream().map(row->safeView(actor,row)).toList();
   }
 
-  @Transactional(readOnly = true)
+  @Transactional
   public List<SessionStudent> sessionStudents(Jwt jwt, Long sessionId) {
     var actor = authorization.actor(jwt);
     TrainingSession session = session(sessionId, actor.academyId());
     requireSessionAccess(actor, session);
-    return enrollments.findByAcademyIdAndBatchIdOrderByCreatedAtDesc(actor.academyId(), session.getBatchId()).stream()
-        .filter(enrollment -> "ACTIVE".equals(enrollment.getStatus()))
+    return expectedEnrollments(session).stream()
+        .filter(enrollment -> !"CANCELLED".equals(enrollment.getStatus()))
         .filter(enrollment -> !session.getSessionDate().isBefore(enrollment.getStartDate()))
         .filter(enrollment -> enrollment.getEndDate() == null || !session.getSessionDate().isAfter(enrollment.getEndDate()))
         .map(enrollment -> {
@@ -128,49 +81,15 @@ public class AttendanceService {
         }).toList();
   }
 
-  @Transactional(readOnly = true)
+  @Transactional
   public List<AttendanceView> studentAttendance(Jwt jwt, Long studentId) {
     Long academyId = authorization.manage(jwt).academyId();
     student(studentId, academyId);
     return attendance.findByAcademyIdAndStudentIdOrderByCapturedAtDesc(academyId, studentId).stream().map(this::view).toList();
   }
 
-  private AttendanceView record(String username, AcademyStudent student, AcademyEnrollment enrollment,
-      TrainingSession session, String method, String initialStatus, String finalStatus, String note) {
-    var existing = attendance.findBySessionIdAndEnrollmentId(session.getId(), enrollment.getId());
-    if (existing.isPresent()) return view(existing.get());
-    AcademyAttendance record = new AcademyAttendance();
-    record.setAcademyId(session.getAcademyId()); record.setSessionId(session.getId());
-    record.setEnrollmentId(enrollment.getId()); record.setStudentId(student.getId());
-    record.setCaptureMethod(method); record.setStatus(finalStatus == null ? initialStatus : finalStatus);
-    record.setCapturedBy(username); record.setNote(clean(note));
-    if (finalStatus != null) { record.setConfirmedAt(LocalDateTime.now()); record.setConfirmedBy(username); }
-    return view(attendance.saveAndFlush(record));
-  }
-
-  private AcademyEnrollment activeEnrollment(Long studentId, TrainingSession session) {
-    AcademyEnrollment enrollment = enrollments.findByAcademyIdAndStudentIdAndBatchIdAndStatus(
-        session.getAcademyId(), studentId, session.getBatchId(), "ACTIVE")
-        .orElseThrow(() -> new ArenaOpsException(ErrorCode.ACCESS_DENIED));
-    if (session.getSessionDate().isBefore(enrollment.getStartDate()) || enrollment.getEndDate() != null && session.getSessionDate().isAfter(enrollment.getEndDate())) {
-      throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
-    }
-    return enrollment;
-  }
-
   private void requireSessionAccess(AcademyAuthorization.Actor actor, TrainingSession session) {
-    if (actor.manager()) return;
-    if (actor.membership() == null || !actor.roles().contains("INSTRUCTOR")
-        || !batches.findById(session.getBatchId()).filter(batch -> actor.academyId().equals(batch.getAcademyId()))
-            .map(batch -> batch.getCoachIds().contains(actor.membership().getId())).orElse(false)) {
-      throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
-    }
-  }
-
-  private String normalizeFinalStatus(String status) {
-    String value = status == null ? "" : status.toUpperCase(Locale.ROOT);
-    if (!List.of("PRESENT", "ABSENT", "LATE").contains(value)) throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
-    return value;
+    if(!canAccessSession(actor,session))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
   }
 
   private AcademyStudent student(Long id, Long academyId) {
@@ -185,12 +104,290 @@ public class AttendanceService {
     AcademyStudent student = student(record.getStudentId(), record.getAcademyId());
     return new AttendanceView(record.getId(), student.getId(), student.getStudentCode(),
         student.getFirstName() + " " + student.getLastName(), record.getSessionId(), record.getStatus(),
-        record.getCaptureMethod(), record.getCapturedAt(), record.getConfirmedAt(), record.getNote());
+        record.getCaptureMethod(), record.getCapturedAt(), record.getConfirmedAt(), record.getNote(),record.getProposedStatus(),record.isSimulated(),record.getEligibilityWarning(),record.getExceptionReason());
   }
 
   private String clean(String value) { return value == null || value.isBlank() ? null : value.strip(); }
   private String hash(String raw) {
     try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8))); }
     catch (Exception error) { throw new IllegalStateException("Unable to process attendance credential"); }
+  }
+
+  @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager em;
+  @org.springframework.beans.factory.annotation.Autowired private com.arena.core.play.PlayOperations play;
+  @org.springframework.beans.factory.annotation.Autowired private com.arena.core.repository.CustomerRepository customerRecords;
+  @org.springframework.beans.factory.annotation.Autowired private org.springframework.core.env.Environment environment;
+  private java.time.Clock clock=java.time.Clock.systemUTC();
+  private java.time.Instant instant(){return clock.instant();}
+  private java.time.ZoneId zone(Long a){return play.zone(a);}
+  private LocalDateTime local(Long a,java.time.Instant t){return LocalDateTime.ofInstant(t,zone(a));}
+  private void lockAcademy(Long a){customerRecords.findBillingCustomerForUpdate(a).orElseThrow(()->new ArenaOpsException(ErrorCode.ACCESS_DENIED));}
+  private <T> List<T> query(String q,Class<T> type,Long a){return em.createQuery(q,type).setParameter("a",a).getResultList();}
+  public AttendanceSettings settings(Jwt jwt){return settingsFor(authorization.actor(jwt).academyId());}
+  private AttendanceSettings settingsFor(Long a){var c=em.find(AttendanceSettings.class,a);if(c==null){c=new AttendanceSettings();c.setAcademyId(a);em.persist(c);em.flush();}return c;}
+  public AttendanceSettings configure(Jwt jwt,SmartAttendanceContracts.Settings r){var a=authorization.owner(jwt);var c=settingsFor(a.academyId());
+    if(r.earlyMinutes()<0||r.earlyMinutes()>1440||r.lateMinutes()<0||r.cutoffMinutes()>1440||r.cutoffMinutes()<r.lateMinutes()||r.graceDays()<0||r.graceDays()>365)throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+    if(!java.util.Objects.equals(c.getVersion(),r.version()))throw new ArenaOpsException(ErrorCode.RECORD_CHANGED);
+    if(r.membershipNotifications()!=null)c.setMembershipNotifications(r.membershipNotifications());c.setManual(r.manual());c.setAcademyQr(r.academyQr());c.setStudentQr(r.studentQr());c.setNfc(r.nfc());c.setRfid(r.rfid());c.setEarlyMinutes(r.earlyMinutes());c.setLateMinutes(r.lateMinutes());c.setCutoffMinutes(r.cutoffMinutes());c.setGraceDays(r.graceDays());c.setExpiredPolicy(r.expiredPolicy());c.setFeesPolicy(r.feesPolicy());if(r.verificationPolicy()!=null)c.setVerificationPolicy(r.verificationPolicy());if(r.stationMode()!=null)c.setStationMode(r.stationMode());if(r.stationResetSeconds()!=null){if(r.stationResetSeconds()<2||r.stationResetSeconds()>30)throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);c.setStationResetSeconds(r.stationResetSeconds());}audit(a,null,null,"SETTINGS",null,null,null,"Attendance configuration updated");em.flush();return c;
+  }
+  private void enabled(Long a,String method){var c=settingsFor(a);boolean ok=switch(method){case "MANUAL"->c.isManual();case "QR"->c.isStudentQr();case "NFC"->c.isNfc();case "RFID","UHF_RFID"->c.isRfid();case "ACADEMY"->c.isAcademyQr();default->false;};if(!ok)throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);}
+  private void audit(AcademyAuthorization.Actor a,Long session,Long student,String action,String previous,String next,String eligibility,String reason){change(a.academyId(),a.user().getUsername(),session,student,action,previous,next,eligibility,reason);}
+  private void change(Long a,String actor,Long session,Long student,String action,String previous,String next,String eligibility,String reason){var h=new AttendanceChange();h.setAcademyId(a);h.setActor(actor);h.setSessionId(session);h.setStudentId(student);h.setAction(action);h.setPreviousStatus(previous);h.setNewStatus(next);h.setEligibility(eligibility);h.setReason(clean(reason));em.persist(h);}
+  public java.util.Map<String,Object> academyQr(Jwt jwt,boolean regenerate){var a=regenerate?authorization.owner(jwt):authorization.manage(jwt);var c=settingsFor(a.academyId());if(regenerate||c.getQrToken()==null){c.setQrToken(randomToken());audit(a,null,null,"ACADEMY_QR_ROTATED",null,null,null,null);}return java.util.Map.of("token",c.getQrToken(),"path","/attendance-check-in#"+c.getQrToken());}
+  private String randomToken(){byte[] b=new byte[32];new java.security.SecureRandom().nextBytes(b);return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(b);}
+  public java.util.List<AttendanceCredential> credentialHistory(Jwt jwt,Long studentId){var a=authorization.manage(jwt);student(studentId,a.academyId());return em.createQuery("from AttendanceCredential where academyId=:a and studentId=:s order by id desc",AttendanceCredential.class).setParameter("a",a.academyId()).setParameter("s",studentId).getResultList();}
+  public Credential credential(Jwt jwt,Long studentId,SmartAttendanceContracts.CredentialInput r){var a=authorization.manage(jwt);student(studentId,a.academyId());
+    if(r.replaceId()!=null){var old=credentialScoped(a.academyId(),r.replaceId());if(!old.getStudentId().equals(studentId)||!old.getKind().equals(r.kind()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);old.setActive(false);old.setRevokedAt(LocalDateTime.now());em.flush();}
+    String raw="QR".equals(r.kind())?"AOQR-"+randomToken():clean(r.value());if(raw==null||raw.length()>200)throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+    if(!em.createQuery("from AttendanceCredential where tokenHash=:h",AttendanceCredential.class).setParameter("h",hash(raw)).getResultList().isEmpty())throw new ArenaOpsException(ErrorCode.CREDENTIAL_ALREADY_REGISTERED);
+    if(!"QR".equals(r.kind())&&!credentials.findByStudentIdAndAcademyIdAndKindAndActiveTrue(studentId,a.academyId(),r.kind()).isEmpty())throw new ArenaOpsException(ErrorCode.CREDENTIAL_ALREADY_ACTIVE);
+    if("QR".equals(r.kind())){credentials.findByStudentIdAndAcademyIdAndKindAndActiveTrue(studentId,a.academyId(),"QR").forEach(c->{c.setActive(false);c.setRevokedAt(LocalDateTime.now());});em.flush();}
+    var c=new AttendanceCredential();c.setAcademyId(a.academyId());c.setStudentId(studentId);c.setKind(r.kind());c.setTokenHash(hash(raw));c.setLabel(r.label());c.setQrValue("QR".equals(r.kind())?raw:null);c.setCreatedBy(a.user().getUsername());credentials.saveAndFlush(c);audit(a,null,studentId,"CREDENTIAL_ISSUED",null,r.kind(),null,"credentialId="+c.getId());return new Credential(c.getId(),c.getKind(),c.getQrValue(),"Credential registered");
+  }
+  private AttendanceCredential credentialScoped(Long a,Long id){return credentials.findById(id).filter(c->a.equals(c.getAcademyId())).orElseThrow(()->new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND));}
+  public void credentialState(Jwt jwt,Long id,String action){var a=authorization.manage(jwt);var c=credentialScoped(a.academyId(),id);if("REVOKE".equals(action)){c.setActive(false);c.setRevokedAt(LocalDateTime.now());}else if("DEACTIVATE".equals(action)){c.setActive(false);c.setDeactivatedAt(LocalDateTime.now());}else if("ACTIVATE".equals(action)&&c.getRevokedAt()==null){if(credentials.findByStudentIdAndAcademyIdAndKindAndActiveTrue(c.getStudentId(),a.academyId(),c.getKind()).stream().anyMatch(x->!x.getId().equals(id)))throw new ArenaOpsException(ErrorCode.CREDENTIAL_ALREADY_ACTIVE);c.setActive(true);c.setDeactivatedAt(null);}else throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);audit(a,null,c.getStudentId(),"CREDENTIAL_"+action,null,null,null,"credentialId="+id);}
+  public java.util.Map<String,Object> ensureIdCard(Jwt jwt,Long id){var a=authorization.manage(jwt);student(id,a.academyId());if(credentials.findByStudentIdAndAcademyIdAndKindAndActiveTrue(id,a.academyId(),"QR").isEmpty())issueQr(jwt,id);return idCard(jwt,id);}
+  public java.util.Map<String,Object> idCard(Jwt jwt,Long id){var a=authorization.manage(jwt);var s=student(id,a.academyId());var c=credentials.findByStudentIdAndAcademyIdAndKindAndActiveTrue(id,a.academyId(),"QR").stream().findFirst().orElseThrow(()->new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND));if(c.getQrValue()==null)throw new ArenaOpsException(ErrorCode.INVALID_STATE);return java.util.Map.of("studentId",s.getId(),"studentCode",s.getStudentCode(),"studentName",s.getFirstName()+" "+java.util.Objects.toString(s.getLastName(),""),"credential",c.getQrValue());}
+  public java.util.List<AttendanceDevice> devices(Jwt jwt){var a=authorization.manage(jwt);return query("from AttendanceDevice where academyId=:a order by name",AttendanceDevice.class,a.academyId());}
+  public AttendanceDevice saveDevice(Jwt jwt,Long id,SmartAttendanceContracts.DeviceInput r){var a=authorization.owner(jwt);if(id==null&&!em.createQuery("from AttendanceDevice where identifier=:i",AttendanceDevice.class).setParameter("i",r.identifier()).getResultList().isEmpty())throw new ArenaOpsException(ErrorCode.DEVICE_IDENTIFIER_EXISTS);var d=id==null?new AttendanceDevice():em.find(AttendanceDevice.class,id);if(d==null||id!=null&&!a.academyId().equals(d.getAcademyId()))throw new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND);if(id!=null&&!d.getIdentifier().equals(r.identifier()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);if(id==null&&r.secret()==null)throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);d.setAcademyId(a.academyId());d.setIdentifier(r.identifier());d.setName(r.name());d.setType(r.type());d.setLocation(r.location());d.setDirection(r.direction());d.setActive(r.active());d.setSimulated(r.simulated());if(r.secret()!=null)d.setSecretHash(hash(r.secret()));if(id==null)em.persist(d);audit(a,null,null,"DEVICE_SAVED",null,null,null,"device="+r.identifier());return d;}
+  public java.util.Map<String,Object> simulationAccess(Jwt jwt){var a=authorization.manage(jwt);return java.util.Map.of("enabled",simulationAllowed(a.academyId())&&a.owner());}
+  private boolean simulationAllowed(Long a){return !java.util.Set.of("prod","production").contains(environment.getProperty("ARENA_ENV","").toLowerCase(java.util.Locale.ROOT))&&!java.util.Arrays.stream(environment.getActiveProfiles()).anyMatch(p->p.equalsIgnoreCase("prod")||p.equalsIgnoreCase("production"))&&environment.getProperty("app.attendance.simulation-enabled",Boolean.class,false)&&java.util.Arrays.asList(environment.getProperty("app.attendance.simulation-academies","").split(",")).contains(a.toString());}
+  public SmartAttendanceContracts.Result simulate(Jwt jwt,SmartAttendanceContracts.DeviceEvent r){var a=authorization.owner(jwt);if(!simulationAllowed(a.academyId())||!r.simulated())throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);return deviceEvent(r,null,a.academyId());}
+  public SmartAttendanceContracts.Result ingest(SmartAttendanceContracts.DeviceEvent r,String secret){if(r.simulated())throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);return deviceEvent(r,secret,null);}
+  private SmartAttendanceContracts.Result deviceEvent(SmartAttendanceContracts.DeviceEvent r,String secret,Long simulatedAcademy){
+    var list=em.createQuery("from AttendanceDevice where identifier=:id",AttendanceDevice.class).setParameter("id",r.deviceId()).getResultList();if(list.isEmpty())throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);var d=list.get(0);lockAcademy(d.getAcademyId());em.refresh(d);
+    if(!d.isActive()||!d.getType().equals(r.credentialType())||d.isSimulated()!=r.simulated()||simulatedAcademy!=null&&!simulatedAcademy.equals(d.getAcademyId())||simulatedAcademy==null&&(secret==null||!java.security.MessageDigest.isEqual(hash(secret).getBytes(StandardCharsets.UTF_8),d.getSecretHash().getBytes(StandardCharsets.UTF_8))))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
+    if(!d.getDirection().equals(r.direction()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+    if(!switch(d.getType()){case "NFC"->"TAP".equals(r.eventType());case "UHF_RFID"->"DETECTED".equals(r.eventType());default->"SCANNED".equals(r.eventType());})throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+    validateTime(r.detectedAt());lockAcademy(d.getAcademyId());enabled(d.getAcademyId(),r.credentialType());d.setLastCommunication(instant());
+    return identify(d.getAcademyId(),r.credentialId(),r.credentialType(),r.sessionId(),r.detectedAt(),r.eventId(),d.getId(),r.direction(),r.simulated(),"device:"+d.getIdentifier());
+  }
+  private void validateTime(java.time.Instant time){if(time==null||time.isAfter(instant().plusSeconds(60))||time.isBefore(instant().minusSeconds(86400)))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);}
+  public SmartAttendanceContracts.Result scan(Jwt jwt,SmartAttendanceContracts.Scan r){var a=authorization.actor(jwt);enabled(a.academyId(),"QR");if(r.sessionId()!=null){var target=session(r.sessionId(),a.academyId());if(!a.permitted("SCAN_ATTENDANCE"))requireSessionAccess(a,target);}if(!a.manager()&&!a.coach()&&!a.permitted("SCAN_ATTENDANCE"))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);return coachResult(a,identify(a.academyId(),r.credential(),"QR",r.sessionId(),instant(),"scan_"+UUID.randomUUID(),null,"UNSPECIFIED",false,a.user().getUsername(),a.permitted("SCAN_ATTENDANCE")&&!a.coach()?null:a));}
+  private SmartAttendanceContracts.Result identify(Long a,String raw,String kind,Long selected,java.time.Instant at,String event,Long device,String direction,boolean simulated,String username){return identify(a,raw,kind,selected,at,event,device,direction,simulated,username,null);}
+  private SmartAttendanceContracts.Result identify(Long a,String raw,String kind,Long selected,java.time.Instant at,String event,Long device,String direction,boolean simulated,String username,AcademyAuthorization.Actor actor){
+    String fingerprint=hash(java.util.Objects.toString(device,"")+"|"+kind+"|"+raw+"|"+at+"|"+direction+"|"+selected+"|"+simulated);
+    var prior=em.createQuery("from AttendanceArrival where academyId=:a and eventId=:e",AttendanceArrival.class).setParameter("a",a).setParameter("e",event).getResultList();if(!prior.isEmpty()){if(!fingerprint.equals(prior.get(0).getFingerprint()))throw new ArenaOpsException(ErrorCode.REQUEST_ALREADY_USED);return new SmartAttendanceContracts.Result(prior.get(0).getId(),"DUPLICATE",java.util.List.of(),prior.get(0).getWarning(),null);}
+    var v=new AttendanceArrival();v.setAcademyId(a);v.setEventId(event);v.setFingerprint(fingerprint);v.setMethod(event.startsWith("publiccard_")?"ACADEMY":"UHF_RFID".equals(kind)?"RFID":kind);v.setDetectedAt(at);v.setDeviceId(device);v.setDirection(direction);v.setSimulated(simulated);v.setOutcome("INVALID_CREDENTIAL");em.persist(v);
+    var c=credentials.findByTokenHashAndActiveTrue(hash(raw.strip())).filter(x->a.equals(x.getAcademyId())&&kind.equals(x.getKind())&&x.getRevokedAt()==null).orElse(null);if(c==null)return result(v,v.getOutcome(),java.util.List.of(),null);
+    var s=student(c.getStudentId(),a);if(!"ACTIVE".equals(s.getStatus()))return result(v,"REJECTED",java.util.List.of(),null);if(actor!=null&&!actor.manager()&&!canSeeStudent(actor,s.getId()))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);v.setStudentId(s.getId());
+    if("EXIT".equals(direction))return result(v,"ARRIVAL_ONLY",java.util.List.of(),null);
+    var repeated=em.createQuery("from AttendanceArrival where academyId=:a and studentId=:s and method=:m and detectedAt>=:t and detectedAt<=:u and id<>:id and outcome in ('ACCEPTED','APPROVAL_REQUIRED','MEMBERSHIP_WARNING')",AttendanceArrival.class).setParameter("a",a).setParameter("s",s.getId()).setParameter("m",v.getMethod()).setParameter("t",at.minusSeconds(60)).setParameter("u",at.plusSeconds(60)).setParameter("id",v.getId()).getResultList();var duplicate=repeated.stream().filter(x->selected==null||selected.equals(x.getSessionId())).findFirst().orElse(null);if(device!=null&&duplicate!=null){v.setSessionId(duplicate.getSessionId());Long rowId=duplicate.getSessionId()==null?null:em.createQuery("select x.id from AcademyAttendance x where x.sessionId=:s and x.studentId=:p",Long.class).setParameter("s",duplicate.getSessionId()).setParameter("p",v.getStudentId()).getResultStream().findFirst().orElse(null);return result(v,"DUPLICATE",java.util.List.of(),rowId);}
+    return associate(v,selected,username,actor);
+  }
+  private boolean canAccessSession(AcademyAuthorization.Actor a,TrainingSession s){
+   return a.permitted("MANAGE_BATCHES")||a.coach()&&a.membership()!=null&&(s.isAssignmentSnapshot()?s.getCoachIds().contains(a.membership().getId()):canAccess(a,s.getBatchId()));
+  }
+  private boolean holiday(Long a,TrainingBatch b,LocalDate day){return em.createQuery("select count(h) from TrainingHoliday h where h.academyId=:a and h.startsOn<=:d and h.endsOn>=:d and (h.batchId is null or h.batchId=:b) and (h.sportId is null or h.sportId=:sport)",Long.class).setParameter("a",a).setParameter("d",day).setParameter("b",b.getId()).setParameter("sport",b.getSportId()).getSingleResult()>0;}
+  public void generateHorizon(Long academy){lockAcademy(academy);var settings=settingsFor(academy);var day=local(academy,instant()).toLocalDate();for(int n=0;n<=settings.getGenerationDays();n++){materialize(academy,day.plusDays(n));if(trainingAllocations!=null)trainingAllocations.materializeDay(academy,day.plusDays(n));}}
+  public void generate(Long academy,LocalDate day){lockAcademy(academy);materialize(academy,day);}
+  private void snapshot(TrainingSession s,TrainingBatch b,BatchSchedule rule){if(s.getId()==null)s.setCapacitySnapshot(b.getCapacity());s.setCoachIds(new java.util.HashSet<>(rule!=null&&!rule.getCoachIds().isEmpty()?rule.getCoachIds():b.getCoachIds()));s.setFacilityIds(new java.util.HashSet<>(rule!=null&&!rule.getFacilityIds().isEmpty()?rule.getFacilityIds():b.getFacilityIds()));s.setAssignmentSnapshot(true);}
+  private boolean canSeeStudent(AcademyAuthorization.Actor a,Long studentId){return enrollments.findByAcademyIdAndStudentIdOrderByCreatedAtDesc(a.academyId(),studentId).stream().anyMatch(e->canAccess(a,e.getBatchId()));}
+  private boolean canAccess(AcademyAuthorization.Actor a,Long batch){return a.permitted("MANAGE_BATCHES")||a.membership()!=null&&a.coach()&&batches.findById(batch).filter(b->a.academyId().equals(b.getAcademyId())).map(b->b.getCoachIds().contains(a.membership().getId())).orElse(false);}
+  private java.util.List<TrainingSession> eligible(AttendanceArrival arrival){var at=local(arrival.getAcademyId(),arrival.getDetectedAt());var day=at.toLocalDate();materialize(arrival.getAcademyId(),day);var c=settingsFor(arrival.getAcademyId());return sessions.findByAcademyIdAndSessionDateOrderByStartTime(arrival.getAcademyId(),day).stream().filter(s->!"CANCELLED".equals(s.getStatus())).filter(s->batches.findById(s.getBatchId()).map(b->"ACTIVE".equals(b.getStatus())&&!day.isBefore(b.getStartDate())&&(b.getEndDate()==null||!day.isAfter(b.getEndDate()))).orElse(false)).filter(s->{var start=day.atTime(s.getStartTime());var end=day.atTime(s.getEndTime());var cutoff=start.plusMinutes(c.getCutoffMinutes());if(cutoff.isAfter(end))cutoff=end;return !at.isBefore(start.minusMinutes(c.getEarlyMinutes()))&&!at.isAfter(cutoff)&&at.isBefore(end);}).filter(s->enrollment(arrival.getStudentId(),s)!=null).toList();}
+  private String cPolicy(Long a){return settingsFor(a).getVerificationPolicy();}
+  private void materialize(Long a,LocalDate day){for(var b:batches.findByAcademyIdOrderByName(a)){if(!"ACTIVE".equals(b.getStatus())||day.isBefore(b.getStartDate())||b.getEndDate()!=null&&day.isAfter(b.getEndDate()))continue;for(var schedule:em.createQuery("from BatchSchedule where batchId=:b and active=true",BatchSchedule.class).setParameter("b",b.getId()).getResultList()){if(schedule.getDayOfWeek()!=day.getDayOfWeek().getValue()||schedule.getEffectiveFrom()!=null&&day.isBefore(schedule.getEffectiveFrom())||schedule.getEffectiveTo()!=null&&day.isAfter(schedule.getEffectiveTo()))continue;if(sessions.findByAcademyIdAndBatchIdAndSessionDateAndStartTime(a,b.getId(),day,schedule.getStartTime()).isEmpty()){var s=new TrainingSession();s.setAcademyId(a);s.setBatchId(b.getId());s.setSessionDate(day);s.setStartTime(schedule.getStartTime());s.setEndTime(schedule.getEndTime());s.setVerificationPolicy(cPolicy(a));snapshot(s,b,schedule);if(holiday(a,b,day)){s.setStatus("CANCELLED");s.setAssignmentException(true);s.setChangeReason("Training holiday");}s.setCreatedBy("attendance");s.setUpdatedBy("attendance");sessions.saveAndFlush(s);}}}}
+  private java.util.List<AcademyEnrollment> expectedEnrollments(TrainingSession s){
+   var candidates=enrollments.findByAcademyIdAndBatchIdOrderByCreatedAtDesc(s.getAcademyId(),s.getBatchId()).stream().filter(e->!"CANCELLED".equals(e.getStatus())&&!s.getSessionDate().isBefore(e.getStartDate())&&(e.getEndDate()==null||!s.getSessionDate().isAfter(e.getEndDate()))&&(e.getOccurrenceId()==null||e.getOccurrenceId().equals(s.getId()))).toList();
+   return candidates.stream().filter(e->em.createQuery("select count(x) from AcademyEnrollment x where x.academyId=:a and x.replacementOf=:id and x.status<>'CANCELLED' and x.startDate<=:d and x.endDate>=:d and (x.sourceOccurrenceId is null or x.sourceOccurrenceId=:session)",Long.class).setParameter("a",s.getAcademyId()).setParameter("id",e.getId()).setParameter("d",s.getSessionDate()).setParameter("session",s.getId()).getSingleResult()==0).toList();
+  }
+  private AcademyEnrollment enrollment(Long student,TrainingSession session){return expectedEnrollments(session).stream().filter(e->e.getStudentId().equals(student)&&!"CANCELLED".equals(e.getStatus())&&!session.getSessionDate().isBefore(e.getStartDate())&&(e.getEndDate()==null||!session.getSessionDate().isAfter(e.getEndDate()))).findFirst().orElse(null);}
+  private SmartAttendanceContracts.Result associate(AttendanceArrival v,Long selected,String user,AcademyAuthorization.Actor actor){var candidates=eligible(v).stream().filter(s->actor==null||canAccessSession(actor,s)).toList();var ids=candidates.stream().map(TrainingSession::getId).toList();if(candidates.isEmpty())return result(v,"NO_ELIGIBLE_SESSION",ids,null);if(selected==null&&ids.size()>1)return result(v,"AMBIGUOUS_SESSION",ids,null);var s=candidates.stream().filter(x->selected==null||selected.equals(x.getId())).findFirst().orElse(null);if(s==null)return result(v,"NO_ELIGIBLE_SESSION",ids,null);v.setSessionId(s.getId());if(s.getAttendanceConfirmedAt()!=null)return result(v,"REGISTER_CONFIRMED",ids,null);
+    var e=enrollment(v.getStudentId(),s);var eligibility=evaluate(v.getAcademyId(),v.getStudentId(),s,e);v.setWarning(eligibility.warning());if("BLOCK".equals(eligibility.result()))return result(v,"BLOCKED",ids,null);
+    if("REQUIRE_APPROVAL".equals(eligibility.result())){v.setRequestStatus("PENDING");return result(v,"APPROVAL_REQUIRED",ids,null);}
+    boolean alreadyRecorded=em.createQuery("select count(x) from AcademyAttendance x where x.sessionId=:s and x.studentId=:p",Long.class).setParameter("s",s.getId()).setParameter("p",v.getStudentId()).getSingleResult()>0;
+    var row=draft(v.getStudentId(),s,e,v.getMethod(),late(v,s)?"LATE":"PRESENT",user,v.isSimulated(),eligibility.warning());automaticRegister(s);return result(v,alreadyRecorded&&v.getMethod().equals(row.getCaptureMethod())?"DUPLICATE":eligibility.warning()==null?"ACCEPTED":"MEMBERSHIP_WARNING",ids,row.getId());
+  }
+  private boolean late(AttendanceArrival v,TrainingSession s){return local(v.getAcademyId(),v.getDetectedAt()).isAfter(s.getSessionDate().atTime(s.getStartTime()).plusMinutes(settingsFor(v.getAcademyId()).getLateMinutes()));}
+  private SmartAttendanceContracts.Result result(AttendanceArrival v,String outcome,java.util.List<Long> ids,Long attendanceId){v.setOutcome(outcome);em.flush();return new SmartAttendanceContracts.Result(v.getId(),outcome,ids,v.getWarning(),attendanceId);}
+  private SmartAttendanceContracts.Eligibility evaluate(Long a,Long student,TrainingSession s,AcademyEnrollment e){var b=batches.findById(s.getBatchId()).orElseThrow();var c=settingsFor(a);var facts=play.trainingEligibility(a,student,b.getSportId(),s.getSessionDate(),e.getMembershipId(),c.getGraceDays(),b.getId(),s.getId());var warnings=new java.util.ArrayList<String>();String policy="ALLOW";if(!facts.valid()){warnings.add("Training membership is missing, inactive or outside its validity");policy=c.getExpiredPolicy();}if(facts.withinGrace()){warnings.add("Membership expiry grace period");policy=stronger(policy,"WARN");}if(facts.outstandingFees()){warnings.add("Outstanding training fees");policy=stronger(policy,c.getFeesPolicy());}return new SmartAttendanceContracts.Eligibility(policy,"ALLOW".equals(policy)||warnings.isEmpty()?null:String.join("; ",warnings),facts.membershipStatus());}
+  private String stronger(String a,String b){var rank=java.util.List.of("ALLOW","WARN","REQUIRE_APPROVAL","BLOCK");return rank.indexOf(a)>=rank.indexOf(b)?a:b;}
+  private AcademyAttendance draft(Long student,TrainingSession s,AcademyEnrollment e,String method,String status,String user,boolean simulated,String warning){var row=em.createQuery("from AcademyAttendance where sessionId=:s and studentId=:p",AcademyAttendance.class).setParameter("s",s.getId()).setParameter("p",student).getResultStream().findFirst().orElse(null);if(row!=null)return row;row=new AcademyAttendance();row.setAcademyId(s.getAcademyId());row.setSessionId(s.getId());row.setStudentId(student);row.setEnrollmentId(e.getId());row.setStatus("PROVISIONAL");row.setProposedStatus(status);row.setCaptureMethod(method);row.setCapturedBy(user);row.setCapturedAt(local(s.getAcademyId(),instant()));row.setSimulated(simulated);row.setEligibilityWarning(warning);if("AUTO".equals(policy(s))&&!simulated&&!java.util.Set.of("BLOCK","REQUIRE_APPROVAL").contains(evaluate(s.getAcademyId(),student,s,e).result())&&!"ACADEMY".equals(method)&&!"MANUAL".equals(method)){row.setStatus(status);row.setConfirmedAt(local(s.getAcademyId(),instant()));row.setConfirmedBy("system:auto");change(s.getAcademyId(),"system:auto",s.getId(),student,"AUTO_CONFIRMED",null,status,null,null);}attendance.saveAndFlush(row);recordEligibility(row,s,e);if(trainingBilling!=null&&row.getConfirmedAt()!=null)trainingBilling.reconcile(new AcademyAuthorization.Actor(com.arena.core.entity.AppUserEntity.builder().customerId(s.getAcademyId()).username(user).build(),null,java.util.Set.of()),row,s,e);return row;}
+  public java.util.Map<String,String> publicCheckin(SmartAttendanceContracts.PublicRequest r){var configs=em.createQuery("from AttendanceSettings where qrToken=:t and academyQr=true",AttendanceSettings.class).setParameter("t",r.token()).getResultList();if(configs.isEmpty())throw new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND);var a=configs.get(0).getAcademyId();lockAcademy(a);em.refresh(configs.get(0));if(!r.token().equals(configs.get(0).getQrToken())||!configs.get(0).isAcademyQr())throw new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND);
+    if(clean(r.credential())!=null){var existingCard=em.createQuery("select count(v) from AttendanceArrival v where v.academyId=:a and v.eventId=:e",Long.class).setParameter("a",a).setParameter("e","publiccard_"+r.requestId()).getSingleResult();if(existingCard==0)identify(a,r.credential(),"QR",null,instant(),"publiccard_"+r.requestId(),null,"UNSPECIFIED",false,"public:student-credential");return java.util.Map.of("status","RECEIVED","message","Request recorded. Please ask your coach to verify participation.");}
+    var existing=em.createQuery("from AttendanceArrival where academyId=:a and method='ACADEMY' and (eventId=:e or (visitorName=:n and visitorContact=:c and createdAt>=:t))",AttendanceArrival.class).setParameter("a",a).setParameter("e","public_"+r.requestId()).setParameter("n",r.name().strip()).setParameter("c",r.contact().strip()).setParameter("t",instant().minusSeconds(900)).getResultList();
+    if(existing.isEmpty()){var v=new AttendanceArrival();v.setAcademyId(a);v.setEventId("public_"+r.requestId());v.setMethod("ACADEMY");v.setDetectedAt(instant());v.setVisitorName(r.name().strip());v.setVisitorContact(r.contact().strip());v.setRequestStatus("PENDING");v.setOutcome("APPROVAL_REQUIRED");em.persist(v);}
+    return java.util.Map.of("status","RECEIVED","message","Please ask staff to verify your presence. Submission does not confirm attendance.");
+  }
+  private void expire(Long a){em.createQuery("update AttendanceArrival set requestStatus='EXPIRED' where academyId=:a and requestStatus='PENDING' and createdAt<:t").setParameter("a",a).setParameter("t",instant().minusSeconds(7200)).executeUpdate();}
+  public java.util.List<AttendanceArrival> arrivals(Jwt jwt,LocalDate date){var a=authorization.actor(jwt);expire(a.academyId());var day=date==null?local(a.academyId(),instant()).toLocalDate():date;var from=day.atStartOfDay(zone(a.academyId())).toInstant();return em.createQuery("from AttendanceArrival where academyId=:a and detectedAt>=:f and detectedAt<:t order by detectedAt desc",AttendanceArrival.class).setParameter("a",a.academyId()).setParameter("f",from).setParameter("t",day.plusDays(1).atStartOfDay(zone(a.academyId())).toInstant()).setMaxResults(2000).getResultList().stream().filter(v->a.manager()||(v.getSessionId()!=null?canAccessSession(a,session(v.getSessionId(),a.academyId())):v.getStudentId()!=null&&canSeeStudent(a,v.getStudentId()))).map(v->{if(a.manager())return v;var safe=new AttendanceArrival();org.springframework.beans.BeanUtils.copyProperties(v,safe);safe.setVisitorContact(null);safe.setWarning(v.getWarning()==null?null:"Eligibility review required. Contact authorized staff.");return safe;}).toList();}
+  public SmartAttendanceContracts.Result resolveArrival(Jwt jwt,Long id,SmartAttendanceContracts.Resolve r){var a=authorization.actor(jwt);expire(a.academyId());var v=em.find(AttendanceArrival.class,id);if(v==null||!a.academyId().equals(v.getAcademyId()))throw new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND);if(!a.manager()&&(v.getStudentId()==null||!canSeeStudent(a,v.getStudentId())))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
+    if("EXPIRED".equals(v.getRequestStatus()))throw new ArenaOpsException(ErrorCode.INVALID_STATE);
+    if("APPROVED".equals(v.getRequestStatus())||"REJECTED".equals(v.getRequestStatus()))return coachResult(a,result(v,"DUPLICATE",java.util.List.of(),null));
+    if(!r.approve()){v.setRequestStatus("REJECTED");v.setResolvedBy(a.user().getUsername());v.setResolvedAt(instant());audit(a,v.getSessionId(),v.getStudentId(),"ARRIVAL_REJECTED",null,null,null,r.reason());return coachResult(a,result(v,"REJECTED",java.util.List.of(),null));}
+    enabled(a.academyId(),v.getMethod());Long studentId=v.getStudentId()==null?r.studentId():v.getStudentId();if(studentId==null||r.sessionId()==null)throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);var st=student(studentId,a.academyId());if(!"ACTIVE".equals(st.getStatus()))throw new ArenaOpsException(ErrorCode.INVALID_STATE);var s=session(r.sessionId(),a.academyId());requireSessionAccess(a,s);var e=enrollment(studentId,s);if(e==null||"CANCELLED".equals(s.getStatus())||s.getAttendanceConfirmedAt()!=null)throw new ArenaOpsException(ErrorCode.INVALID_STATE);v.setStudentId(studentId);
+    if(eligible(v).stream().noneMatch(x->s.getId().equals(x.getId()))){enabled(a.academyId(),"MANUAL");if(clean(r.reason())==null)throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);}
+    var eligibility=evaluate(a.academyId(),studentId,s,e);
+    var row=draft(studentId,s,e,v.getMethod(),late(v,s)?"LATE":"PRESENT",a.user().getUsername(),v.isSimulated(),eligibility.warning());recordEligibility(row,s,e);
+    v.setSessionId(s.getId());v.setWarning(eligibility.warning());v.setRequestStatus("APPROVED");v.setResolvedBy(a.user().getUsername());v.setResolvedAt(instant());audit(a,s.getId(),studentId,"ARRIVAL_APPROVED",null,row.getProposedStatus(),eligibility.result()+": "+eligibility.warning(),r.reason());return coachResult(a,result(v,"ACCEPTED",java.util.List.of(s.getId()),row.getId()));
+  }
+  public java.util.Map<String,Object> register(Jwt jwt,Long sessionId){var a=authorization.actor(jwt);var s=session(sessionId,a.academyId());requireSessionAccess(a,s);policy(s);var b=batches.findById(s.getBatchId()).orElseThrow();var rows=new java.util.ArrayList<java.util.Map<String,Object>>();for(var e:expectedEnrollments(s)){if("CANCELLED".equals(e.getStatus())||s.getSessionDate().isBefore(e.getStartDate())||e.getEndDate()!=null&&s.getSessionDate().isAfter(e.getEndDate()))continue;var student=student(e.getStudentId(),a.academyId());var row=em.createQuery("from AcademyAttendance where sessionId=:s and studentId=:p",AcademyAttendance.class).setParameter("s",s.getId()).setParameter("p",student.getId()).getResultStream().findFirst().orElse(null);var item=new java.util.LinkedHashMap<String,Object>();item.put("studentId",student.getId());item.put("studentCode",student.getStudentCode());item.put("studentName",student.getFirstName()+" "+java.util.Objects.toString(student.getLastName(),""));item.put("status",row==null?"UNMARKED":row.getConfirmedAt()==null?java.util.Objects.toString(row.getProposedStatus(),"UNMARKED"):row.getStatus());item.put("attendance",row);item.put("participationConfirmationRequired",row!=null&&"system:auto".equals(row.getConfirmedBy())&&!row.isSimulated());var exception=eligibilityException(s,student.getId());
+item.put("eligibilityException",exception==null?null:a.manager()?exception:java.util.Map.of("id",exception.getId(),"reviewStatus",exception.getReviewStatus(),"participationAuthorization",exception.getParticipationAuthorization()));
+item.put("overrideApproved",exception!=null?"APPROVED".equals(exception.getReviewStatus()):row!=null&&row.getExceptionBy()!=null);var evidence=em.createQuery("from AttendanceArrival where academyId=:a and studentId=:p and sessionId=:s order by detectedAt",AttendanceArrival.class).setParameter("a",a.academyId()).setParameter("p",student.getId()).setParameter("s",s.getId()).getResultList();item.put("arrivalAt",evidence.isEmpty()?null:evidence.get(0).getDetectedAt());item.put("checkinEvidence",evidence.stream().map(v->java.util.Map.of("method",v.getMethod(),"detectedAt",v.getDetectedAt(),"outcome",java.util.Objects.toString(v.getOutcome(),"RECEIVED"),"simulated",v.isSimulated())).toList());var eligibility=evaluate(a.academyId(),student.getId(),s,e);item.put("eligibility",a.manager()?eligibility:new SmartAttendanceContracts.Eligibility(eligibility.result(),eligibility.warning()==null?null:"Eligibility review required. Contact authorized staff."));if(!a.manager()&&row!=null){var safe=new java.util.LinkedHashMap<String,Object>();safe.put("captureMethod",row.getCaptureMethod());safe.put("capturedAt",row.getCapturedAt());safe.put("confirmedAt",row.getConfirmedAt());safe.put("simulated",row.isSimulated());safe.put("status",row.getStatus());safe.put("proposedStatus",row.getProposedStatus());item.put("attendance",safe);}rows.add(item);}
+    return java.util.Map.of("sportName",java.util.Objects.toString(em.find(AcademySport.class,b.getSportId()).getName(),"Activity"),"coaches",em.createQuery("select c.name from AcademyStaff c where c.academyId=:a and c.id in :ids",String.class).setParameter("a",a.academyId()).setParameter("ids",b.getCoachIds().isEmpty()?java.util.Set.of(-1L):b.getCoachIds()).getResultList(),"facilities",em.createQuery("select c.name from AcademyPlayArea c where c.academyId=:a and c.id in :ids",String.class).setParameter("a",a.academyId()).setParameter("ids",b.getFacilityIds().isEmpty()?java.util.Set.of(-1L):b.getFacilityIds()).getResultList(),"session",s,"batch",b,"rows",rows,"arrivals",arrivals(jwt,s.getSessionDate()).stream().filter(v->sessionId.equals(v.getSessionId())||v.getSessionId()==null).toList(),"canReviewMembership",a.operations(),"audit",a.manager()?query("from AttendanceChange where academyId=:a and sessionId="+sessionId+" order by id",AttendanceChange.class,a.academyId()):java.util.List.of());
+  }
+  public java.util.List<TrainingSession> scheduled(Jwt jwt,LocalDate date){var a=authorization.actor(jwt);var day=date==null?local(a.academyId(),instant()).toLocalDate():date;materialize(a.academyId(),day);return sessions.findByAcademyIdAndSessionDateOrderByStartTime(a.academyId(),day).stream().filter(s->!"CANCELLED".equals(s.getStatus())&&canAccessSession(a,s)).peek(s->s.setBatchName(batches.findById(s.getBatchId()).map(TrainingBatch::getName).orElse("Training"))).toList();}
+  public java.util.Map<String,Object> saveRegister(Jwt jwt,Long sessionId,SmartAttendanceContracts.Confirmation r,boolean confirm){var a=authorization.actor(jwt);var s=session(sessionId,a.academyId());requireSessionAccess(a,s);if("CANCELLED".equals(s.getStatus())||s.getSessionDate().isAfter(local(a.academyId(),instant()).toLocalDate()))throw new ArenaOpsException(ErrorCode.INVALID_STATE);if(!confirm)enabled(a.academyId(),"MANUAL");var seen=new java.util.HashSet<Long>();for(var mark:r.rows()){if(!seen.add(mark.studentId()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);var e=enrollment(mark.studentId(),s);if(e==null)throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);var existing=em.createQuery("from AcademyAttendance where sessionId=:s and studentId=:p",AcademyAttendance.class).setParameter("s",s.getId()).setParameter("p",mark.studentId()).getResultStream().findFirst().orElse(null);String prior=existing==null?"UNMARKED":existing.getConfirmedAt()==null?existing.getProposedStatus():existing.getStatus();
+      boolean previouslyConfirmed=s.getAttendanceConfirmedAt()!=null||existing!=null&&existing.getConfirmedAt()!=null;
+      if(previouslyConfirmed&&java.util.Objects.equals(prior,mark.status())){if(confirm&&existing!=null&&"system:auto".equals(existing.getConfirmedBy())){recordEligibility(existing,s,e);existing.setConfirmedBy(a.user().getUsername());existing.setConfirmedAt(local(a.academyId(),instant()));audit(a,s.getId(),mark.studentId(),"HUMAN_CONFIRMED",prior,mark.status(),null,null);}continue;}
+      if(previouslyConfirmed&&"UNMARKED".equals(mark.status()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+      if(previouslyConfirmed&&(!a.manager()||clean(mark.reason())==null))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
+      if(!confirm||!java.util.Objects.equals(prior,mark.status()))enabled(a.academyId(),"MANUAL");
+      if(!java.util.List.of("PRESENT","ABSENT","LATE","UNMARKED").contains(mark.status()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+      var row=existing==null?draft(mark.studentId(),s,e,"MANUAL",mark.status(),a.user().getUsername(),false,null):existing;
+      var eligibility=evaluate(a.academyId(),mark.studentId(),s,e);row.setEligibilityWarning(eligibility.warning());
+      row.setProposedStatus(mark.status());row.setNote(mark.reason());if(previouslyConfirmed){row.setStatus(mark.status());row.setConfirmedAt(local(a.academyId(),instant()));row.setConfirmedBy(a.user().getUsername());}else{row.setStatus("PROVISIONAL");}
+      recordEligibility(row,s,e);
+      audit(a,s.getId(),mark.studentId(),previouslyConfirmed?"CORRECTED":"DRAFT_SAVED",prior,mark.status(),eligibility.result()+": "+eligibility.warning(),mark.reason());
+    }
+    if(confirm&&s.getAttendanceConfirmedAt()==null){var roster=expectedEnrollments(s).stream().filter(e->!"CANCELLED".equals(e.getStatus())&&!s.getSessionDate().isBefore(e.getStartDate())&&(e.getEndDate()==null||!s.getSessionDate().isAfter(e.getEndDate()))).toList();for(var e:roster){var row=em.createQuery("from AcademyAttendance where sessionId=:s and studentId=:p",AcademyAttendance.class).setParameter("s",sessionId).setParameter("p",e.getStudentId()).getResultStream().findFirst().orElseThrow(()->new ArenaOpsException(ErrorCode.INVALID_STATE));if("INDIVIDUAL".equals(policy(s))&&row.getConfirmedAt()==null)throw new ArenaOpsException(ErrorCode.INVALID_STATE);if(!java.util.List.of("PRESENT","ABSENT","LATE").contains(java.util.Objects.toString(row.getProposedStatus(),"")))throw new ArenaOpsException(ErrorCode.INVALID_STATE);recordEligibility(row,s,e);row.setStatus(row.getProposedStatus());row.setConfirmedBy(a.user().getUsername());row.setConfirmedAt(local(a.academyId(),instant()));}s.setAttendanceConfirmedAt(local(a.academyId(),instant()));s.setAttendanceConfirmedBy(a.user().getUsername());audit(a,s.getId(),null,"BATCH_CONFIRMED",null,null,null,null);}
+    if(trainingBilling!=null)for(var attendanceRow:em.createQuery("from AcademyAttendance where academyId=:a and sessionId=:s",AcademyAttendance.class).setParameter("a",a.academyId()).setParameter("s",sessionId).getResultList())trainingBilling.reconcile(a,attendanceRow,s,em.find(AcademyEnrollment.class,attendanceRow.getEnrollmentId()));
+    em.flush();return register(jwt,sessionId);
+  }
+  private MembershipEligibilityException eligibilityException(TrainingSession s,Long student){return em.createQuery("from MembershipEligibilityException where academyId=:a and sessionId=:s and studentId=:p",MembershipEligibilityException.class).setParameter("a",s.getAcademyId()).setParameter("s",s.getId()).setParameter("p",student).getResultStream().findFirst().orElse(null);}
+  private void recordEligibility(AcademyAttendance row,TrainingSession s,AcademyEnrollment enrollment){
+    var current=eligibilityException(s,row.getStudentId());
+    boolean participated=java.util.Set.of("PRESENT","LATE").contains(java.util.Objects.toString(row.getProposedStatus(),row.getStatus()));
+    if(current!=null){current.setActualAttendanceStatus(row.getProposedStatus());return;}
+    if(!participated)return;
+    var eligibility=evaluate(s.getAcademyId(),row.getStudentId(),s,enrollment);
+    if(eligibility.warning()==null&&java.util.Set.of("VALID","WITHIN_GRACE").contains(eligibility.membershipStatus()))return;
+    current=new MembershipEligibilityException();current.setAcademyId(s.getAcademyId());current.setSessionId(s.getId());current.setStudentId(row.getStudentId());
+    current.setMembershipStatus(eligibility.membershipStatus());current.setPolicy(eligibility.result());current.setActualAttendanceStatus(row.getProposedStatus());
+    boolean strict=java.util.Set.of("BLOCK","REQUIRE_APPROVAL").contains(eligibility.result());
+    current.setReviewStatus(strict?"PENDING":"NOT_REQUIRED");current.setParticipationAuthorization("BLOCK".equals(eligibility.result())?"DENIED":"REQUIRE_APPROVAL".equals(eligibility.result())?"PENDING_APPROVAL":"AUTHORIZED");
+    current.setExceptionReason(eligibility.warning()==null?"Training membership is missing, inactive or outside its validity":eligibility.warning());current.setCreatedAt(local(s.getAcademyId(),instant()));
+    if(row.getExceptionBy()!=null){current.setReviewStatus("APPROVED");current.setParticipationAuthorization("EXCEPTION_APPROVED");current.setApprovedBy(row.getExceptionBy());current.setApprovedAt(row.getExceptionAt());current.setReviewReason(row.getExceptionReason());}
+    em.persist(current);
+    if(settingsFor(s.getAcademyId()).isMembershipNotifications()){
+      String key="ELIGIBILITY:"+s.getId();
+      var previous=em.createQuery("from OperationalNotice n where n.academyId=:a and n.noticeKey=:k",com.arena.core.play.OperationalNotice.class).setParameter("a",s.getAcademyId()).setParameter("k",key).getResultStream().findFirst().orElse(null);
+      if(previous==null){
+        var notice=new com.arena.core.play.OperationalNotice();notice.setAcademyId(s.getAcademyId());notice.setNoticeKey(key);notice.setKind("MEMBERSHIP_ELIGIBILITY");notice.setEntityType("TRAINING_SESSION");notice.setEntityId(s.getId());notice.setSeverity(strict?"HIGH":"NOTICE");notice.setMessage("Training participation has membership eligibility exceptions. Review the session register.");notice.setPath("/academy/attendance?sessionId="+s.getId()+"&date="+s.getSessionDate());notice.setCreatedAt(current.getCreatedAt());em.persist(notice);
+      }else{previous.setResolvedAt(null);previous.setCreatedAt(current.getCreatedAt());if(strict)previous.setSeverity("HIGH");em.createQuery("delete from DashboardNotificationRead where academyId=:a and noticeId=:n").setParameter("a",s.getAcademyId()).setParameter("n",previous.getId()).executeUpdate();}
+
+    }
+  }
+  public Object reviewEligibility(Jwt jwt,Long sessionId,Long studentId,SmartAttendanceContracts.EligibilityReview request){
+    var actor=authorization.operations(jwt);var s=session(sessionId,actor.academyId());requireSessionAccess(actor,s);
+    var exception=eligibilityException(s,studentId);if(exception==null)throw new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND);
+    if(clean(request.reason())==null||!java.util.Set.of("APPROVE","ACKNOWLEDGE").contains(request.decision()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+    if(!java.util.Objects.equals(exception.getVersion(),request.version()))throw new ArenaOpsException(ErrorCode.RECORD_CHANGED);
+    if(!"PENDING".equals(exception.getReviewStatus())&&!"NOT_REQUIRED".equals(exception.getReviewStatus()))throw new ArenaOpsException(ErrorCode.INVALID_STATE);
+    var at=local(actor.academyId(),instant());exception.setReviewStatus("APPROVE".equals(request.decision())?"APPROVED":"ACKNOWLEDGED");exception.setReviewReason(request.reason().trim());exception.setReviewedBy(actor.user().getUsername());exception.setReviewedAt(at);
+    if("APPROVE".equals(request.decision())){exception.setParticipationAuthorization("EXCEPTION_APPROVED");exception.setApprovedBy(actor.user().getUsername());exception.setApprovedAt(at);var row=em.createQuery("from AcademyAttendance where academyId=:a and sessionId=:s and studentId=:p",AcademyAttendance.class).setParameter("a",actor.academyId()).setParameter("s",s.getId()).setParameter("p",studentId).getSingleResult();row.setExceptionBy(actor.user().getUsername());row.setExceptionAt(at);row.setExceptionReason(request.reason().trim());}
+    audit(actor,s.getId(),studentId,"MEMBERSHIP_EXCEPTION_"+request.decision(),null,exception.getActualAttendanceStatus(),exception.getPolicy(),request.reason());
+    em.flush();
+    if(em.createQuery("select count(e) from MembershipEligibilityException e where e.academyId=:a and e.sessionId=:s and e.reviewStatus='PENDING'",Long.class).setParameter("a",actor.academyId()).setParameter("s",s.getId()).getSingleResult()==0)
+      for(var notice:em.createQuery("from OperationalNotice where academyId=:a and noticeKey=:k",com.arena.core.play.OperationalNotice.class).setParameter("a",actor.academyId()).setParameter("k","ELIGIBILITY:"+s.getId()).getResultList())notice.setResolvedAt(at);
+    return register(jwt,s.getId());
+  }
+  public java.util.Map<String,Object> report(Jwt jwt,LocalDate from,LocalDate to,Long sportId,Long batchId,Long studentId,Long coachId,String status,String method){var a=authorization.actor(jwt);if(from==null)from=local(a.academyId(),instant()).toLocalDate();if(to==null)to=from;if(to.isBefore(from)||java.time.temporal.ChronoUnit.DAYS.between(from,to)>92)throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);for(var d=from;!d.isAfter(to);d=d.plusDays(1))materialize(a.academyId(),d);
+    var all=em.createQuery("from TrainingSession where academyId=:a and sessionDate between :f and :t",TrainingSession.class).setParameter("a",a.academyId()).setParameter("f",from).setParameter("t",to).getResultList().stream().filter(s->!"CANCELLED".equals(s.getStatus())&&canAccessSession(a,s)&&(studentId==null||enrollment(studentId,s)!=null)).filter(s->{var b=batches.findById(s.getBatchId()).orElseThrow();return (sportId==null||sportId.equals(b.getSportId()))&&(batchId==null||batchId.equals(b.getId()))&&(coachId==null||b.getCoachIds().contains(coachId));}).toList();var ids=all.stream().map(TrainingSession::getId).toList();
+    var records=ids.isEmpty()?java.util.List.<AcademyAttendance>of():em.createQuery("from AcademyAttendance where academyId=:a and sessionId in :ids order by capturedAt desc",AcademyAttendance.class).setParameter("a",a.academyId()).setParameter("ids",ids).getResultList();var rows=records.stream().filter(r->ids.contains(r.getSessionId())&&(studentId==null||studentId.equals(r.getStudentId()))&&(status==null||status.equals(r.getStatus()))&&(method==null||method.equals(r.getCaptureMethod()))).map(row->safeView(a,row)).toList();long present=rows.stream().filter(r->"PRESENT".equals(r.status())).count(),late=rows.stream().filter(r->"LATE".equals(r.status())).count(),absent=rows.stream().filter(r->"ABSENT".equals(r.status())).count();return java.util.Map.of("sessions",all,"rows",rows,"scheduledSessions",all.size(),"unconfirmedRegisters",all.stream().filter(s->s.getAttendanceConfirmedAt()==null).count(),"present",present,"late",late,"absent",absent,"attendancePercent",present+late+absent==0?0:100.0*(present+late)/(present+late+absent));
+  }
+
+  private SmartAttendanceContracts.Result coachResult(AcademyAuthorization.Actor a,SmartAttendanceContracts.Result r){return a.manager()||r.warning()==null?r:new SmartAttendanceContracts.Result(r.arrivalId(),r.outcome(),r.eligibleSessions(),"Eligibility review required. Contact authorized staff.",r.attendanceId());}
+  private AttendanceView safeView(AcademyAuthorization.Actor a,AcademyAttendance row){if(a.manager())return view(row);var v=view(row);return new AttendanceView(v.id(),v.studentId(),v.studentCode(),v.studentName(),v.sessionId(),v.status(),v.captureMethod(),v.capturedAt(),v.confirmedAt(),null,v.proposedStatus(),v.simulated(),v.eligibilityWarning()==null?null:"Eligibility review required",null);}
+  public Object verifyStudent(Jwt jwt,Long sessionId,SmartAttendanceContracts.Mark mark){var a=authorization.actor(jwt);var s=session(sessionId,a.academyId());requireSessionAccess(a,s);policy(s);if(!"INDIVIDUAL".equals(s.getVerificationPolicy())||s.getAttendanceConfirmedAt()!=null||s.getSessionDate().isAfter(local(a.academyId(),instant()).toLocalDate())||"CANCELLED".equals(s.getStatus()))throw new ArenaOpsException(ErrorCode.INVALID_STATE);var e=enrollment(mark.studentId(),s);if(e==null)throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);if(!java.util.Set.of("PRESENT","ABSENT","LATE").contains(mark.status()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);var row=attendance.findBySessionIdAndEnrollmentId(sessionId,e.getId()).orElse(null);if(row==null||!mark.status().equals(row.getProposedStatus())){saveRegister(jwt,sessionId,new SmartAttendanceContracts.Confirmation(java.util.List.of(mark)),false);row=attendance.findBySessionIdAndEnrollmentId(sessionId,e.getId()).orElseThrow();}recordEligibility(row,s,e);row.setStatus(mark.status());row.setConfirmedAt(local(a.academyId(),instant()));row.setConfirmedBy(a.user().getUsername());audit(a,sessionId,mark.studentId(),"INDIVIDUALLY_VERIFIED",null,mark.status(),null,mark.reason());if(trainingBilling!=null)trainingBilling.reconcile(a,row,s,e);return register(jwt,sessionId);}
+  private void automaticRegister(TrainingSession s){if(!"AUTO".equals(policy(s))||s.getAttendanceConfirmedAt()!=null)return;var roster=expectedEnrollments(s).stream().filter(e->!"CANCELLED".equals(e.getStatus())&&!s.getSessionDate().isBefore(e.getStartDate())&&(e.getEndDate()==null||!s.getSessionDate().isAfter(e.getEndDate()))).toList();if(roster.isEmpty()||roster.stream().anyMatch(e->attendance.findBySessionIdAndEnrollmentId(s.getId(),e.getId()).filter(r->r.getConfirmedAt()!=null&&!r.isSimulated()).isEmpty()))return;s.setAttendanceConfirmedAt(local(s.getAcademyId(),instant()));s.setAttendanceConfirmedBy("system:auto");change(s.getAcademyId(),"system:auto",s.getId(),null,"BATCH_AUTO_CONFIRMED",null,null,null,null);}
+  public Object coachingMemberships(Jwt jwt,Long id){var a=authorization.require(jwt,"COLLECT_FEES");student(id,a.academyId());if(!a.manager()&&!canSeeStudent(a,id))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);return em.createQuery("from PlayMembership where academyId=:a and studentId=:s and type='TRAINING' order by id desc",com.arena.core.play.PlayMembership.class).setParameter("a",a.academyId()).setParameter("s",id).getResultList().stream().map(m->{var paid=em.createQuery("select coalesce(sum(p.amount),0) from AcademyPayment p where p.academyId=:a and p.reference like :r",java.math.BigDecimal.class).setParameter("a",a.academyId()).setParameter("r","MEMBERSHIP:"+m.getId()+":%").getSingleResult().add(java.util.Objects.requireNonNullElse(m.getCreditApplied(),java.math.BigDecimal.ZERO));return java.util.Map.of("id",m.getId(),"planName",m.getPlanName(),"price",m.getPrice(),"paid",paid,"outstanding",m.getPayablePrice().subtract(paid).max(java.math.BigDecimal.ZERO));}).toList();}
+  public Object coachingPermissions(Jwt jwt){var a=authorization.actor(jwt);var floor=new java.util.TreeSet<String>();for(String p:AcademyAuthorization.STAFF_PERMISSIONS)if(a.can(p))floor.add(p);return java.util.Map.of("permissions",a.membership()==null?java.util.Set.of():a.membership().getPermissions(),"available",AcademyAuthorization.COACH_PERMISSIONS,"operations",floor);}
+  /** Owner-only: customize or reset an operational staff member's floor permissions. Never applies to owners or managers. */
+  public Object operationsPermissions(Jwt jwt,Long id,SmartAttendanceContracts.OperationsPermissions r){
+   var a=authorization.owner(jwt);
+   var staff=em.find(AcademyStaff.class,id,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+   if(staff==null||!a.academyId().equals(staff.getAcademyId()))throw new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND);
+   if(!java.util.Objects.equals(staff.getVersion(),r.version()))throw new ArenaOpsException(ErrorCode.RECORD_CHANGED);
+   if(!staff.getApplicationRoles().contains("STAFF")||staff.getApplicationRoles().contains("MANAGER")||"MANAGER".equals(staff.getDesignation()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+   if(!r.reset()&&!AcademyAuthorization.STAFF_PERMISSIONS.containsAll(r.permissions()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+   var previous=staff.getOperationsPermissions();
+   boolean coach=staff.getApplicationRoles().contains("INSTRUCTOR")||staff.getApplicationRoles().contains("COACH");
+   var kept=new java.util.HashSet<>(staff.getPermissions());
+   // Shared keys (MANAGE_BOOKINGS) stay with a coach's coaching grant; everything else floor-specific is replaced.
+   kept.removeIf(p->AcademyAuthorization.STAFF_PERMISSIONS.contains(p)&&!(coach&&AcademyAuthorization.COACH_PERMISSIONS.contains(p)));
+   if(!r.reset())kept.addAll(r.permissions());
+   staff.setPermissions(kept);staff.setOperationsCustomized(!r.reset());
+   em.flush();
+   audit(a,null,null,r.reset()?"STAFF_PERMISSIONS_RESET":"STAFF_PERMISSIONS",String.join(",",previous),String.join(",",staff.getOperationsPermissions()),null,"staff="+id);
+   return staff;
+  }
+  public Object coachingPermissions(Jwt jwt,Long id,SmartAttendanceContracts.Permissions r){var a=authorization.owner(jwt);if(!AcademyAuthorization.COACH_PERMISSIONS.containsAll(r.permissions()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);var staff=em.find(AcademyStaff.class,id);if(staff==null||!a.academyId().equals(staff.getAcademyId()))throw new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND);var kept=new java.util.HashSet<>(staff.getPermissions());kept.removeAll(AcademyAuthorization.COACH_PERMISSIONS);kept.addAll(r.permissions());staff.setPermissions(kept);audit(a,null,null,"COACH_PERMISSIONS",null,null,null,"staff="+id+" permissions="+r.permissions());em.flush();return staff;}
+  public AttendanceSettings verification(Jwt jwt,SmartAttendanceContracts.Verification r){var a=authorization.owner(jwt);var c=settingsFor(a.academyId());c.setVerificationPolicy(r.policy());c.setStationMode(r.stationMode());c.setStationResetSeconds(r.resetSeconds());audit(a,null,null,"VERIFICATION_POLICY",null,r.policy(),null,null);return c;}
+  private String policy(TrainingSession s){if(s.getVerificationPolicy()==null)s.setVerificationPolicy(settingsFor(s.getAcademyId()).getVerificationPolicy());return s.getVerificationPolicy();}
+  public Object execution(Jwt jwt,Long id,String action){if(!java.util.Set.of("start","complete").contains(action))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);var a=authorization.actor(jwt);var s=session(id,a.academyId());requireSessionAccess(a,s);var now=local(a.academyId(),instant());if(!s.getSessionDate().equals(now.toLocalDate())||"CANCELLED".equals(s.getStatus()))throw new ArenaOpsException(ErrorCode.INVALID_STATE);if("start".equals(action)){if("COMPLETED".equals(s.getStatus()))throw new ArenaOpsException(ErrorCode.INVALID_STATE);if(s.getTrainingStartedAt()==null){
+      var b=batches.findById(s.getBatchId()).orElseThrow();var ids=s.isAssignmentSnapshot()?s.getFacilityIds():b.getFacilityIds();for(var facility:ids){var f=em.find(AcademyPlayArea.class,facility);if(f==null||!f.isActive()||trainingAvailability!=null&&!trainingAvailability.trainingWindowAvailable(a.academyId(),facility,now,s.getSessionDate().atTime(s.getEndTime()).isAfter(now)?s.getSessionDate().atTime(s.getEndTime()):now.plusMinutes(1),null,b.getId()))throw new ArenaOpsException(ErrorCode.FACILITY_TIME_UNAVAILABLE);}
+      s.setTrainingStartedAt(now);s.setTrainingStartedBy(a.user().getUsername());s.setStatus("RUNNING");audit(a,id,null,"TRAINING_STARTED",null,"RUNNING",null,null);}}else{if(s.getTrainingStartedAt()==null)throw new ArenaOpsException(ErrorCode.INVALID_STATE);if(s.getTrainingEndedAt()==null){s.setTrainingEndedAt(now);s.setTrainingEndedBy(a.user().getUsername());s.setStatus("COMPLETED");audit(a,id,null,"TRAINING_COMPLETED","RUNNING","COMPLETED",null,null);}}return s;}
+  public java.util.Map<String,Object> coaching(Jwt jwt,LocalDate date){return coachingData(jwt,date,true);}
+  public java.util.Map<String,Object> coachingSummary(Jwt jwt,LocalDate date){return coachingData(jwt,date,false);}
+  private java.util.Map<String,Object> coachingData(Jwt jwt,LocalDate date,boolean includeStudents){
+    var a=authorization.actor(jwt);if(!a.manager()&&!a.coach())throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
+    var day=date==null?local(a.academyId(),instant()).toLocalDate():date;
+    var assigned=batches.findByAcademyIdOrderByName(a.academyId()).stream().filter(b->canAccess(a,b.getId())).toList();
+    var batchRows=new java.util.ArrayList<java.util.Map<String,Object>>();var studentRows=new java.util.LinkedHashMap<Long,java.util.Map<String,Object>>();
+    for(var b:assigned){var roster=enrollments.findByAcademyIdAndBatchIdOrderByCreatedAtDesc(a.academyId(),b.getId()).stream().filter(e->!"CANCELLED".equals(e.getStatus())&&!day.isBefore(e.getStartDate())&&(e.getEndDate()==null||!day.isAfter(e.getEndDate()))).toList();var out=new java.util.LinkedHashMap<String,Object>();out.put("batch",b);out.put("sportName",em.find(AcademySport.class,b.getSportId()).getName());out.put("schedules",em.createQuery("from BatchSchedule where batchId=:b and active=true and (effectiveTo is null or effectiveTo>=:date) order by dayOfWeek,startTime",BatchSchedule.class).setParameter("b",b.getId()).setParameter("date",b.getEndDate()!=null&&b.getEndDate().isBefore(day)?b.getEndDate():day).getResultList());out.put("facilities",facilityNames(a.academyId(),b));out.put("coaches",em.createQuery("select c.name from AcademyStaff c where c.academyId=:a and c.id in :ids",String.class).setParameter("a",a.academyId()).setParameter("ids",b.getCoachIds().isEmpty()?java.util.Set.of(-1L):b.getCoachIds()).getResultList());out.put("enrolled",roster.stream().map(com.arena.core.students.AcademyEnrollment::getStudentId).distinct().count());batchRows.add(out);
+      if(includeStudents)for(var e:roster){var st=student(e.getStudentId(),a.academyId());var row=studentRows.computeIfAbsent(st.getId(),id->{var v=new java.util.LinkedHashMap<String,Object>();v.put("id",id);v.put("studentName",st.getFirstName()+" "+java.util.Objects.toString(st.getLastName(),""));v.put("studentCode",st.getStudentCode());v.put("status",st.getStatus());v.put("batches",new java.util.ArrayList<>());return v;});var eligibility=play.trainingEligibility(a.academyId(),st.getId(),b.getSportId(),day,e.getMembershipId(),settingsFor(a.academyId()).getGraceDays(),b.getId(),null);((java.util.List<Object>)row.get("batches")).add(java.util.Map.of("id",b.getId(),"name",b.getName(),"sportId",b.getSportId(),"sportName",out.get("sportName"),"enrollmentId",e.getId(),"eligible",eligibility.valid()));}
+    }
+    scheduled(jwt,day);
+    var todayRows=new java.util.ArrayList<java.util.Map<String,Object>>();
+    for(var session:sessions.findByAcademyIdAndSessionDateOrderByStartTime(a.academyId(),day)){
+      if(!session.isAssignmentSnapshot()){var legacy=batches.findById(session.getBatchId()).orElseThrow();snapshot(session,legacy,null);}if(!canAccessSession(a,session))continue;policy(session);var b=batches.findById(session.getBatchId()).orElseThrow();
+      var roster=expectedEnrollments(session).stream().filter(e->!"CANCELLED".equals(e.getStatus())&&!day.isBefore(e.getStartDate())&&(e.getEndDate()==null||!day.isAfter(e.getEndDate()))).map(com.arena.core.students.AcademyEnrollment::getStudentId).distinct().toList();
+      var records=attendance.findByAcademyIdAndSessionIdOrderByCapturedAt(a.academyId(),session.getId());
+      var out=new java.util.LinkedHashMap<String,Object>();out.put("session",session);out.put("batch",b);out.put("sportName",em.find(AcademySport.class,b.getSportId()).getName());out.put("facilities",em.createQuery("select f.name from AcademyPlayArea f where f.academyId=:a and f.id in :ids",String.class).setParameter("a",a.academyId()).setParameter("ids",session.getFacilityIds().isEmpty()?java.util.Set.of(-1L):session.getFacilityIds()).getResultList());out.put("coaches",em.createQuery("select f.name from AcademyStaff f where f.academyId=:a and f.id in :ids",String.class).setParameter("a",a.academyId()).setParameter("ids",session.getCoachIds().isEmpty()?java.util.Set.of(-1L):session.getCoachIds()).getResultList());out.put("expected",roster.size());boolean criticalConflict=false;if(trainingAvailability!=null&&!"CANCELLED".equals(session.getStatus())&&!"COMPLETED".equals(session.getStatus())&&!day.isBefore(local(a.academyId(),instant()).toLocalDate())){var start=day.atTime(session.getStartTime());var end=day.atTime(session.getEndTime());var current=local(a.academyId(),instant());if(current.isAfter(start))start=current;if(!end.isAfter(start))end=start.plusMinutes(1);for(var id:session.getFacilityIds())if(!trainingAvailability.trainingWindowAvailable(a.academyId(),id,start,end,null,b.getId()))criticalConflict=true;}out.put("criticalConflict",criticalConflict);
+      out.put("arrivals",em.createQuery("select count(distinct v.studentId) from AttendanceArrival v where v.academyId=:a and v.sessionId=:s and v.studentId is not null",Long.class).setParameter("a",a.academyId()).setParameter("s",session.getId()).getSingleResult());
+      out.put("confirmed",records.stream().filter(r->r.getConfirmedAt()!=null&&java.util.Set.of("PRESENT","LATE").contains(r.getStatus())).count());out.put("exceptions",roster.stream().filter(id->records.stream().noneMatch(r->r.getStudentId().equals(id)&&java.util.Set.of("PRESENT","ABSENT").contains(java.util.Objects.toString(r.getProposedStatus(),"")))).count());todayRows.add(out);
+    }
+    return java.util.Map.of("date",day,"now",local(a.academyId(),instant()),"batches",batchRows,"students",studentRows.values(),"sessions",todayRows,"settings",settingsFor(a.academyId()),"permissions",a.membership()==null?java.util.Set.of():a.membership().getPermissions());
+  }
+  private java.util.List<String> facilityNames(Long academy,TrainingBatch b){return em.createQuery("select c.name from AcademyPlayArea c where c.academyId=:a and c.id in :ids",String.class).setParameter("a",academy).setParameter("ids",b.getFacilityIds().isEmpty()?java.util.Set.of(-1L):b.getFacilityIds()).getResultList();}
+  public Object activateStation(Jwt jwt){var a=authorization.owner(jwt);enabled(a.academyId(),"QR");String secret=randomToken();var d=new AttendanceDevice();d.setAcademyId(a.academyId());d.setIdentifier("station_"+UUID.randomUUID());d.setName("Attendance Station");d.setType("QR");d.setActive(true);d.setSimulated(false);d.setSecretHash(hash(secret));em.persist(d);em.flush();audit(a,null,null,"STATION_ACTIVATED",null,null,null,"device="+d.getIdentifier());return java.util.Map.of("deviceId",d.getIdentifier(),"secret",secret,"resetSeconds",settingsFor(a.academyId()).getStationResetSeconds(),"academyName",customerRecords.findById(a.academyId()).map(c->java.util.Objects.toString(c.getOrganizationName(),c.getCustomerName())).orElse("ArenaOps Academy"));}
+  public Object station(SmartAttendanceContracts.StationScan r,String secret){
+    var d=em.createQuery("from AttendanceDevice where identifier=:i",AttendanceDevice.class).setParameter("i",r.deviceId()).getResultStream().findFirst().orElseThrow(()->new ArenaOpsException(ErrorCode.ACCESS_DENIED));lockAcademy(d.getAcademyId());em.refresh(d);if(!d.isActive()||!"QR".equals(d.getType())||d.isSimulated()||!d.getIdentifier().startsWith("station_")||secret==null||!MessageDigest.isEqual(hash(secret).getBytes(StandardCharsets.UTF_8),d.getSecretHash().getBytes(StandardCharsets.UTF_8)))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
+    validateTime(r.detectedAt());enabled(d.getAcademyId(),"QR");d.setLastCommunication(instant());var result=identify(d.getAcademyId(),r.credential(),"QR",null,r.detectedAt(),"station_"+r.requestId(),d.getId(),"UNSPECIFIED",false,"station:"+d.getIdentifier());
+    var feedback=new java.util.LinkedHashMap<String,Object>();feedback.put("outcome",result.outcome());feedback.put("resetSeconds",settingsFor(d.getAcademyId()).getStationResetSeconds());
+    if(java.util.Set.of("ACCEPTED","DUPLICATE","MEMBERSHIP_WARNING").contains(result.outcome())&&result.attendanceId()!=null){var row=attendance.findById(result.attendanceId()).orElseThrow();var st=student(row.getStudentId(),d.getAcademyId());var s=session(row.getSessionId(),d.getAcademyId());var b=batches.findById(s.getBatchId()).orElseThrow();feedback.put("name",st.getFirstName());feedback.put("batch",b.getName());feedback.put("time",s.getStartTime()+"–"+s.getEndTime());feedback.put("facilities",facilityNames(d.getAcademyId(),b));}
+    return feedback;
+  }
+  /** Read-only batch monitoring register: existing occurrences and factual attendance only; never materializes or snapshots occurrences. */
+  @Transactional(readOnly=true)
+  public java.util.Map<String,Object> batchRegister(Jwt jwt,Long batchId,LocalDate from,LocalDate to){
+    var a=authorization.manage(jwt);
+    if(from==null||to==null||to.isBefore(from)||java.time.temporal.ChronoUnit.DAYS.between(from,to)>92)throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+    var batch=batches.findById(batchId).filter(b->a.academyId().equals(b.getAcademyId())).orElseThrow(()->new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND));
+    var rows=em.createQuery("from TrainingSession where academyId=:a and batchId=:b and sessionDate>=:f and sessionDate<=:t order by sessionDate,startTime,id",TrainingSession.class).setParameter("a",a.academyId()).setParameter("b",batchId).setParameter("f",from).setParameter("t",to).getResultList();
+    var enrolled=enrollments.findByAcademyIdAndBatchIdOrderByCreatedAtDesc(a.academyId(),batchId).stream().filter(e->!"CANCELLED".equals(e.getStatus())).toList();
+    var replacements=enrolled.isEmpty()?java.util.List.<AcademyEnrollment>of():em.createQuery("from AcademyEnrollment where academyId=:a and replacementOf in :ids and status<>'CANCELLED'",AcademyEnrollment.class).setParameter("a",a.academyId()).setParameter("ids",enrolled.stream().map(AcademyEnrollment::getId).toList()).getResultList();
+    var sessionIds=rows.stream().map(TrainingSession::getId).toList();
+    var records=sessionIds.isEmpty()?java.util.List.<AcademyAttendance>of():em.createQuery("from AcademyAttendance where academyId=:a and sessionId in :ids order by capturedAt,id",AcademyAttendance.class).setParameter("a",a.academyId()).setParameter("ids",sessionIds).getResultList();
+    var arrivals=new java.util.HashMap<Long,Long>();
+    if(!sessionIds.isEmpty())for(Object[] r:em.createQuery("select v.sessionId,count(distinct v.studentId) from AttendanceArrival v where v.academyId=:a and v.sessionId in :ids and v.studentId is not null group by v.sessionId",Object[].class).setParameter("a",a.academyId()).setParameter("ids",sessionIds).getResultList())arrivals.put((Long)r[0],(Long)r[1]);
+    var staffNames=new java.util.HashMap<Long,String>();for(Object[] r:em.createQuery("select s.id,s.name from AcademyStaff s where s.academyId=:a",Object[].class).setParameter("a",a.academyId()).getResultList())staffNames.put((Long)r[0],(String)r[1]);
+    var areaNames=new java.util.HashMap<Long,String>();for(Object[] r:em.createQuery("select f.id,f.name from AcademyPlayArea f where f.academyId=:a",Object[].class).setParameter("a",a.academyId()).getResultList())areaNames.put((Long)r[0],(String)r[1]);
+    var studentIds=new java.util.LinkedHashSet<Long>();var occurrences=new java.util.ArrayList<java.util.Map<String,Object>>();
+    for(var s:rows){
+      var day=s.getSessionDate();
+      var expected=enrolled.stream().filter(e->!day.isBefore(e.getStartDate())&&(e.getEndDate()==null||!day.isAfter(e.getEndDate()))&&(e.getOccurrenceId()==null||e.getOccurrenceId().equals(s.getId()))).filter(e->replacements.stream().noneMatch(x->e.getId().equals(x.getReplacementOf())&&x.getEndDate()!=null&&!x.getStartDate().isAfter(day)&&!x.getEndDate().isBefore(day)&&(x.getSourceOccurrenceId()==null||x.getSourceOccurrenceId().equals(s.getId())))).map(AcademyEnrollment::getStudentId).distinct().toList();
+      studentIds.addAll(expected);
+      var own=records.stream().filter(r->r.getSessionId().equals(s.getId())).toList();
+      var coachIds=s.isAssignmentSnapshot()?s.getCoachIds():batch.getCoachIds();var facilityIds=s.isAssignmentSnapshot()?s.getFacilityIds():batch.getFacilityIds();
+      var o=new java.util.LinkedHashMap<String,Object>();
+      o.put("id",s.getId());o.put("sessionDate",day);o.put("startTime",s.getStartTime());o.put("endTime",s.getEndTime());o.put("status",s.getStatus());o.put("executionOutcome",s.getExecutionOutcome());
+      o.put("trainingStartedAt",s.getTrainingStartedAt());o.put("trainingEndedAt",s.getTrainingEndedAt());o.put("attendanceConfirmedAt",s.getAttendanceConfirmedAt());o.put("attendanceConfirmedBy",s.getAttendanceConfirmedBy());o.put("verificationPolicy",s.getVerificationPolicy());
+      o.put("assignmentException",s.isAssignmentException());o.put("changeReason",s.getChangeReason());o.put("replacesSessionId",s.getReplacesSessionId());o.put("assignmentSnapshot",s.isAssignmentSnapshot());
+      o.put("coachIds",coachIds);o.put("facilityIds",facilityIds);o.put("coaches",coachIds.stream().map(staffNames::get).filter(java.util.Objects::nonNull).sorted().toList());o.put("facilities",facilityIds.stream().map(areaNames::get).filter(java.util.Objects::nonNull).sorted().toList());
+      o.put("expectedStudentIds",expected);o.put("expected",expected.size());o.put("arrivals",arrivals.getOrDefault(s.getId(),0L));
+      o.put("confirmedPresent",own.stream().filter(r->r.getConfirmedAt()!=null&&java.util.Set.of("PRESENT","LATE").contains(r.getStatus())).count());
+      o.put("confirmedAbsent",own.stream().filter(r->r.getConfirmedAt()!=null&&"ABSENT".equals(r.getStatus())).count());
+      o.put("provisional",own.stream().filter(r->r.getConfirmedAt()==null).count());
+      o.put("unrecorded",expected.stream().filter(id->own.stream().noneMatch(r->r.getStudentId().equals(id))).count());
+      occurrences.add(o);
+    }
+    records.forEach(r->studentIds.add(r.getStudentId()));
+    var students=new java.util.ArrayList<java.util.Map<String,Object>>();
+    if(!studentIds.isEmpty())for(var st:em.createQuery("from AcademyStudent where academyId=:a and id in :ids order by firstName,lastName,id",AcademyStudent.class).setParameter("a",a.academyId()).setParameter("ids",studentIds).getResultList()){var v=new java.util.LinkedHashMap<String,Object>();v.put("id",st.getId());v.put("studentCode",st.getStudentCode());v.put("studentName",(st.getFirstName()+" "+java.util.Objects.toString(st.getLastName(),"")).trim());students.add(v);}
+    var evidence=records.stream().map(r->{var v=new java.util.LinkedHashMap<String,Object>();v.put("id",r.getId());v.put("sessionId",r.getSessionId());v.put("studentId",r.getStudentId());v.put("status",r.getStatus());v.put("proposedStatus",r.getProposedStatus());v.put("captureMethod",r.getCaptureMethod());v.put("simulated",r.isSimulated());v.put("capturedAt",r.getCapturedAt());v.put("capturedBy",r.getCapturedBy());v.put("confirmedAt",r.getConfirmedAt());v.put("confirmedBy",r.getConfirmedBy());v.put("eligibilityWarning",r.getEligibilityWarning());v.put("exceptionReason",r.getExceptionReason());return (java.util.Map<String,Object>)v;}).toList();
+    var out=new java.util.LinkedHashMap<String,Object>();out.put("batchId",batchId);out.put("from",from);out.put("to",to);out.put("today",local(a.academyId(),instant()).toLocalDate());out.put("occurrences",occurrences);out.put("records",evidence);out.put("students",students);var settings=em.find(AttendanceSettings.class,a.academyId());out.put("membershipPolicy",settings==null?"WARN":settings.getExpiredPolicy());out.put("verificationPolicy",settings==null?"SMART":settings.getVerificationPolicy());
+    return out;
   }
 }

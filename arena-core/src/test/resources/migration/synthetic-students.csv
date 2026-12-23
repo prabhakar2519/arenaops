@@ -1,0 +1,4 @@
+externalId,fullName,category,dateOfBirth,guardianName,guardianPhone,guardianRelationship,guardianConsent,phone,sport,batch,plan,startsOn,endsOn,membershipStatus,membershipFee,outstandingBalance
+DEMO-001,Aarya Demo,CHILD,2014-04-12,Mira Demo,09000000001,Parent,true,,,,,,,,,2000.10
+DEMO-002,Riya Demo,CHILD,2016-06-14,Mira Demo,09000000001,Parent,true,,,,,,,,,0
+DEMO-003,Dev Demo,ADULT,1998-02-10,,,,,09000000002,,,,,,,,0

@@ -1,3 +1,4 @@
+import {ArenaInteractionCoordinator} from './ui/standard/interaction-coordinator.service';
 import { MobileLifecycle } from './services/mobile-lifecycle';
 import { ApplicationConfig, provideAppInitializer, inject, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
@@ -9,6 +10,7 @@ import { apiErrorInterceptor } from './api-error';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    provideAppInitializer(() => {inject(ArenaInteractionCoordinator);}),
     provideAppInitializer(() => inject(MobileLifecycle).start()),
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),

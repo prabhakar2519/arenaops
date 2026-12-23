@@ -1,0 +1,164 @@
+ArenaOps badminton club implementation
+
+1. Features completed
+
+Badminton is enabled in the existing facility and live-session workspace. Courts support optional Wooden or Synthetic surfaces, independent rates and active status. Shared SVG court drawings render court markings, singles/doubles sidelines, service lines and a centre net, with wooden planks or synthetic green flooring.
+
+The live floor supports open-ended and fixed-duration walk-ins, estimated pricing, remaining time, ending-soon/overtime indicators, upcoming reservations, reservation warnings, manual completion and extensions. Fixed bookings keep their agreed charge on early completion. Expiry keeps a court occupied. The legacy long-running cancellation scheduler excludes badminton and fixed-duration sessions.
+
+Bookings & Memberships provides daily court availability, date navigation, reservation creation/modification/cancellation/check-in, fixed/flexible recurring allocation, individual occurrence changes, transactional future-series replacement/cancellation, membership activation/payment/usage, time/court pricing rules and owner-only booking/overtime settings.
+
+Credit memberships reserve and consume minutes through an append-only ledger. Overlapping bookings, insufficient credits, expired validity and concurrent overspending are rejected under database locks. Membership activation and payment collection use UUID idempotency keys. Existing customer profiles can be associated with reservations and memberships; customer deletion also anonymizes these linked records.
+
+2. Existing functionality reused
+
+AcademyAuthorization and existing tenant row locks; AcademySport and AcademyPlayArea; FacilityService eligibility/configuration and facility locks; AcademyRunningSession and reservation lifecycle; SessionCheckoutService frozen quotes, discount approvals and settlement; AcademyPayment collection ledger; ClubCustomer profiles and visits; existing Angular dashboard, navigation, forms, theme controls and error feedback. Legacy SPMS badminton visuals and operations were reviewed; no duplicate badminton-only backend or public portal was introduced.
+
+Normal snooker sessions keep their legacy elapsed-time pricing and rounding. Snooker can opt into shared time-based pricing through configured rules, and shared credit/fixed-slot memberships reuse the same services.
+
+3. New and modified files
+
+Paths are relative to the arenaops repository. This list excludes earlier theme and Android icon work.
+
+  arena-core/src/main/java/com/arena/core/exception/ErrorCode.java
+  arena-core/src/main/java/com/arena/core/facility/FacilityContracts.java
+  arena-core/src/main/java/com/arena/core/facility/FacilityService.java
+  arena-core/src/main/java/com/arena/core/play/PlayContracts.java
+  arena-core/src/main/java/com/arena/core/play/PlayController.java
+  arena-core/src/main/java/com/arena/core/play/PlayCreditEntry.java
+  arena-core/src/main/java/com/arena/core/play/PlayEngine.java
+  arena-core/src/main/java/com/arena/core/play/PlayMembership.java
+  arena-core/src/main/java/com/arena/core/play/PlayOperations.java
+  arena-core/src/main/java/com/arena/core/play/PlayPolicy.java
+  arena-core/src/main/java/com/arena/core/play/PlayPricing.java
+  arena-core/src/main/java/com/arena/core/play/PlayRateRule.java
+  arena-core/src/main/java/com/arena/core/play/PlaySeries.java
+  arena-core/src/main/java/com/arena/core/publicclub/ClubCustomerService.java
+  arena-core/src/main/java/com/arena/core/sessions/AcademyRunningSession.java
+  arena-core/src/main/java/com/arena/core/sessions/RunningSessionContracts.java
+  arena-core/src/main/java/com/arena/core/sessions/RunningSessionController.java
+  arena-core/src/main/java/com/arena/core/sessions/RunningSessionService.java
+  arena-core/src/main/java/com/arena/core/sessions/SessionCheckoutContracts.java
+  arena-core/src/main/java/com/arena/core/sessions/SessionCheckoutService.java
+  arena-core/src/main/java/com/arena/core/training/AcademyPlayArea.java
+  arena-core/src/main/resources/db/changelog/db.changelog-master.xml
+  arena-core/src/main/resources/db/changelog/features/R1_20_play_operations/01-play-operations.xml
+  arena-core/src/test/java/com/arena/core/documentation/OpenApiContractTest.java
+  arena-core/src/test/java/com/arena/core/play/PlayOperationsIntegrationTest.java
+  arena-core/src/test/java/com/arena/core/play/PlayPricingTest.java
+  arena-login/src/main/java/com/arena/login/controller/TokenController.java
+  arena-login/src/main/java/com/arena/login/exception/ErrorCode.java
+  arena-login/src/test/java/com/arena/login/controller/FacilityProxyTest.java
+  arena-ui/e2e/specs/badminton-play.spec.ts
+  arena-ui/e2e/specs/dashboard-alerts-customers.spec.ts
+  arena-ui/e2e/specs/dashboard.spec.ts
+  arena-ui/e2e/specs/facility-setup.spec.ts
+  arena-ui/scripts/test-session-checkout.mjs
+  arena-ui/src/app/app.routes.ts
+  arena-ui/src/app/facilities/facility-api.service.ts
+  arena-ui/src/app/facilities/facility-resources.component.html
+  arena-ui/src/app/facilities/facility-resources.component.ts
+  arena-ui/src/app/features.ts
+  arena-ui/src/app/play/court-visual.component.ts
+  arena-ui/src/app/play/play-api.service.ts
+  arena-ui/src/app/play/play-management.component.html
+  arena-ui/src/app/play/play-management.component.scss
+  arena-ui/src/app/play/play-management.component.ts
+  arena-ui/src/app/sessions/running-dashboard.component.html
+  arena-ui/src/app/sessions/running-dashboard.component.scss
+  arena-ui/src/app/sessions/running-dashboard.component.ts
+  arena-ui/src/app/sessions/running-sessions.service.ts
+  arena-ui/src/app/sidebar/sidebar.component.ts
+  docs/api/COVERAGE.md
+  docs/api/arenaops-core-openapi.yaml
+  docs/api/arenaops-login-openapi.yaml
+  docs/api/core-source-review.json
+  docs/api/login-source-review.json
+
+4. Database migration
+
+New additive Liquibase changeset: R1_20_play_operations/01-play-operations.xml.
+
+Adds optional academy_play_area.surface_type. Adds session type, agreed amount, pricing snapshot, overtime policy snapshot, customer/series/membership references, membership coverage and reserved credit minutes to academy_running_session. Creates play_policy, play_rate_rule, play_series, play_membership and play_credit_entry, with foreign keys, balance checks and lookup indexes. Existing rows and finalized prices are preserved; legacy sessions are not repriced or destructively backfilled.
+
+The migration was applied to a disposable PostgreSQL 16 database, followed by Hibernate schema validation and the existing facility integration tests. Development Core must have Liquibase enabled for this changeset to apply when starting the updated application. No SIT or production database was changed.
+
+5. API endpoints
+
+New shared operations under /api/academy/play:
+  GET    /sports/{id}
+  PUT    /sports/{id}/policy
+  POST   /sports/{id}/rates
+  DELETE /rates/{id}
+  POST   /facilities/{id}/quote
+  GET    /sports/{id}/calendar?date=YYYY-MM-DD
+  POST   /series                          (UUID Idempotency-Key)
+  PUT    /series/{id}/future              (UUID Idempotency-Key)
+  POST   /series/{id}/cancel-future?from=YYYY-MM-DD
+  GET    /memberships/eligible?sportId={id}
+  GET    /memberships
+  POST   /memberships                     (UUID Idempotency-Key)
+  POST   /memberships/{id}/payments       (UUID Idempotency-Key)
+
+New lifecycle operations:
+  POST   /api/academy/running-sessions/{id}/extend
+  PUT    /api/academy/running-sessions/{id}/reservation
+
+Existing facility configuration accepts surfaceType. Existing session/reservation endpoints support duration, customer and membership context as applicable. Stop quotes return the captured pricing/overtime breakdown and membership coverage. Session views include court surface and booking context. The login gateway preserves safe recurring-conflict dates and idempotency headers. Reviewed Core and Login OpenAPI specifications and source manifests are updated.
+
+6. UI implementation
+
+Use the existing Dashboard for live courts and shared checkout. Use Bookings & Memberships in the workspace menu for the calendar, recurring reservations and memberships. Owners also see Pricing and Settings. Membership finances follow the existing Owner / FULL_OPERATIONS Manager permission; ordinary sport operators receive only eligible credit labels/balances. Staff calendar responses exclude session financial fields. Both existing light and green/yellow dark themes remain supported.
+
+7. Automated validation
+
+Core: 397 tests discovered, 358 passed, 39 environment-gated tests skipped.
+Login gateway: 43 tests passed.
+Angular unit tests: 219 passed.
+Browser coverage: 124 distinct desktop/tablet scenarios passed across the final runs, including 390px mobile viewport checks. The new badminton group contains 8 scenarios across two browser projects; the dashboard regression group contains 58 and the sport/facility regression group contains 58.
+PostgreSQL: 9 migration/facility integration tests and 12 shared play integration tests passed. The latter covers booking and credit concurrency, recurring allocation/rollback, credit reservation/consumption/release, payment replay, tenant/role isolation, early completion, expiry occupancy and extension conflicts.
+Pricing tests cover peak/off-peak periods, weekends, court precedence, crossed periods/midnight, free grace, per-minute/block overtime and historical snapshots.
+Angular production build, E2E type checking, OpenAPI structural/source review validation and git diff whitespace checks passed.
+
+Useful commands from the arenaops repository:
+  mvn -o -f arena-core/pom.xml test
+  mvn -o -f arena-login/pom.xml test
+  npm --prefix arena-ui test
+  npm --prefix arena-ui run build
+  npm --prefix arena-ui run e2e:typecheck
+
+Browser tests run from arena-ui using Playwright and the existing local preview fixture server. PostgreSQL tests require the documented disposable local database environment variables; they do not target a normal development database. The temporary validation container was removed after the tests.
+
+8. Manual local testing
+
+Start local PostgreSQL and Keycloak using the infrastructure repository's dev helper and correct ARENAOPS_APPLICATION_ROOT. Run Core and Login with the dev profile, then arena-ui with npm run start:dev. Use the existing local application-dev.yaml configuration; ensure Core Liquibase is enabled before starting so the new additive migration runs.
+
+Sign in as an owner. Enable Badminton with Play & Facility Access in Sports & Activities. In Facilities & Resources create two courts, set positive hourly rates and name one Wooden and the other Synthetic. Verify the drawings on the live floor in both themes and on mobile.
+
+Set a 30-minute reservation grid, operating hours and five-minute grace in Bookings & Memberships > Settings. Configure per-minute or block overtime and peak/weekend/court pricing rules. Preview a booking across a rate boundary.
+
+Create a future reservation, then start an open walk-in before it and check the available time/warning. Try extending into that reservation; it must fail. Stop manually through shared checkout. Start a fixed-duration session, verify the estimate/countdown and that expiry shows overtime while the court remains occupied. Stop early on another fixed session and confirm the full booked charge remains.
+
+Create a fixed-court recurring series, introduce one conflicting occurrence and verify that the full series is rejected with conflict dates. Retry with flexible allocation and confirm another eligible court is used. Modify/cancel a single occurrence, then modify/cancel future occurrences and inspect retained history.
+
+Activate a fixed-slot membership and verify its calendar allocations. Activate a 120-minute credit membership, record a partial/full purchase payment and reserve a 60-minute session using that membership. Cancel to verify credit release, then check in another reservation and stop it to verify consumption. Try concurrent or oversized credit bookings and expired validity; they must fail without negative balances.
+
+Sign in as staff and as a different tenant to verify restricted finances and isolation. Complete a normal snooker start/pause/resume/stop/settlement workflow and confirm legacy behavior.
+
+9. Assumptions and limitations
+
+Defaults are 30-minute slots, five free grace minutes and no additional overtime charge. Existing public-site operating hours are reused when available; otherwise the default is 06:00 to 23:00 in the academy timezone. Owner changes affect new snapshots; existing confirmed reservations and finalized bills retain saved pricing/policies. Unspecified court surfaces render as synthetic.
+
+Operating hours use one same-day opening/closing window. Weekly pricing windows do not span midnight; split such rules by day. Recurrence is limited to at most a year and conflicts are never silently skipped.
+
+Credit-funded reservations and walk-ins have a fixed duration so minutes can be reserved safely. Unextended overtime uses the snapshotted monetary overtime policy; staff extensions can reserve additional available credits. Membership activation and payment status are separate, so activation can precede recorded payment.
+
+Badminton play requires manual completion; pause controls are retained for legacy snooker. Open-ended physical occupancy is conservative when creating additional future bookings, and never authorizes overlap with another reservation.
+
+Existing no-charge reservation cancellation/expiry behavior is retained. Reserved credit minutes are returned on cancellation/expiry; paid membership purchases are not automatically refunded. New monetary refund, cancellation-fee and no-show policies remain product decisions, as requested.
+
+Browser tests use API fixtures. Backend tests include real PostgreSQL, but an authenticated browser smoke test against the user's live local Keycloak realm remains a manual step.
+
+10. Pending items and blockers
+
+No implementation blocker remains. Apply the migration to the intended local development database by starting updated Core with Liquibase enabled, and perform the authenticated local smoke test above. No automatic SIT/production deployment was performed. Coaching, student features, equipment, public booking portals, WhatsApp and the other explicitly excluded features were not added.

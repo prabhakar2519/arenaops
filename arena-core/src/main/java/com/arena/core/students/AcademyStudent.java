@@ -23,6 +23,12 @@ public class AcademyStudent {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
+  private Long customerId;
+  private String category;
+  private String guardianRelationship;
+  private java.time.Instant guardianConsentAt;
+  private String guardianConsentBy;
+
   @Version
   private Long version;
 

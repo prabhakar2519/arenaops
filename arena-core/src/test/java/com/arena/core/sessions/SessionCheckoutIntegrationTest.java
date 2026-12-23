@@ -37,9 +37,9 @@ class SessionCheckoutIntegrationTest {
  @EnableJpaRepositories(basePackages={"com.arena.core.sessions","com.arena.core.billing","com.arena.core.checkin","com.arena.core.publicclub"},excludeFilters=@ComponentScan.Filter(type=FilterType.ASSIGNABLE_TYPE,classes={BillingOrderRepository.class,BillingAttemptRepository.class}))
  static class Config {
   @Bean javax.sql.DataSource dataSource(){return new DriverManagerDataSource("jdbc:h2:mem:checkout;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=5000","sa","");}
-  @Bean LocalContainerEntityManagerFactoryBean entityManagerFactory(javax.sql.DataSource ds){var f=new LocalContainerEntityManagerFactoryBean();f.setDataSource(ds);f.setManagedTypes(org.springframework.orm.jpa.persistenceunit.PersistenceManagedTypes.of(AcademyRunningSession.class.getName(),SessionStopQuote.class.getName(),SessionDiscountRequest.class.getName(),AcademyPayment.class.getName(),AcademyFeeCharge.class.getName(),AcademyPaymentAllocation.class.getName(),AcademySport.class.getName(),AcademyPlayArea.class.getName(),com.arena.core.checkin.FacilityQrChallenge.class.getName(),com.arena.core.checkin.FacilityCustomerCheckin.class.getName(),com.arena.core.checkin.FacilityPermanentQr.class.getName(),com.arena.core.checkin.FacilityMobileLimit.class.getName(),com.arena.core.publicclub.ClubPublicSite.class.getName(),com.arena.core.publicclub.ClubPublicSlug.class.getName(),com.arena.core.publicclub.ClubCustomer.class.getName(),com.arena.core.publicclub.ClubCustomerVisit.class.getName(),com.arena.core.publicclub.ClubReservationRequest.class.getName()));f.setJpaVendorAdapter(new HibernateJpaVendorAdapter());f.setJpaPropertyMap(Map.of("hibernate.hbm2ddl.auto","create-drop","hibernate.physical_naming_strategy","org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy"));return f;}
+  @Bean LocalContainerEntityManagerFactoryBean entityManagerFactory(javax.sql.DataSource ds){var f=new LocalContainerEntityManagerFactoryBean();f.setDataSource(ds);f.setManagedTypes(org.springframework.orm.jpa.persistenceunit.PersistenceManagedTypes.of(com.arena.core.training.TrainingHoliday.class.getName(),com.arena.core.training.TrainingSession.class.getName(),com.arena.core.training.BatchSchedule.class.getName(),com.arena.core.training.TrainingBatch.class.getName(),AcademyRunningSession.class.getName(),SessionStopQuote.class.getName(),SessionDiscountRequest.class.getName(),AcademyPayment.class.getName(),AcademyFeeCharge.class.getName(),AcademyPaymentAllocation.class.getName(),AcademySport.class.getName(),AcademyPlayArea.class.getName(),com.arena.core.checkin.FacilityQrChallenge.class.getName(),com.arena.core.checkin.FacilityCustomerCheckin.class.getName(),com.arena.core.checkin.FacilityPermanentQr.class.getName(),com.arena.core.checkin.FacilityMobileLimit.class.getName(),com.arena.core.publicclub.ClubPublicSite.class.getName(),com.arena.core.publicclub.ClubPublicSlug.class.getName(),com.arena.core.publicclub.ClubCustomer.class.getName(),com.arena.core.publicclub.ClubCustomerVisit.class.getName(),com.arena.core.publicclub.ClubReservationRequest.class.getName()));f.setJpaVendorAdapter(new HibernateJpaVendorAdapter());f.setJpaPropertyMap(Map.of("hibernate.hbm2ddl.auto","create-drop","hibernate.physical_naming_strategy","org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy"));return f;}
   @Bean PlatformTransactionManager transactionManager(EntityManagerFactory emf){return new JpaTransactionManager(emf);}
-  @Bean AcademyAuthorization authorization(){var a=mock(AcademyAuthorization.class);when(a.actor(any())).thenAnswer(i->ACTOR.get());when(a.owner(any())).thenAnswer(i->{if(!ACTOR.get().owner())throw new ArenaOpsException(com.arena.core.exception.ErrorCode.ACCESS_DENIED);return ACTOR.get();});return a;}
+  @Bean AcademyAuthorization authorization(){var a=mock(AcademyAuthorization.class);when(a.actor(any())).thenAnswer(i->ACTOR.get());when(a.floor(any(),org.mockito.ArgumentMatchers.anyString())).thenAnswer(i->{if(!ACTOR.get().can(i.getArgument(1)))throw new ArenaOpsException(com.arena.core.exception.ErrorCode.ACCESS_DENIED);return ACTOR.get();});when(a.owner(any())).thenAnswer(i->{if(!ACTOR.get().owner())throw new ArenaOpsException(com.arena.core.exception.ErrorCode.ACCESS_DENIED);return ACTOR.get();});return a;}
   @Bean AcademyStaffRepository staff(){return mock(AcademyStaffRepository.class);}
   @Bean AcademySportRepository sports(){var r=mock(AcademySportRepository.class);var s=new AcademySport();s.setId(11L);s.setAcademyId(1L);s.setName("Snooker");s.setCatalogueCode("SNOOKER");s.setActive(true);s.setSessions(true);when(r.findById(11L)).thenReturn(Optional.of(s));when(r.findByAcademyIdOrderByName(1L)).thenReturn(List.of(s));return r;}
   @Bean CustomerRepository customers(){return mock(CustomerRepository.class);}
@@ -92,7 +92,39 @@ class SessionCheckoutIntegrationTest {
   var manager=actor(3L,"MANAGER");ACTOR.set(manager);assertFalse(historyRow().financialVisible());manager.membership().setManagerAccess("FULL_OPERATIONS");assertTrue(historyRow().financialVisible());ACTOR.set(owner);assertTrue(historyRow().financialVisible());
  }
  SessionView historyRow(){return lifecycle.history(JWT,LocalDate.now().minusDays(2),LocalDate.now().plusDays(1),null,null,0,25).getContent().get(0);}
+ @Test void staffShiftHandoverKeepsStarterStopperAndCollectorSeparate(){
+  // Madhu (user2) started the session; Joseph (user3) stops it unsettled; Rahul (user4) collects later.
+  var s=running();var joseph=actor(3L,"STAFF");var rahul=actor(4L,"STAFF");
+  ACTOR.set(joseph);var q=frozen(s);var stopped=lifecycle.stop(JWT,s.getId(),new Stop(BigDecimal.ZERO,BigDecimal.ZERO,null,false,true,q.token(),null));
+  assertEquals("UNCONFIRMED",stopped.status());assertEquals("user2",stopped.startedBy());assertEquals("user3",stopped.stoppedBy());
+  ACTOR.set(rahul);var settled=lifecycle.settle(JWT,s.getId(),new BigDecimal("100"),"CASH",null);
+  assertEquals("STOPPED",settled.status());assertEquals("user3",settled.stoppedBy());
+  var recorded=payments.findByAcademyIdAndSessionIdOrderByRecordedAtAsc(1L,s.getId());assertEquals(1,recorded.size());assertEquals("user4",recorded.get(0).getRecordedBy());
+  @SuppressWarnings("unchecked") var mine=(java.util.Map<String,BigDecimal>)lifecycle.collections(JWT).get("mine");eq("100",mine.get("cash"));
+  assertFalse(lifecycle.collections(JWT).containsKey("team"),"Other collectors stay hidden without TEAM_COLLECTIONS");
+  ACTOR.set(joseph);@SuppressWarnings("unchecked") var josephMine=(java.util.Map<String,BigDecimal>)lifecycle.collections(JWT).get("mine");eq("0",josephMine.get("total"));
+  ACTOR.set(owner);assertEquals(1,((java.util.List<?>)lifecycle.collections(JWT).get("team")).size());
+ }
+ @Test void ownerRevokedCollectionLeavesStaffAbleToStopOnlyAsUnsettled(){
+  var s=running();worker.membership().setOperationsCustomized(true);worker.membership().getPermissions().addAll(Set.of("SESSION_STOP"));
+  ACTOR.set(worker);var q=frozen(s);assertThrows(ArenaOpsException.class,()->stop(s,q,"0","100"));
+  var stopped=lifecycle.stop(JWT,s.getId(),new Stop(BigDecimal.ZERO,BigDecimal.ZERO,null,false,true,q.token(),null));assertEquals("UNCONFIRMED",stopped.status());
+  assertThrows(ArenaOpsException.class,()->lifecycle.settle(JWT,s.getId(),new BigDecimal("100"),"CASH",null));
+  assertTrue(lifecycle.dashboard(JWT).unsettled().isEmpty(),"Unsettled bills are hidden once VIEW_UNSETTLED is revoked");
+  assertTrue(payments.findByAcademyIdAndSessionIdOrderByRecordedAtAsc(1L,s.getId()).isEmpty());
+ }
+ @Test void staffHistoryIsLimitedToTodayUnlessExtendedHistoryIsGranted(){
+  tx.executeWithoutResult(t->{var old=new AcademyRunningSession();old.setAcademyId(1L);old.setSportId(11L);old.setFacilityId(1L);old.setStartedBy("user2");old.setPlayerName("Earlier customer");old.setStartedAt(LocalDateTime.now(ZoneId.of("Asia/Kolkata")).minusDays(3));old.setEndedAt(old.getStartedAt().plusMinutes(30));old.setStoppedAt(old.getEndedAt());old.setStatus("STOPPED");old.setRatePerHour(new BigDecimal("3600"));old.setTotalAmount(new BigDecimal("100"));old.setPaidAmount(new BigDecimal("100"));sessions.saveAndFlush(old);});
+  var from=LocalDate.now(ZoneId.of("Asia/Kolkata")).minusDays(5);var to=LocalDate.now(ZoneId.of("Asia/Kolkata"));
+  ACTOR.set(owner);assertEquals(1,lifecycle.history(JWT,from,to,null,null,0,25).getTotalElements());
+  ACTOR.set(worker);assertEquals(0,lifecycle.history(JWT,from,to,null,null,0,25).getTotalElements());
+  worker.membership().setOperationsCustomized(true);worker.membership().getPermissions().add("HISTORY_EXTENDED");
+  assertEquals(1,lifecycle.history(JWT,from,to,null,null,0,25).getTotalElements());
+ }
  @Test void exportOpensAsXlsxAndEnforcesRoleColumnsAndNumericTypes() throws Exception {var s=running();stop(s,frozen(s),"10","50");
+  // Operational staff cannot export by default; an owner grant enables the role-restricted workbook.
+  ACTOR.set(worker);assertThrows(ArenaOpsException.class,()->lifecycle.historyWorkbook(JWT,LocalDate.now().minusDays(2),LocalDate.now().plusDays(1),null,null));
+  worker.membership().setOperationsCustomized(true);worker.membership().getPermissions().add("HISTORY_EXPORT");
   for(var actor:List.of(owner,worker)){ACTOR.set(actor);byte[] bytes=lifecycle.historyWorkbook(JWT,LocalDate.now().minusDays(2),LocalDate.now().plusDays(1),null,null);assertEquals('P',bytes[0]);assertEquals('K',bytes[1]);try(var book=new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(bytes))){var sheet=book.getSheetAt(0);var r=sheet.getRow(1);assertEquals(org.apache.poi.ss.usermodel.CellType.NUMERIC,r.getCell(3).getCellType());assertEquals(org.apache.poi.ss.usermodel.CellType.NUMERIC,r.getCell(5).getCellType());assertEquals("[h]:mm:ss",r.getCell(5).getCellStyle().getDataFormatString());assertEquals(100,r.getCell(7).getNumericCellValue());if(actor.owner()){assertEquals(15,sheet.getRow(0).getLastCellNum());assertEquals(10,r.getCell(8).getNumericCellValue());}else{assertEquals(10,sheet.getRow(0).getLastCellNum());assertEquals("Bill Paid",sheet.getRow(0).getCell(8).getStringCellValue());assertEquals("Unpaid",r.getCell(8).getStringCellValue());}}
   }
  }

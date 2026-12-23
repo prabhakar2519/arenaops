@@ -32,4 +32,33 @@
     <include file="db/changelog/features/R1_17_facility_checkin/01-checkin.xml"/>
     <include file="db/changelog/features/R1_18_public_clubs/01-public-clubs.xml"/>
     <include file="db/changelog/features/R1_19_long_running_sessions/01-long-running-sessions.xml"/>
+    <include file="db/changelog/features/R1_20_play_operations/01-play-operations.xml"/>
+  <include file="features/R1_21_common_academy/01-common-academy.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_22_smart_attendance/01-smart-attendance.xml" relativeToChangelogFile="true"/>
+  <include file="features/R1_23_shared_operations/operations.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_24_owner_dashboard/dashboard.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_25_coach_workspace/coach.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_26_student_migration/students.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_27_training_workspace/training.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_27_training_workspace/02-internal-allocation-rate.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_28_membership_eligibility/01-membership-eligibility.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_29_training_membership/01-training-membership.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_30_plan_entitlements/01-optional-entitlements.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_31_finance/01-foundation.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_31_finance/02-billing.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_31_finance/03-collections.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_31_finance/04-recovery.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_31_finance/05-controls.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_31_finance/06-cash.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_31_finance/07-exports.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_31_finance/08-source-scope.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_31_finance/09-account-credit.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_31_finance/10-receipt-links.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_31_finance/11-export-snapshots.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_31_finance/12-control-review.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_32_command_centre/01-intelligence.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_33_public_website/01-website.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_34_overview_display/01-display-options.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_34_live_floor/01-timing.xml" relativeToChangelogFile="true"/>
+ <include file="features/R1_35_staff_workspace/01-operations-permissions.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
