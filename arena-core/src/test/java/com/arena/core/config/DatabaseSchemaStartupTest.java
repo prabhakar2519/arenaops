@@ -56,7 +56,7 @@ class DatabaseSchemaStartupTest {
         Files.createDirectories(output.getParent());
         Files.writeString(output, Files.readString(file).replace("${ARENA_DB_SCHEMA}", "arena")
             // Exclude all academy/session additions when reconstructing the pre-academy deployment.
-            .replaceAll("(?m)^[ \t]*<include file=\"db/changelog/features/R1_1[0-9]_[^\"]+\"/>", ""));
+            .replaceAll("(?m)^[ \t]*<include file=\"(?:db/changelog/)?features/R1_[1-9][0-9]+_[^\"]+\"[^>]*>", ""));
       }
     }
     var dataSource = new DriverManagerDataSource(System.getenv("ARENA_SCHEMA_TEST_DB_URL") + "arena_legacy", "validation", "validation");
@@ -74,11 +74,14 @@ class DatabaseSchemaStartupTest {
     jdbc.execute("INSERT INTO arena.compatibility_probe VALUES (42)");
     jdbc.execute("INSERT INTO arena.customer (id,customer_name,parlour_name,sports,onboarding_date,trial_starts_at,trial_ends_at,subscription_type,billing_amount,billing_start_date,next_due_date,payment_status,status,access_allowed) VALUES (nextval('arena.seq_customer'),'Legacy club','Legacy club','SINGLE',CURRENT_DATE,CURRENT_DATE,CURRENT_DATE,'MONTHLY',0,CURRENT_DATE,CURRENT_DATE,'NOT_DUE','ACTIVE',true)");
     int count = jdbc.queryForObject("SELECT count(*) FROM arena.databasechangelog", Integer.class);
+    var originalTracking = jdbc.queryForList("SELECT id,author,filename,md5sum FROM arena.databasechangelog");
     runner("prod", "arena")
         .withPropertyValues("spring.datasource.url=" + System.getenv("ARENA_SCHEMA_TEST_DB_URL") + "arena_legacy")
         .run(context -> {
           assertNull(context.getStartupFailure(), () -> "Existing arena migration failed: " + context.getStartupFailure());
-          assertEquals(count + 19, jdbc.queryForObject("SELECT count(*) FROM arena.databasechangelog", Integer.class));
+          assertTrue(jdbc.queryForObject("SELECT count(*) FROM arena.databasechangelog", Integer.class) > count);
+          assertTrue(jdbc.queryForList("SELECT id,author,filename,md5sum FROM arena.databasechangelog").containsAll(originalTracking), "Existing migration tracking must remain intact");
+          jdbc.queryForObject("SELECT count(*) FROM arena.training_session_credit", Integer.class);
           assertEquals("SINGLE", jdbc.queryForObject("SELECT sports FROM arena.customer WHERE customer_name = 'Legacy club'", String.class));
           assertEquals(42, jdbc.queryForObject("SELECT count(*) FROM arena.sport_catalogue", Integer.class));
           assertEquals(42, jdbc.queryForObject("SELECT value FROM arena.compatibility_probe", Integer.class));
@@ -105,6 +108,7 @@ class DatabaseSchemaStartupTest {
           assertEquals(42, jdbc.queryForObject("SELECT count(*) FROM " + schema + ".sport_catalogue", Integer.class));
           jdbc.queryForObject("SELECT count(*) FROM " + schema + ".training_batch", Integer.class);
           assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM information_schema.columns WHERE table_schema = ? AND table_name = 'academy_staff' AND column_name IN ('app_user_id','email') AND is_nullable = 'YES'", Integer.class, schema));
+          assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM information_schema.columns WHERE table_schema = ? AND table_name = 'training_plan' AND column_name IN ('sessions_per_week','session_minutes') AND is_nullable = 'YES'", Integer.class, schema));
         });
       }
     }

@@ -1,5 +1,5 @@
 <section class="billing" aria-labelledby="billing-title">
-  <h1 id="billing-title">Subscription &amp; Billing</h1>
+  <header class="fusion-identity"><h1 id="billing-title">Subscription &amp; Billing</h1></header>
   <p *ngIf="busy" role="status">Loading billing details…</p>
   <div *ngIf="error" role="alert" class="error">{{ error }} <button (click)="reload()" [disabled]="busy">Refresh</button></div>
   <ng-container *ngIf="overview as v">

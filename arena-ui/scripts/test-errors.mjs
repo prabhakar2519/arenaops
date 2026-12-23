@@ -50,7 +50,7 @@ test('server field errors mark the matching form control invalid and edits clear
 test('HTTP interceptor normalizes errors and publishes one readable outage notification', async () => {
   const injector = createEnvironmentInjector([ApiNotifications]);
   try {
-    const response = runInInjectionContext(injector, () => apiErrorInterceptor(new HttpRequest('GET', '/api/customers'),
+    const response = runInInjectionContext(injector, () => apiErrorInterceptor(new HttpRequest('GET', '/api/customers?search=private-name'),
       () => throwError(() => new HttpErrorResponse({ status: 503, error: 'internal-host:7701' }))));
     await assert.rejects(firstValueFrom(response), error => {
       assert.equal(error.error.errorCode, 'SERVICE_UNAVAILABLE');
@@ -58,6 +58,7 @@ test('HTTP interceptor normalizes errors and publishes one readable outage notif
       return true;
     });
     assert.equal(injector.get(ApiNotifications).error().errorCode, 'SERVICE_UNAVAILABLE');
+    assert.equal(injector.get(ApiNotifications).error().requestPath, '/api/customers');
     injector.get(ApiNotifications).dismiss();
     assert.equal(injector.get(ApiNotifications).error(), null);
   } finally { injector.destroy(); }
@@ -85,3 +86,12 @@ test('unavailable email check blocks submission with a retryable error', async (
   assert.equal(control.hasError('emailCheckFailed'), true);
   assert.equal(control.invalid, true);
 });
+
+for (const code of ["RECORD_CHANGED", "CONCURRENT_UPDATE", "RECORD_SAVE_REJECTED", "REQUEST_ALREADY_USED", "IDENTITY_MATCH_AMBIGUOUS", "MEMBERSHIP_CREDITS_INSUFFICIENT", "FACILITY_TIME_UNAVAILABLE", "PRICE_CHANGED", "REFUND_QUOTE_CHANGED", "RESERVATION_CHANGED", "CHECKIN_ALREADY_HANDLED", "CHECKIN_ALREADY_PENDING", "DISCOUNT_ALREADY_REQUESTED", "DISCOUNT_REVIEW_CHANGED", "DISCOUNT_SELF_APPROVAL", "DISCOUNT_BALANCE_CHANGED", "BILLING_ORDER_PENDING", "TRAINING_ALREADY_ASSIGNED", "TRAINING_BATCH_FULL", "TRAINING_TRANSFER_OVERLAP", "TRAINING_MAKEUP_EXISTS", "TRAINING_COMPENSATION_EXISTS", "TRAINING_SAFETY_CAPACITY", "FACILITY_INACTIVE", "TRAINING_CAPACITY_BELOW_ENROLLMENT", "FACILITY_CODE_EXISTS", "INVITATION_ALREADY_SENT", "CREDENTIAL_ALREADY_REGISTERED", "CREDENTIAL_ALREADY_ACTIVE", "DEVICE_IDENTIFIER_EXISTS", "STUDENT_CUSTOMER_EXISTS", "MIGRATION_REVIEW_CHANGED", "TRAINING_PLAN_CHANGED", "MEMBERSHIP_ASSIGNMENT_MISMATCH", "PRICING_RULE_OVERLAP", "TRAINING_BATCH_CODE_EXISTS", "STUDENT_CODE_EXISTS"]) {
+  test(`conflict code ${code} has its own safe recovery message`, () => {
+    const result=apiError(new HttpErrorResponse({status:409,error:{errorCode:code,description:'private SQL password=secret'}}));
+    assert.equal(result.errorCode,code);
+    assert.notEqual(result.description,apiError(new HttpErrorResponse({status:409})).description);
+    assert.doesNotMatch(result.description,/private SQL|password=secret|conflicts with existing data/);
+  });
+}

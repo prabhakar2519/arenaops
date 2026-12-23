@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="25-coach-workspace" author="arenaops">
+  <sql>
+   CREATE TABLE academy_staff_permission (staff_id BIGINT NOT NULL REFERENCES academy_staff(id), permission VARCHAR(255) NOT NULL, PRIMARY KEY(staff_id,permission));
+   ALTER TABLE attendance_settings ADD COLUMN verification_policy VARCHAR(16) NOT NULL DEFAULT 'INDIVIDUAL';
+   ALTER TABLE attendance_settings ALTER COLUMN verification_policy SET DEFAULT 'SMART';
+   ALTER TABLE attendance_settings ADD COLUMN station_mode VARCHAR(24) NOT NULL DEFAULT 'SELF_SERVICE';
+   ALTER TABLE attendance_settings ADD COLUMN station_reset_seconds INTEGER NOT NULL DEFAULT 4;
+   ALTER TABLE training_session ADD COLUMN verification_policy VARCHAR(16);
+   UPDATE training_session SET verification_policy='INDIVIDUAL';
+   ALTER TABLE training_session ADD COLUMN training_started_at TIMESTAMP;
+   ALTER TABLE training_session ADD COLUMN training_ended_at TIMESTAMP;
+   ALTER TABLE attendance_settings ADD CONSTRAINT attendance_policy_check CHECK(verification_policy IN ('AUTO','INDIVIDUAL','SMART'));
+   ALTER TABLE training_session ADD CONSTRAINT session_policy_check CHECK(verification_policy IN ('AUTO','INDIVIDUAL','SMART'));
+  </sql>
+ </changeSet>
+ <changeSet id="25-training-execution-state" author="arenaops">
+  <sql>
+   ALTER TABLE training_session DROP CONSTRAINT IF EXISTS training_session_status_check;
+   ALTER TABLE training_session ADD CONSTRAINT training_session_status_check CHECK(status IN ('SCHEDULED','RUNNING','CANCELLED','COMPLETED'));
+   ALTER TABLE attendance_settings ADD CONSTRAINT station_reset_check CHECK(station_reset_seconds BETWEEN 2 AND 30);
+  </sql>
+ </changeSet>
+</databaseChangeLog>

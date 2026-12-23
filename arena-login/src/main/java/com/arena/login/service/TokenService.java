@@ -151,6 +151,27 @@ public class TokenService {
         }
     }
 
+    /** Standard RP-Initiated Logout, initiated by the BFF without exposing the ID token to Angular. */
+    public void endIdentitySession(String idToken,String acceptedLoginRedirect) {
+        if(idToken==null||idToken.isBlank())throw new ArenaOpsException(ErrorCode.AUTHENTICATION_REQUIRED);
+        try {
+            java.net.URI login=java.net.URI.create(acceptedLoginRedirect==null?redirectUri:acceptedLoginRedirect);
+            String destination;
+            if("in.arenaops.app".equals(login.getScheme())&&"auth".equals(login.getHost())&&"/login/callback".equals(login.getPath()))destination="in.arenaops.app://auth/logout";
+            else {
+                if(!java.util.Set.of("http","https").contains(login.getScheme())||login.getHost()==null||login.getUserInfo()!=null)throw new IllegalArgumentException();
+                destination=new java.net.URI(login.getScheme(),null,login.getHost(),login.getPort(),"/",null,null).toString();
+            }
+            var form=new LinkedMultiValueMap<String,String>();form.add("id_token_hint",idToken);form.add("client_id",clientId);form.add("post_logout_redirect_uri",destination);
+            var headers=new HttpHeaders();headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+            var response=restTemplate.postForEntity(serverUrl+"/realms/"+realm+"/protocol/openid-connect/logout",new HttpEntity<>(form,headers),Void.class);
+            // A redirect to the exact authorized destination proves Keycloak accepted the request,
+            // rather than serving another confirmation page or following an arbitrary redirect.
+            if(!response.getStatusCode().is3xxRedirection()||!java.net.URI.create(destination).equals(response.getHeaders().getLocation()))throw new ArenaOpsException(ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE);
+        } catch(ArenaOpsException e){throw e;}
+        catch(Exception e){throw new ArenaOpsException(ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE);}
+    }
+
     public UserInfo getUserInfoFromToken(String accessToken) {
         try {
             // Decode JWT token to extract user info

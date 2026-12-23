@@ -140,7 +140,7 @@ public class KeycloakService {
             RealmResource resource = keycloak.realm(realm);
             java.util.List<UserRepresentation> matches = resource.users().search(username, true).stream()
                     .filter(u -> username.equalsIgnoreCase(u.getUsername())).toList();
-            if (matches.size() > 1) throw new ArenaOpsException(ErrorCode.CONFLICT);
+            if (matches.size() > 1) throw new ArenaOpsException(ErrorCode.IDENTITY_MATCH_AMBIGUOUS);
             String id;
             if (!matches.isEmpty()) {
                 UserRepresentation existing = matches.get(0);
@@ -200,7 +200,7 @@ public class KeycloakService {
             var matches=resource.users().search(username,true).stream().filter(u->username.equalsIgnoreCase(u.getUsername())).toList();
             String id;
             if(!matches.isEmpty()) {
-                if(matches.size()!=1)throw new ArenaOpsException(ErrorCode.CONFLICT);
+                if(matches.size()!=1)throw new ArenaOpsException(ErrorCode.IDENTITY_MATCH_AMBIGUOUS);
                 var existing=resource.users().get(matches.get(0).getId()).toRepresentation();
                 var attrs=existing.getAttributes();
                 if(attrs==null || !java.util.List.of(academyId.toString()).equals(attrs.get("arenaAcademyId")) || !java.util.List.of(staffId.toString()).equals(attrs.get("arenaStaffId")) || !email.equalsIgnoreCase(existing.getEmail()) || existing.getServiceAccountClientId()!=null)

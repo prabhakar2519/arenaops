@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="finance-preserved-count-and-custody-review-12" author="arenaops">
+  <addColumn schemaName="${ARENA_DB_SCHEMA}" tableName="finance_cash_closing"><column name="reviewed_by" type="VARCHAR(255)"/><column name="reviewed_at" type="TIMESTAMP"/><column name="review_reason" type="VARCHAR(500)"/></addColumn>
+  <addColumn schemaName="${ARENA_DB_SCHEMA}" tableName="finance_cash_movement"><column name="acknowledgment_reason" type="VARCHAR(500)"/></addColumn>
+  <createIndex schemaName="${ARENA_DB_SCHEMA}" tableName="academy_payment" indexName="idx_finance_payment_corrections"><column name="academy_id"/><column name="original_payment_id"/><column name="correction_type"/></createIndex>
+ </changeSet>
+</databaseChangeLog>

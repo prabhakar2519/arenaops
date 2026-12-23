@@ -27,8 +27,13 @@ class OpenApiContractTest {
  @org.springframework.context.annotation.Profile("openapi-contract")
  @org.springframework.context.annotation.Configuration(proxyBeanMethods=false)
  @EnableAutoConfiguration(excludeName={"org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration","org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration","org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration","org.springframework.boot.autoconfigure.liquibase.LiquibaseAutoConfiguration","org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration","org.springframework.boot.autoconfigure.security.servlet.SecurityFilterAutoConfiguration","org.springframework.boot.autoconfigure.security.oauth2.resource.servlet.OAuth2ResourceServerAutoConfiguration","org.springframework.boot.autoconfigure.security.oauth2.client.servlet.OAuth2ClientAutoConfiguration"})
- @Import({OpenApiConfiguration.class,com.arena.core.facility.FacilityController.class,com.arena.core.controller.AdminCustomerController.class,com.arena.core.controller.AccessController.class,com.arena.core.controller.AppUserController.class,com.arena.core.controller.HomeController.class,com.arena.core.controller.RegistrationController.class,com.arena.core.profile.BusinessProfileController.class,com.arena.core.billing.BillingController.class,com.arena.core.billing.AcademyBillingController.class,com.arena.core.students.AcademyStudentController.class,com.arena.core.sessions.RunningSessionController.class,com.arena.core.sessions.SessionCheckoutController.class,com.arena.core.checkin.FacilityCheckinController.class,com.arena.core.publicclub.PublicClubController.class,com.arena.core.training.AttendanceController.class,com.arena.core.training.TrainingOperationsController.class,com.arena.core.training.StaffLoginController.class,com.arena.core.training.StaffRegistrationController.class,com.arena.core.training.AcademySetupController.class,com.arena.core.training.TrainingController.class})
+ @Import({com.arena.core.actions.ActionCentreController.class,com.arena.core.website.WebsiteController.class,com.arena.core.finance.FinanceController.class,com.arena.core.intelligence.TrainingCommandController.class,com.arena.core.presence.PresenceController.class,com.arena.core.admission.StudentAdmissionController.class,com.arena.core.migration.StudentMigrationController.class,com.arena.core.dashboard.OwnerDashboardController.class,com.arena.core.play.FacilityOperationsController.class,com.arena.core.training.SmartAttendanceController.class,com.arena.core.training.PublicAttendanceController.class,com.arena.core.training.TrainingAcademyController.class,com.arena.core.play.PlayController.class,OpenApiConfiguration.class,com.arena.core.facility.FacilityController.class,com.arena.core.controller.AdminCustomerController.class,com.arena.core.controller.AccessController.class,com.arena.core.controller.AppUserController.class,com.arena.core.controller.HomeController.class,com.arena.core.controller.RegistrationController.class,com.arena.core.profile.BusinessProfileController.class,com.arena.core.billing.BillingController.class,com.arena.core.billing.AcademyBillingController.class,com.arena.core.students.AcademyStudentController.class,com.arena.core.sessions.RunningSessionController.class,com.arena.core.sessions.SessionCheckoutController.class,com.arena.core.checkin.FacilityCheckinController.class,com.arena.core.publicclub.PublicClubController.class,com.arena.core.training.AttendanceController.class,com.arena.core.training.TrainingOperationsController.class,com.arena.core.training.StaffLoginController.class,com.arena.core.training.StaffRegistrationController.class,com.arena.core.training.AcademySetupController.class,com.arena.core.training.TrainingController.class})
  static class DocumentationOnly {}
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.dashboard.OwnerDashboardService mockDashboard;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.dashboard.DashboardNotifications mockNotifications;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.training.TrainingAcademyService academyManagement;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.play.FacilityOperations mockFacilityOperations;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.play.PlayOperations mockPlayOperations;
  @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.training.AcademyAuthorization mockAcademyAuthorization;
  @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.training.AcademyFacilityService mockAcademyFacilityService;
  @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.training.AcademySetupService mockAcademySetupService;
@@ -40,6 +45,8 @@ class OpenApiContractTest {
  @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.billing.AcademyBillingService mockAcademyBillingService;
  @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.students.AcademyStudentService mockAcademyStudentService;
  @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.training.AttendanceService mockAttendanceService;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.training.TrainingMembershipDirectory mockMembershipDirectory;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.training.TrainingMembershipBilling mockTrainingMembershipBilling;
  @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.training.TrainingOperationsService mockTrainingOperationsService;
  @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.sessions.RunningSessionService mockRunningSessionService;
  @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.sessions.SessionCheckoutService mockSessionCheckoutService;
@@ -56,6 +63,24 @@ class OpenApiContractTest {
  @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.training.StaffLoginService mockStaffLoginService;
  @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.training.TrainingService mockTrainingService;
  @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.training.StaffRegistrationService mockStaffRegistrations;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.admission.StudentAdmissionService mockAdmissions;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.admission.StudentDirectoryService mockDirectory;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.migration.StudentMigrationService mockMigrations;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.website.WebsiteService mockWebsiteService;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.finance.FinanceService documentationFinanceService;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.finance.FinanceBilling documentationFinanceBilling;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.finance.FinanceCollections documentationFinanceCollections;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.finance.FinanceRecovery documentationFinanceRecovery;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.finance.FinanceControls documentationFinanceControls;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.finance.FinanceCash documentationFinanceCash;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.finance.FinanceReconcile documentationFinanceReconcile;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.finance.FinanceReports documentationFinanceReports;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.finance.FinanceExports documentationFinanceExports;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.finance.FinanceCredits documentationFinanceCredits;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.finance.FinanceStatements documentationFinanceStatements;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.intelligence.TrainingCommandService documentationTrainingCommand;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.presence.PresenceService documentationPresence;
+ @org.springframework.test.context.bean.override.mockito.MockitoBean com.arena.core.actions.ActionCentreService mockActions;
  @Autowired MockMvc mvc;
  @Autowired @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mappings;
  @Test void swaggerUiAssetsAndYamlAreServedWithoutProxying()throws Exception{
@@ -72,7 +97,9 @@ class OpenApiContractTest {
   mappings.getHandlerMethods().forEach((mapping,handler)->{
    if(!handler.getBeanType().getPackageName().startsWith("com.arena.core")||handler.hasMethodAnnotation(Hidden.class))return;
    assertNotNull(handler.getMethodAnnotation(Operation.class),handler.toString());
-   for(String path:mapping.getPatternValues())for(var verb:mapping.getMethodsCondition().getMethods()){
+   for(String mappedPath:mapping.getPatternValues())for(var verb:mapping.getMethodsCondition().getMethods()){
+    // OpenAPI templates omit Spring's inline path-variable regular expressions.
+    String path=mappedPath.replaceAll("\\{([^}:]+):[^}]+}", "{$1}");
     var operation=tree.path("paths").path(path).path(verb.name().toLowerCase());assertFalse(operation.isMissingNode(),verb+" "+path);
     assertTrue(operation.hasNonNull("summary"));assertTrue(operation.hasNonNull("description"));assertTrue(operation.has("security"));assertTrue(operation.path("responses").has("500"));
     inventory.add(verb+" "+path);

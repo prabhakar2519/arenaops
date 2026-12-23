@@ -13,6 +13,18 @@ import static com.arena.core.training.TrainingRequests.*;
 @RestController @RequestMapping("/api/academy") @RequiredArgsConstructor
 public class TrainingController {
  private final TrainingService service;
+ @org.springframework.beans.factory.annotation.Autowired private AttendanceService attendanceWorkspace;
+ @io.swagger.v3.oas.annotations.Operation(summary="Read authorized student fee collection options",description="Requires COLLECT_FEES and assigned student scope, or academy management. Returns training membership amounts only.")
+ @GetMapping("/coaching/students/{id}/memberships") public Object coachingMemberships(@AuthenticationPrincipal Jwt j,@PathVariable Long id){return attendanceWorkspace.coachingMemberships(j,id);}
+ @io.swagger.v3.oas.annotations.Operation(summary="Read scoped coaching workspace",description="Assigned instructor or academy management. Reuses batches, schedules, permanent student identities and attendance. No contact details or financial records.")
+ @GetMapping("/coaching") public Object coaching(@AuthenticationPrincipal Jwt j,@RequestParam(required=false) java.time.LocalDate date){return attendanceWorkspace.coaching(j,date);}
+ @io.swagger.v3.oas.annotations.Operation(summary="Read current additional coaching permissions",description="Current academy membership. Empty permissions are the dedicated coach default; does not grant roles.")
+ @GetMapping("/coaching/permissions") public Object coachingPermissions(@AuthenticationPrincipal Jwt j){return attendanceWorkspace.coachingPermissions(j);}
+ @io.swagger.v3.oas.annotations.Operation(summary="Configure operational staff permissions",description="Owner only, current business. Customizes or resets an operational staff member's floor permissions (defaults apply until customized). Optimistic version check; records an audit event. Managers and owners are rejected.")
+ @PutMapping("/staff/{id}/operations-permissions") public Object operationsPermissions(@AuthenticationPrincipal Jwt j,@PathVariable Long id,@Valid @RequestBody SmartAttendanceContracts.OperationsPermissions r){return attendanceWorkspace.operationsPermissions(j,id,r);}
+ @io.swagger.v3.oas.annotations.Operation(summary="Configure staff coaching permissions",description="Owner only, current academy. Updates the existing staff membership permissions; records an audit event. Unknown permission keys are rejected.")
+ @PutMapping("/staff/{id}/coaching-permissions") public Object coachingPermissions(@AuthenticationPrincipal Jwt j,@PathVariable Long id,@Valid @RequestBody SmartAttendanceContracts.Permissions r){return attendanceWorkspace.coachingPermissions(j,id,r);}
+
  private Map<String,Object> page(Page<?> p) {
   return Map.of("content",p.getContent(),"totalElements",p.getTotalElements(),"totalPages",p.getTotalPages(),"number",p.getNumber(),"size",p.getSize());
  }

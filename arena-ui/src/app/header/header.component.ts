@@ -1,22 +1,36 @@
+import {ArenaFormsModule} from '../ui/standard/form-standard.module';
+import {NotificationCentreComponent} from '../command-centre/notification-centre.component';
+import {CommandCentreApi} from '../command-centre/command-centre.service';
+import {interval} from 'rxjs';
 import { DashboardInformationService } from '../sessions/dashboard-information.service';
 import { BusinessLogoComponent } from '../ui/business-logo.component';
 import { Component, OnInit, inject, DestroyRef, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router, NavigationEnd } from '@angular/router';
 import { AuthService } from '../services/auth';
+import { ThemeService } from '../services/theme';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
     selector: 'app-header',
     standalone: true,
-    imports: [CommonModule, RouterLink, BusinessLogoComponent], // Added CommonModule for *ngIf
+    imports:[ArenaFormsModule,CommonModule, RouterLink, BusinessLogoComponent,NotificationCentreComponent], // Added CommonModule for *ngIf
     templateUrl: './header.component.html',
     styleUrls: ['./header.component.scss']
 })
 export class HeaderComponent implements OnInit {
     auth = inject(AuthService);
+    readonly theme = inject(ThemeService);
     readonly information = inject(DashboardInformationService);
-    get canSeeNotifications():boolean {return this.auth.hasRole('OWNER')||this.auth.hasRole('MANAGER');}
+    get canSeeNotifications():boolean {return this.auth.hasRole('OWNER')||this.auth.hasRole('MANAGER')||this.auth.hasRole('INSTRUCTOR')||this.auth.hasRole('COACH');}
+    private commandCentre=inject(CommandCentreApi);
+    /** Assigned business role from the server workspace context; falls back to the signed-in role. */
+    roleLabel(role:string|undefined|null):string {
+        const business=this.commandCentre.contextValue()?.role;
+        const labels:Record<string,string>={OWNER:'Owner',FULL_MANAGER:'Operations Manager',MANAGER:'Manager',COACH:'Coach',INSTRUCTOR:'Coach',STAFF:'Staff',ADMIN:'Administrator',PLATFORM_ADMIN:'Administrator'};
+        const key=business||role||'';
+        return labels[key]||(key?key.charAt(0)+key.slice(1).toLowerCase():'');
+    }
     router = inject(Router);
     linkCopied = false;
     showBookingLinkPanel = false;
@@ -27,6 +41,7 @@ export class HeaderComponent implements OnInit {
     trainingIncomplete = false;
     @HostListener('window:focus') refreshBranding(){if(this.auth.isAuthenticated()&&!this.auth.hasRole('ADMIN'))this.auth.fetchBusinessBranding().subscribe({error:()=>this.auth.setBusinessBranding(null)});}
     ngOnInit(): void {
+        interval(15000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(()=>{if(!document.hidden&&!this.router.url.startsWith('/academy/overview')&&this.auth.isAuthenticated()&&this.canSeeNotifications)this.information.refresh();});
         this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(e=>{if(e instanceof NavigationEnd)this.refreshBranding();});
         this.auth.academyContext$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(context => {
             this.academyEligible = !!context?.eligible;
@@ -83,7 +98,7 @@ export class HeaderComponent implements OnInit {
     get homeTarget(): string {
         if (this.isPublicBookingPage) return this.router.url;
         if (this.auth.hasRole('ADMIN')) return '/admin';
-        return this.auth.isAuthenticated() ? '/academy/dashboard' : '/';
+        return this.auth.isAuthenticated() ? this.commandCentre.contextValue()?.landingPath||'/academy/dashboard' : '/';
     }
 
     get bookingLink(): string {
@@ -125,8 +140,12 @@ export class HeaderComponent implements OnInit {
         return sport === 'BADMINTON' ? currentUrl.startsWith('/badminton') : currentUrl.startsWith('/dashboard');
     }
 
-    logout() {
-        void this.auth.logout();
+    openWorkspaceMenu():void {window.dispatchEvent(new Event('arenaops-menu'));}
+
+    logout(event?:Event) {
+        const menu=(event?.currentTarget as HTMLElement|undefined)?.closest('details');
+        menu?.removeAttribute('open');menu?.querySelector('summary')?.focus();
+        this.auth.logout();
     }
 
     login() {

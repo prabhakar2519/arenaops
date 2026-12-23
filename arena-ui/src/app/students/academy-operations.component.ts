@@ -1,15 +1,23 @@
+import {BusinessMoneyPipe} from '../finance/finance.service';
+import {MembershipPaymentComponent} from '../training/memberships/membership-payment.component';
+import {MembershipRow,TrainingMembershipsService} from '../training/memberships/training-memberships.service';
+import {billingRequestId} from '../billing/billing.service';
+import {ArenaFormsModule} from '../ui/standard/form-standard.module';
+import {HttpClient} from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import {AuthService} from '../services/auth';
 import { ElementRef, ViewChild } from '@angular/core';
 import { BrowserQRCodeReader, IScannerControls } from '@zxing/browser';
 import { apiError } from '../api-error';
 import { AcademyOperationsService, AttendanceRow, BatchOption, Charge, CollectionSummary, SessionStudent, TrainingSession } from './academy-operations.service';
 import { Student } from './students.service';
 
-@Component({ selector: 'app-academy-operations', standalone: true, imports: [CommonModule, FormsModule], templateUrl: './academy-operations.component.html', styleUrl: './academy-operations.component.scss' })
+@Component({ selector: 'app-academy-operations', standalone: true, imports:[BusinessMoneyPipe,MembershipPaymentComponent,ArenaFormsModule,CommonModule, FormsModule,RouterLink], templateUrl: './academy-operations.component.html', styleUrl: './academy-operations.component.scss' })
 export class AcademyOperationsComponent implements OnInit {
+  private http=inject(HttpClient);trainingFees:any[]=[];membershipAmounts:Record<number,string>={};membershipMethods:Record<number,string>={};membershipKeys:Record<number,string>={};
   private readonly service = inject(AcademyOperationsService);
   private readonly route = inject(ActivatedRoute);
   @ViewChild('cameraVideo') cameraVideo?: ElementRef<HTMLVideoElement>;
@@ -23,10 +31,23 @@ export class AcademyOperationsComponent implements OnInit {
   roster: SessionStudent[] = [];
   selectedSessionId = 0; batchId = 0; studentId = 0; credential = ''; captureMethod: 'qr' | 'nfc' = 'qr'; manualStatus = 'PRESENT';
   summary: CollectionSummary | null = null; charges: Charge[] = []; chargeForm = { studentId: 0, batchId: null as number | null, description: 'Training fee', amount: '', dueDate: this.today };
+  paymentKey='';
   paymentCharge: Charge | null = null; paymentForm = { amount: '', paymentDate: this.today, method: 'CASH', reference: '', notes: '' };
   cameraActive = false;
 
+  loadTrainingFees(){if(!this.chargeForm.studentId){this.trainingFees=[];return;}this.http.get<any[]>(`/api/academy/admissions/${this.chargeForm.studentId}/training-fees`).subscribe({next:r=>this.trainingFees=r,error:e=>this.error=apiError(e).description});}
+  membershipPayment:MembershipRow|null=null;
+  membershipRetry:Record<number,{key:string;amount:number;method:string}>={};
+  private membershipApi=inject(TrainingMembershipsService);
+  private auth=inject(AuthService);
+  /** Student 360° is limited to owners and managers by its route guard. */
+  get canOpenStudent360(){return this.auth.hasRole('OWNER')||this.auth.hasRole('MANAGER');}
+  openMembershipPayment(row:any){this.error='';this.membershipPayment={membership:row.membership,studentCode:this.students.find(s=>s.id===this.chargeForm.studentId)?.studentCode,paid:row.paidAmount,outstanding:row.outstanding,paymentStatus:row.outstanding===0?'PAID':row.paidAmount>0?'PARTIAL':'UNPAID',validityStatus:'',sessionsRemaining:0};}
+  closeMembershipPayment(){if(!this.busy){this.membershipPayment=null;this.error='';}}
+  collectMembership(draft:{amount:number;method:string}){const row=this.membershipPayment;if(!row||this.busy||draft.amount<=0||draft.amount>row.outstanding)return;const id=row.membership.id;const retry=this.membershipRetry[id]||={key:billingRequestId(),...draft};this.busy=true;this.error='';this.membershipApi.pay(id,retry.amount,retry.method,retry.key).subscribe({next:()=>{this.busy=false;delete this.membershipRetry[id];this.membershipPayment=null;this.message='Training membership payment recorded.';this.loadTrainingFees();this.refresh();},error:e=>{this.busy=false;this.error=apiError(e).description;}});}
   ngOnInit(): void {
+    const id=Number(this.route.snapshot.queryParamMap.get('studentId'));if(Number.isSafeInteger(id)&&id>0){this.chargeForm.studentId=id;this.service.student(id).subscribe({next:s=>{if(!this.students.some(x=>x.id===id))this.students.push(s);},error:e=>this.error=apiError(e).description});this.loadTrainingFees();}
+
     this.route.data.subscribe(data => { this.section = data['section'] === 'collections' ? 'collections' : 'attendance'; this.refresh(); });
   }
 
@@ -58,10 +79,10 @@ export class AcademyOperationsComponent implements OnInit {
     this.loading = true; this.error = ''; this.message = '';
     if (this.section === 'attendance') {
       this.service.batches().subscribe({ next: value => this.batches = value.content, error: failure => this.error = apiError(failure).description });
-      this.service.students().subscribe({ next: value => this.students = value.content, error: failure => this.error = apiError(failure).description });
+      this.service.students().subscribe({ next: value => this.students = [...value.content,...this.students.filter(s=>!value.content.some(x=>x.id===s.id))], error: failure => this.error = apiError(failure).description });
       this.loadSessions();
     } else {
-      this.service.students().subscribe({ next: value => this.students = value.content, error: failure => this.error = apiError(failure).description });
+      this.service.students().subscribe({ next: value => this.students = [...value.content,...this.students.filter(s=>!value.content.some(x=>x.id===s.id))], error: failure => this.error = apiError(failure).description });
       this.service.batches().subscribe({ next: value => this.batches = value.content, error: failure => this.error = apiError(failure).description });
       this.service.summary().subscribe({ next: value => this.summary = value, error: failure => this.error = apiError(failure).description });
       this.service.charges().subscribe({ next: value => { this.charges = value; this.loading = false; }, error: failure => { this.error = apiError(failure).description; this.loading = false; } });
@@ -107,11 +128,11 @@ export class AcademyOperationsComponent implements OnInit {
     this.service.addCharge({ ...this.chargeForm, amount: Number(this.chargeForm.amount), batchId: this.chargeForm.batchId || null }).subscribe({ next: () => { this.busy = false; this.message = 'Fee charge recorded.'; this.refresh(); }, error: failure => { this.busy = false; this.error = apiError(failure).description; } });
   }
 
-  openPayment(charge: Charge): void { this.paymentCharge = charge; this.paymentForm = { amount: '', paymentDate: this.today, method: 'CASH', reference: '', notes: '' }; }
+  openPayment(charge: Charge): void { this.paymentKey='';this.paymentCharge = charge; this.paymentForm = { amount: '', paymentDate: this.today, method: 'CASH', reference: '', notes: '' }; }
   recordPayment(): void {
     if (!this.paymentCharge || !this.paymentForm.amount || this.busy) return;
     this.busy = true; this.error = '';
-    this.service.addPayment(this.paymentCharge.id, { ...this.paymentForm, amount: Number(this.paymentForm.amount) }).subscribe({ next: () => { this.busy = false; this.paymentCharge = null; this.message = 'Payment recorded.'; this.refresh(); }, error: failure => { this.busy = false; this.error = apiError(failure).description; } });
+    this.service.addPayment(this.paymentCharge.id, { ...this.paymentForm, amount: Number(this.paymentForm.amount) },this.paymentKey ||= billingRequestId()).subscribe({ next: () => { this.busy = false; this.paymentCharge = null; this.paymentKey=''; this.message = 'Payment recorded.'; this.refresh(); }, error: failure => { this.busy = false; this.error = apiError(failure).description; } });
   }
 
   ngOnDestroy(): void { this.stopCamera(); }

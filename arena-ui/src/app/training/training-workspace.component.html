@@ -1,0 +1,490 @@
+<section class="workspace" [class.in-batch]="!!detail">
+ @if(!detail){
+ <header class="page-heading"><div><p class="eyebrow">ACADEMY OPERATIONS</p><h1>Training &amp; Batches</h1><p>Manage your academy’s training operations.</p></div><div class="toolbar"><button (click)="holidayPreview=null;show('holiday')">Training holiday</button><button (click)="openAutomation()">Settings</button><button class="primary" (click)="show('create')">＋ Create Batch</button></div></header>
+ }
+ @if(error&&!dialog){<p class="error" role="alert">{{error}}</p>} @if(notice){<p role="status" class="notice">{{notice}}</p>}
+
+ @if(detail){
+ <div class="batch-workspace">
+  <nav class="crumbs" aria-label="Breadcrumb"><button type="button" class="text-button" (click)="closeBatch()">← Training &amp; Batches</button><span aria-hidden="true">/</span><span>{{detail.batch.name}}</span></nav>
+
+  <!-- Arena Elite Compact identity header -->
+  <header class="batch-identity" [attr.data-sport]="detail.sportName">
+   <div class="identity-main">
+    <span class="identity-mark" aria-hidden="true">{{initials(detail.sportName)}}</span>
+    <div>
+     <h1>{{detail.batch.name}}</h1>
+     <p class="identity-meta"><span>{{detail.batch.code}}</span><span>{{detail.sportName}}</span><span>{{detail.batch.level||'All levels'}}</span><span class="identity-status" [attr.data-status]="detail.batch.status">{{detail.batch.status==='ACTIVE'?'Active':detail.batch.status==='INACTIVE'?'Paused':'Draft'}}</span></p>
+    </div>
+   </div>
+   <div class="identity-capacity">
+    <dl>
+     <div><dt>Enrolled</dt><dd>{{enrolledCount??'—'}}</dd></div>
+     <div><dt>Capacity</dt><dd>{{batchCapacity??'No limit'}}</dd></div>
+     <div><dt>Available</dt><dd>{{availableSeats??'—'}}</dd></div>
+    </dl>
+    @if(batchCapacityPercent!==null){<div class="capacity-track" role="progressbar" aria-label="Capacity utilisation" [attr.aria-valuenow]="batchCapacityPercent" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="batchCapacityPercent"></span></div><small>{{batchCapacityPercent}}% utilised as of {{date}}@if(futureReservations){ · {{futureReservations}} future-dated}</small>}@else{<small>Capacity utilisation unavailable</small>}
+   </div>
+   <div class="identity-actions">
+    <button type="button" class="ghost" (click)="show('edit',detail)">✎ Edit Batch</button>
+    <button type="button" class="mint" (click)="openAssignment()">＋ Assign Students</button>
+    <details class="more-menu"><summary aria-label="More batch actions">⋯</summary><div class="menu">
+     <button type="button" (click)="openHoliday(true)">Batch training holiday</button>
+     <button type="button" (click)="openWaitlistAdd()">Add to waiting list</button>
+     @if(owner&&detail.batch.hardCapacity){<button type="button" (click)="show('override',detail)">Exceptional admission</button>}
+     <a [routerLink]="['/academy/attendance']" [queryParams]="{batchId:detail.batch.id,date:date}">Open Smart Attendance</a>
+     <button type="button" (click)="detailView('History')">View activity history</button>
+    </div></details>
+   </div>
+  </header>
+
+  <nav class="batch-tabs" aria-label="Batch sections" role="tablist">
+   @for(tab of detailTabs;track tab){
+    <button type="button" role="tab" [attr.aria-selected]="detailTab===tab" [class.selected]="detailTab===tab" (click)="detailView(tab)"><span class="tab-icon" aria-hidden="true">{{tabIcons[tab]}}</span>{{tab}}@if(detailCount(tab)!==null){<span class="tab-count">{{detailCount(tab)}}</span>}</button>
+   }
+  </nav>
+  @if(detailError){<p class="error" role="alert">{{detailError}}</p>}
+
+  @switch(detailTab){
+  <!-- Intelligent Batch 360° -->
+  @case('Overview'){
+   <div class="overview-grid">
+    <section class="card upcoming-card">
+     <header class="card-head"><h2><span aria-hidden="true">🗓</span> Upcoming training</h2>@if(nextSession){<span class="pill" [attr.data-kind]="occurrenceKind(nextSession)">{{kindLabel(occurrenceKind(nextSession))}}</span>}</header>
+     @if(!upcoming){<p class="muted" role="status">Loading upcoming sessions…</p>}
+     @else if(nextSession){
+      <div class="next-session">
+       <time>{{nextSession.sessionDate|date:'EEEE, d MMM'}}<strong>{{t(nextSession.startTime)}}–{{t(nextSession.endTime)}}</strong></time>
+       <dl class="facts">
+        <div><dt>Coach</dt><dd>{{nextSession.coaches.join(', ')||'Not assigned'}}</dd></div>
+        <div><dt>Facility</dt><dd>{{nextSession.facilities.join(', ')||'Not allocated'}}</dd></div>
+        <div><dt>Expected</dt><dd>{{nextSession.expected}} students</dd></div>
+       </dl>
+       <button type="button" class="link" (click)="selectedOccurrence=nextSession;detailView('Schedule')">Session details →</button>
+      </div>
+     }@else{<div class="empty-inline"><strong>No upcoming session in the next 4 weeks</strong><p>Generated occurrences appear here. Check the recurring schedule or batch status.</p><button type="button" (click)="detailView('Schedule')">Open schedule</button></div>}
+    </section>
+
+    <section class="card performance-card">
+     <header class="card-head"><h2><span aria-hidden="true">📈</span> Training performance</h2>
+      <div class="segmented" role="group" aria-label="Reporting period">@for(r of ['7','30','90'];track r){<button type="button" [attr.aria-pressed]="attendanceRange===r" [class.selected]="attendanceRange===r" (click)="setRange(r)">{{r}}d</button>}</div>
+     </header>
+     @if(analyticsLoading&&!analytics){<p class="muted" role="status">Loading attendance…</p>}
+     @else if(analyticsError){<p class="error" role="alert">{{analyticsError}}</p>}
+     @else if(analytics){
+      <div class="kpis">
+       <article><strong>{{conducted.length}}</strong><span>Sessions conducted</span></article>
+       <article><strong>{{confirmedRate===null?'—':confirmedRate+'%'}}</strong><span>Confirmed attendance</span></article>
+       <article [class.warn]="pendingRegisters.length"><strong>{{pendingRegisters.length}}</strong><span>Pending registers</span></article>
+       <article><strong>{{complianceRate===null?'—':complianceRate+'%'}}</strong><span>Registers confirmed</span></article>
+      </div>
+      <div class="chart-block">
+       <p class="chart-caption">Confirmed attendance rate · {{analytics.from|date:'d MMM'}} – {{analytics.to|date:'d MMM'}}</p>
+       @if(trend.length){
+        <div class="chart" (mouseleave)="hoverPoint=null">
+         <svg viewBox="0 0 600 180" role="img" [attr.aria-label]="'Confirmed attendance trend, '+trend.length+' periods'">
+          @for(g of [0,50,100];track g){<line class="grid" x1="28" x2="572" [attr.y1]="152-g*1.24" [attr.y2]="152-g*1.24"/><text class="axis" x="22" [attr.y]="156-g*1.24" text-anchor="end">{{g}}%</text>}
+          @if(trendArea){<path class="area" [attr.d]="trendArea"/>}
+          <path class="line" [attr.d]="trendPath"/>
+          @for(p of trend;track p.from){<g class="point" tabindex="0" (mouseenter)="hoverPoint=p" (focus)="hoverPoint=p" (blur)="hoverPoint=null"><circle class="hit" [attr.cx]="p.x" [attr.cy]="p.y" r="14"/><circle class="dot" [attr.cx]="p.x" [attr.cy]="p.y" r="4.5"/><title>{{p.label}}: {{p.rate}}% ({{p.present}} of {{p.marked}} confirmed marks, {{p.sessions}} sessions)</title></g>}
+          @if(trend.length){<text class="axis" [attr.x]="trend[0].x" y="172" text-anchor="middle">{{trend[0].from|date:'d MMM'}}</text>}@if(trend.length>1){<text class="axis" [attr.x]="trend[trend.length-1].x" y="172" text-anchor="middle">{{trend[trend.length-1].from|date:'d MMM'}}</text>}
+         </svg>
+         @if(hoverPoint){<div class="tooltip" [style.left.%]="hoverPoint.x/6" [style.top.px]="hoverPoint.y-8"><strong>{{hoverPoint.rate}}%</strong><span>{{hoverPoint.from|date:'d MMM'}}@if(hoverPoint.to!==hoverPoint.from){ – {{hoverPoint.to|date:'d MMM'}}}</span><span>{{hoverPoint.present}}/{{hoverPoint.marked}} marks · {{hoverPoint.sessions}} session{{hoverPoint.sessions>1?'s':''}}</span></div>}
+        </div>
+        <details class="data-table"><summary>View data table</summary><table><thead><tr><th>Period</th><th>Sessions</th><th>Present / marked</th><th>Rate</th></tr></thead><tbody>@for(p of trend;track p.from){<tr><td>{{p.label}}</td><td>{{p.sessions}}</td><td>{{p.present}} / {{p.marked}}</td><td>{{p.rate}}%</td></tr>}</tbody></table></details>
+       }@else{<div class="empty-inline compact"><strong>No confirmed attendance in this period</strong><p>The trend appears once a conducted session’s register is confirmed.</p></div>}
+       <p class="definition">Confirmed attendance = confirmed present + late ÷ confirmed present + late + absent. Provisional marks and scheduled sessions are excluded.</p>
+      </div>
+     }
+    </section>
+
+    <section class="card config-card">
+     <header class="card-head"><h2><span aria-hidden="true">⚙</span> Batch configuration</h2><button type="button" class="link" (click)="show('edit',detail)">Edit</button></header>
+     <div class="weekday-strip small" aria-label="Weekly training days">@for(d of weekdays;track d;let i=$index){<span [class.on]="scheduleDay(i)" [attr.aria-label]="d+(scheduleDay(i)?' training day':' no training')">{{d.slice(0,1)}}</span>}</div>
+     <dl class="facts stacked">
+      <div><dt>Timing</dt><dd>{{standardTiming}}@if(durationLabel!=='—'){ · {{durationLabel}}}</dd></div>
+      <div><dt>Validity</dt><dd>{{detail.batch.startDate|date:'d MMM yyyy'}} – {{detail.batch.endDate?(detail.batch.endDate|date:'d MMM yyyy'):'Ongoing'}}</dd></div>
+      <div><dt>Lead coach</dt><dd>{{detail.batch.leadCoachId?staffName(detail.batch.leadCoachId):detail.coaches.length?'Shared team · '+detail.coaches.join(', '):'Not assigned'}}</dd></div>
+      <div><dt>Facilities</dt><dd>{{detail.facilities.join(', ')||'Not allocated'}}</dd></div>
+     </dl>
+    </section>
+
+    <section class="card attention-card">
+     <header class="card-head"><h2><span aria-hidden="true">⚑</span> Requires attention</h2>@if(attention.length){<span class="pill warn">{{attention.length}}</span>}</header>
+     @if(attention.length){<ul class="attention">@for(a of attention;track a.text){<li [attr.data-tone]="a.tone"><span class="attention-icon" aria-hidden="true">{{a.icon}}</span><span>{{a.text}}</span><button type="button" class="link" (click)="a.run()">{{a.action}} →</button></li>}</ul>}
+     @else if(analytics){<p class="all-clear">✓ No operational exceptions for this batch.</p>}
+     @else{<p class="muted">Checks complete once attendance data loads.</p>}
+    </section>
+
+    <section class="card activity-card">
+     <header class="card-head"><h2><span aria-hidden="true">↺</span> Recent activity</h2><button type="button" class="link" (click)="detailView('History')">View history →</button></header>
+     @if(historyLoading){<p class="muted" role="status">Loading activity…</p>}
+     @else if(recentHistory.length){<ol class="mini-timeline">@for(h of recentHistory;track h.id){<li><span class="tl-icon" [attr.data-tone]="activity(h).tone" aria-hidden="true">{{activity(h).icon}}</span><div><strong>{{activity(h).title}}</strong><small>@if(h.studentId){ {{studentLabel(h.studentId)}} · }{{h.createdAt|date:'d MMM, h:mm a'}}</small></div></li>}</ol>}
+     @else{<p class="muted">No recorded activity yet for this batch.</p>}
+    </section>
+   </div>
+  }
+
+  <!-- Smart Student Roster -->
+  @case('Students'){
+   <div class="section-bar">
+    <div><h2>Assigned students</h2><p>Batch assignments are separate from student identity and membership.</p></div>
+    <div class="bar-actions"><div class="segmented" role="group" aria-label="Roster layout"><button type="button" [attr.aria-pressed]="rosterView==='list'" [class.selected]="rosterView==='list'" (click)="rosterView='list'">☰ List</button><button type="button" [attr.aria-pressed]="rosterView==='cards'" [class.selected]="rosterView==='cards'" (click)="rosterView='cards'">▦ Cards</button></div><button type="button" class="primary" (click)="openAssignment()">＋ Assign Students</button></div>
+   </div>
+   <div class="filter-bar">
+    <input type="search" [(ngModel)]="rosterSearch" (input)="rosterFilter()" placeholder="Search name or permanent ID" aria-label="Search assigned students">
+    <select [(ngModel)]="rosterStatus" (change)="rosterFilter()" aria-label="Assignment status"><option value="CURRENT">Current &amp; upcoming</option><option value="ACTIVE">Active</option><option value="FUTURE">Starts later</option><option value="TEMPORARY">Temporary</option><option value="ENDED">Ended</option><option value="ALL">All assignments</option></select>
+    @if(rosterSelected.size){<div class="bulk-bar" role="status"><strong>{{rosterSelected.size}} selected</strong><button type="button" [disabled]="busy||!selectedEndable.length" (click)="endSelected()">End assignments</button><button type="button" class="link" (click)="rosterSelected.clear()">Clear</button></div>}
+   </div>
+   @if(!assignmentsLoaded){<p class="muted" role="status">Loading assignments…</p>}
+   @else if(!assignments.length){<div class="empty-inline"><strong>No students assigned yet</strong><p>Assign eligible students to start this batch. Capacity and membership rules are checked on save.</p><button type="button" class="primary" (click)="openAssignment()">Assign Students</button></div>}
+   @else if(!rosterRows.length){<div class="empty-inline"><strong>No assignments match these filters</strong><button type="button" (click)="rosterSearch='';rosterStatus='ALL';rosterFilter()">Show all assignments</button></div>}
+   @else{
+    @if(rosterView==='list'){
+     <div class="roster-table" role="table" aria-label="Assigned students">
+      <div class="roster-row head" role="row"><span role="columnheader"><input type="checkbox" [checked]="allPageSelected" (change)="togglePage()" aria-label="Select all students on this page"></span><span role="columnheader">Student</span><span role="columnheader">Assignment</span><span role="columnheader">Status</span><span role="columnheader">Attendance ({{attendanceRange}}d)</span><span role="columnheader"><span class="sr-only">Actions</span></span></div>
+      @for(a of rosterPageRows;track a.id){
+       <div class="roster-row" role="row" [class.selected]="rosterSelected.has(a.id)">
+        <span role="cell"><input type="checkbox" [checked]="rosterSelected.has(a.id)" (change)="toggle(rosterSelected,a.id)" [attr.aria-label]="'Select '+a.studentName"></span>
+        <span role="cell" class="who"><app-record-avatar [name]="a.studentName" style="--avatar-size:36px"/><span><strong><a class="student-link" [routerLink]="['/academy/students',a.studentId]" [attr.title]="'Open Student 360° for '+a.studentName">{{a.studentName}}</a></strong><small>{{a.studentCode||'Permanent ID unavailable'}}</small></span></span>
+        <span role="cell"><span>From {{a.startDate|date:'d MMM yyyy'}}</span><small>{{a.endDate?'Until '+(a.endDate|date:'d MMM yyyy'):'Ongoing'}}@if(a.assignmentType&&a.assignmentType!=='STANDARD'){ · {{a.assignmentType.replace('_',' ').toLowerCase()}}}</small></span>
+        <span role="cell"><span class="pill" [attr.data-state]="assignmentState(a)">{{stateLabel(assignmentState(a))}}</span></span>
+        <span role="cell">@if(attendanceSummary(a.studentId);as s){@if(s.rate!==null){<strong>{{s.rate}}%</strong><small>{{s.attended}}/{{s.marked}} confirmed@if(s.provisional){ · {{s.provisional}} provisional}</small>}@else{<small>{{s.provisional?s.provisional+' provisional only':'No confirmed marks'}}</small>}}@else{<small>{{analytics?'No sessions in period':'—'}}</small>}</span>
+        <span role="cell"><ng-container *ngTemplateOutlet="studentMenu;context:{$implicit:a}"/></span>
+       </div>
+      }
+     </div>
+    }@else{
+     <div class="student-cards">
+      @for(a of rosterPageRows;track a.id){
+       <article class="student-card" [class.selected]="rosterSelected.has(a.id)">
+        <header><input type="checkbox" [checked]="rosterSelected.has(a.id)" (change)="toggle(rosterSelected,a.id)" [attr.aria-label]="'Select '+a.studentName"><app-record-avatar [name]="a.studentName" style="--avatar-size:40px"/><div><strong><a class="student-link" [routerLink]="['/academy/students',a.studentId]" [attr.title]="'Open Student 360° for '+a.studentName">{{a.studentName}}</a></strong><small>{{a.studentCode||'Permanent ID unavailable'}}</small></div><ng-container *ngTemplateOutlet="studentMenu;context:{$implicit:a}"/></header>
+        <dl><div><dt>Status</dt><dd><span class="pill" [attr.data-state]="assignmentState(a)">{{stateLabel(assignmentState(a))}}</span></dd></div><div><dt>Since</dt><dd>{{a.startDate|date:'d MMM yyyy'}}</dd></div><div><dt>Until</dt><dd>{{a.endDate?(a.endDate|date:'d MMM yyyy'):'Ongoing'}}</dd></div><div><dt>Attendance</dt><dd>@if(attendanceSummary(a.studentId)?.rate!=null){ {{attendanceSummary(a.studentId)!.rate}}%}@else{—}</dd></div></dl>
+       </article>
+      }
+     </div>
+    }
+    <div class="pager"><span>{{rosterRows.length}} assignment{{rosterRows.length===1?'':'s'}}</span><button type="button" [disabled]="rosterPage===0" (click)="rosterPage=rosterPage-1">Previous</button><span>{{rosterPage+1}} / {{rosterPageCount}}</span><button type="button" [disabled]="rosterPage+1>=rosterPageCount" (click)="rosterPage=rosterPage+1">Next</button></div>
+    <p class="definition">Membership eligibility is shown in each student’s profile; an active batch assignment is not proof of an active membership.</p>
+   }
+   <ng-template #studentMenu let-a>
+    <details class="row-menu"><summary [attr.aria-label]="'Actions for '+a.studentName">⋯</summary><div class="menu">
+     <a [routerLink]="['/academy/students',a.studentId]">Open Student 360°</a>
+     <a [routerLink]="['/academy/students',a.studentId]" [queryParams]="{section:'MEMBERSHIPS'}">View Membership</a>
+     <button type="button" (click)="viewStudentAttendance(a)">View attendance</button>
+     @if(['ACTIVE','FUTURE'].includes(assignmentState(a))){<button type="button" (click)="openTransfer(a,'PERMANENT')">Transfer batch</button><button type="button" (click)="openTransfer(a,'TEMPORARY')">Temporary transfer</button>}
+     <button type="button" (click)="openAssignmentHistory(a)">Assignment history</button>
+     @if(['ACTIVE','FUTURE','TEMPORARY'].includes(assignmentState(a))){<button type="button" class="danger-text" (click)="endAssignment(a)">End batch assignment</button>}
+    </div></details>
+   </ng-template>
+  }
+
+  <!-- Hybrid Schedule Studio -->
+  @case('Schedule'){
+   <section class="card schedule-summary">
+    <header class="card-head"><h2><span aria-hidden="true">🗓</span> Recurring schedule</h2><div class="bar-actions"><button type="button" (click)="openHoliday(true)">☂ Holiday</button><button type="button" class="primary" (click)="show('edit',detail)">Change schedule</button></div></header>
+    @if(detail.schedules.length){
+     <div class="weekday-strip">@for(d of weekdays;track d;let i=$index){<div class="day" [class.on]="scheduleDay(i)"><strong>{{d.slice(0,3)}}</strong>@for(s of daySchedules(i);track $index){<small>{{t(s.startTime)}}–{{t(s.endTime)}}</small>@if(s.coachIds?.length||s.facilityIds?.length){<small class="variant">Custom team</small>}}@empty{<small>—</small>}</div>}</div>
+     <dl class="facts inline">
+      <div><dt>Standard timing</dt><dd>{{standardTiming}}</dd></div><div><dt>Duration</dt><dd>{{durationLabel}}</dd></div><div><dt>Weekly sessions</dt><dd>{{detail.schedules.length}} · {{hours(weeklyMinutes)}}</dd></div>
+      <div><dt>Validity</dt><dd>{{detail.batch.startDate|date:'d MMM yyyy'}} – {{detail.batch.endDate?(detail.batch.endDate|date:'d MMM yyyy'):'Ongoing'}}</dd></div><div><dt>Regular coach</dt><dd>{{detail.coaches.join(', ')||'Not assigned'}}</dd></div><div><dt>Regular facility</dt><dd>{{detail.facilities.join(', ')||'Not allocated'}}</dd></div>
+     </dl>
+    }@else{<div class="empty-inline"><strong>No recurring schedule</strong><p>Add training days and timing to generate sessions.</p><button type="button" class="primary" (click)="show('edit',detail)">Configure schedule</button></div>}
+   </section>
+
+   <div class="studio">
+    <section class="card calendar-card">
+     <header class="calendar-bar">
+      <div class="segmented" role="group" aria-label="Calendar view">@for(m of [['week','Week'],['agenda','Agenda'],['month','Month']];track m[0]){<button type="button" [attr.aria-pressed]="calendarMode===m[0]" [class.selected]="calendarMode===m[0]" (click)="setCalendarMode($any(m[0]))">{{m[1]}}</button>}</div>
+      <div class="nav"><button type="button" aria-label="Previous period" (click)="calendarStep(-1)">‹</button><button type="button" (click)="calendarToday()">Today</button><button type="button" aria-label="Next period" (click)="calendarStep(1)">›</button></div>
+      <strong class="calendar-title">{{calendarTitle}}</strong>
+     </header>
+     <ul class="legend" aria-label="Legend">@for(k of ['SCHEDULED','MODIFIED','MAKEUP','COMPLETED','CANCELLED','HOLIDAY','PLANNED'];track k){<li><i [attr.data-kind]="k"></i>{{kindLabel(k)}}</li>}</ul>
+     @if(calendarError){<p class="error" role="alert">{{calendarError}}</p>}
+     @if(calendarLoading&&!calendar){<p class="muted" role="status">Loading calendar…</p>}
+     @if(calendar){
+      @if(calendarMode==='agenda'){
+       <ol class="agenda">@for(d of agendaDays;track d.date){<li><time [class.today]="d.date===today()">{{d.date|date:'EEE d MMM'}}</time><div>@for(e of d.entries;track $index){<button type="button" class="entry" [attr.data-kind]="e.kind" [class.active]="e.occurrence&&selectedOccurrence?.id===e.occurrence.id" [disabled]="!e.occurrence" (click)="selectedOccurrence=e.occurrence"><strong>{{t(e.start)}}–{{t(e.end)}}</strong><span>{{kindLabel(e.kind)}}@if(e.occurrence){ · {{e.occurrence.coaches.join(', ')||'No coach'}} · {{e.occurrence.facilities.join(', ')||'No facility'}}}</span></button>}</div></li>}@empty{<li class="empty-inline">No sessions in this period.</li>}</ol>
+      }@else{
+       <div class="cal-scroll"><div class="cal-grid" [class.month]="calendarMode==='month'">
+        @for(w of weekdays;track w){<span class="cal-head">{{w.slice(0,3)}}</span>}
+        @for(d of calendarDays;track d){<div class="cal-day" [class.today]="d===today()" [class.outside]="calendarMode==='month'&&d.slice(0,7)!==calendarAnchor.slice(0,7)"><span class="cal-date">{{d|date:'d'}}</span>@for(e of entriesFor(d);track $index){<button type="button" class="entry" [attr.data-kind]="e.kind" [class.active]="e.occurrence&&selectedOccurrence?.id===e.occurrence.id" [disabled]="!e.occurrence" (click)="selectedOccurrence=e.occurrence" [attr.aria-label]="d+' '+t(e.start)+' '+kindLabel(e.kind)"><strong>{{t(e.start)}}</strong>@if(calendarMode==='week'){<span>{{kindLabel(e.kind)}}</span>}</button>}</div>}
+       </div></div>
+      }
+      <p class="definition">Planned slots come from the recurring schedule and have not been generated yet; holidays and changes apply once generated.</p>
+     }
+    </section>
+
+    <aside class="card session-panel" aria-live="polite">
+     @if(selectedOccurrence;as o){
+      <header class="card-head"><h2>Session details</h2><span class="pill" [attr.data-kind]="occurrenceKind(o)">{{kindLabel(occurrenceKind(o))}}</span></header>
+      <time class="session-time">{{o.sessionDate|date:'EEEE, d MMM yyyy'}}<strong>{{t(o.startTime)}}–{{t(o.endTime)}}</strong></time>
+      <dl class="facts stacked"><div><dt>Coach</dt><dd>{{o.coaches.join(', ')||'Not assigned'}}</dd></div><div><dt>Facility</dt><dd>{{o.facilities.join(', ')||'Not allocated'}}</dd></div><div><dt>Expected</dt><dd>{{o.expected}} students</dd></div><div><dt>Attendance</dt><dd>{{o.status==='CANCELLED'?'Not applicable':o.attendanceConfirmedAt?'Confirmed':'Pending confirmation'}}</dd></div>@if(o.changeReason){<div><dt>Change reason</dt><dd>{{o.changeReason}}</dd></div>}</dl>
+      <div class="scope-note"><strong>This session only.</strong> Changes here never alter the recurring schedule. For this and future sessions, use <button type="button" class="link" (click)="show('edit',detail)">Change schedule</button> with an effective date.</div>
+      <div class="panel-actions">
+       @if(o.status==='SCHEDULED'&&!isPast(o)){<button type="button" (click)="occurrenceAction(o,'assignments')">Change coach / facility</button><button type="button" class="danger-text" (click)="occurrenceAction(o,'cancel')">Cancel session</button>}
+       @if(o.status==='CANCELLED'){<button type="button" (click)="occurrenceAction(o,'makeup')">Schedule makeup</button>@if(owner){<button type="button" (click)="occurrenceAction(o,'compensation')">Approve compensation</button>}}
+       @if((o.status==='SCHEDULED'||o.status==='RUNNING')&&isPast(o)){<button type="button" (click)="occurrenceAction(o,'resolve')">Resolve execution</button>}
+       @if(o.status!=='CANCELLED'){<a [routerLink]="['/academy/attendance']" [queryParams]="{sessionId:o.id,date:o.sessionDate}">Open attendance</a>}
+      </div>
+     }@else{<div class="empty-inline compact"><strong>Select a session</strong><p>Choose a generated session to review it or make a single-session change.</p></div>}
+    </aside>
+   </div>
+
+   <section class="card">
+    <header class="card-head"><h2><span aria-hidden="true">⚠</span> Upcoming exceptions <small>next 4 weeks</small></h2><button type="button" (click)="openHoliday(true)">Add holiday</button></header>
+    @if(scheduleExceptions.length){<ul class="exception-list">@for(o of scheduleExceptions;track o.id){<li><span class="pill" [attr.data-kind]="occurrenceKind(o)">{{kindLabel(occurrenceKind(o))}}</span><span>{{o.sessionDate|date:'EEE d MMM'}} · {{t(o.startTime)}}–{{t(o.endTime)}}</span><small>{{o.changeReason||'Assignment changed for this session'}}</small><span class="row-actions"><button type="button" class="link" (click)="selectedOccurrence=o">Review</button>@if(o.status==='CANCELLED'&&!o.replacesSessionId){<button type="button" class="link" (click)="occurrenceAction(o,'makeup')">Makeup</button>}</span></li>}</ul>}
+    @else{<p class="muted">No holidays, cancellations, makeups or modified sessions in the next 4 weeks.</p>}
+   </section>
+  }
+
+  <!-- Intelligent Resource Workspace: Coaches & Facilities share one structure -->
+  @case('Coaches'){<ng-container *ngTemplateOutlet="resources;context:{kind:'coach',rows:coachAllocations}"/>}
+  @case('Facilities'){<ng-container *ngTemplateOutlet="resources;context:{kind:'facility',rows:facilityAllocations}"/>}
+
+  <!-- Intelligent Attendance Centre -->
+  @case('Attendance'){
+   <div class="section-bar">
+    <div><h2>Attendance Centre</h2><p>Monitoring view. Coaches record attendance in Smart Attendance.</p></div>
+    <div class="bar-actions"><div class="segmented" role="group" aria-label="Reporting period">@for(r of ['7','30','90'];track r){<button type="button" [attr.aria-pressed]="attendanceRange===r" [class.selected]="attendanceRange===r" (click)="setRange(r)">{{r}} days</button>}</div></div>
+   </div>
+   <nav class="sub-tabs" role="tablist" aria-label="Attendance views">@for(v of ['Overview','Students','Sessions'];track v){<button type="button" role="tab" [attr.aria-selected]="attendanceView===v" [class.selected]="attendanceView===v" (click)="attendanceView=$any(v)">{{v}}</button>}</nav>
+   @if(analyticsError){<p class="error" role="alert">{{analyticsError}}</p>}
+   @if(analyticsLoading&&!analytics){<p class="muted" role="status">Loading attendance…</p>}
+   @if(analytics){
+    <p class="range-note">{{analytics.from|date:'d MMM yyyy'}} – {{analytics.to|date:'d MMM yyyy'}} · all figures use this period</p>
+    @switch(attendanceView){
+     @case('Overview'){
+      <div class="kpis wide">
+       <article><strong>{{confirmedRate===null?'—':confirmedRate+'%'}}</strong><span>Confirmed attendance rate</span></article>
+       <article><strong>{{conducted.length}}</strong><span>Sessions conducted</span></article>
+       <article><strong>{{confirmedRegisters.length}}</strong><span>Confirmed registers</span></article>
+       <article [class.warn]="pendingRegisters.length"><strong>{{pendingRegisters.length}}</strong><span>Pending registers</span></article>
+       <article><strong>{{complianceRate===null?'—':complianceRate+'%'}}</strong><span>Coach confirmation compliance</span></article>
+       <article [class.warn]="awaitingExecution.length"><strong>{{awaitingExecution.length}}</strong><span>Execution unconfirmed</span></article>
+      </div>
+      <div class="two-col">
+       <section class="card"><header class="card-head"><h2>Attendance trend</h2></header>
+        @if(trend.length){<div class="chart" (mouseleave)="hoverPoint=null"><svg viewBox="0 0 600 180" role="img" [attr.aria-label]="'Confirmed attendance trend, '+trend.length+' periods'">@for(g of [0,50,100];track g){<line class="grid" x1="28" x2="572" [attr.y1]="152-g*1.24" [attr.y2]="152-g*1.24"/><text class="axis" x="22" [attr.y]="156-g*1.24" text-anchor="end">{{g}}%</text>}@if(trendArea){<path class="area" [attr.d]="trendArea"/>}<path class="line" [attr.d]="trendPath"/>@for(p of trend;track p.from){<g class="point" tabindex="0" (mouseenter)="hoverPoint=p" (focus)="hoverPoint=p" (blur)="hoverPoint=null"><circle class="hit" [attr.cx]="p.x" [attr.cy]="p.y" r="14"/><circle class="dot" [attr.cx]="p.x" [attr.cy]="p.y" r="4.5"/><title>{{p.label}}: {{p.rate}}%</title></g>}<text class="axis" [attr.x]="trend[0].x" y="172" text-anchor="middle">{{trend[0].from|date:'d MMM'}}</text>@if(trend.length>1){<text class="axis" [attr.x]="trend[trend.length-1].x" y="172" text-anchor="middle">{{trend[trend.length-1].from|date:'d MMM'}}</text>}</svg>@if(hoverPoint){<div class="tooltip" [style.left.%]="hoverPoint.x/6" [style.top.px]="hoverPoint.y-8"><strong>{{hoverPoint.rate}}%</strong><span>{{hoverPoint.label}}</span><span>{{hoverPoint.present}}/{{hoverPoint.marked}} marks</span></div>}</div>}
+        @else{<div class="empty-inline compact"><strong>No confirmed attendance yet</strong><p>Trend data appears after registers are confirmed.</p></div>}
+        <p class="definition">Rate excludes provisional marks. Compliance = conducted sessions with a confirmed register ÷ conducted sessions.</p>
+       </section>
+       <section class="card"><header class="card-head"><h2>Policies &amp; exceptions</h2></header>
+        <dl class="facts stacked"><div><dt>Membership eligibility policy</dt><dd>{{policyLabel(analytics.membershipPolicy)}}</dd></div><div><dt>Verification policy</dt><dd>{{analytics.verificationPolicy}}</dd></div><div><dt>Eligibility exceptions</dt><dd>{{eligibilityExceptions.length}}</dd></div></dl>
+        @if(eligibilityExceptions.length){<ul class="exception-list compact">@for(r of eligibilityExceptions.slice(0,5);track r.id){<li><span>{{studentLabel(r.studentId)}}</span><small>{{r.eligibilityWarning}}</small></li>}</ul>}
+        <p class="definition">Eligibility exceptions are commercial records kept separately; the factual attendance mark is never changed by them. Manual attendance is valid under the configured policy.</p>
+       </section>
+      </div>
+     }
+     @case('Students'){
+      <div class="filter-bar"><input type="search" [(ngModel)]="attendanceSearch" placeholder="Search student" aria-label="Search students in attendance register"><ul class="legend inline"><li><b>P</b> Present</li><li><b>L</b> Late</li><li><b>A</b> Absent</li><li><b>?</b> Provisional</li><li><b>·</b> Not recorded</li><li><b>–</b> Not expected</li></ul></div>
+      @if(!matrixSessions.length){<div class="empty-inline"><strong>No conducted sessions in this period</strong><p>Student-wise attendance appears once training is conducted.</p></div>}
+      @else if(!attendanceStudents.length){<div class="empty-inline"><strong>No students match</strong></div>}
+      @else{
+       <div class="matrix-scroll"><table class="matrix"><thead><tr><th scope="col">Student</th><th scope="col">Rate</th>@for(o of matrixSessions;track o.id){<th scope="col" [title]="o.sessionDate+' '+t(o.startTime)">{{o.sessionDate|date:'d/M'}}</th>}</tr></thead>
+        <tbody>@for(s of attendanceStudents;track s.id){<tr><th scope="row"><strong><a class="student-link" [routerLink]="['/academy/students',s.id]" [attr.title]="'Open Student 360° for '+s.studentName">{{s.studentName}}</a></strong><small>{{s.studentCode}}</small></th><td class="rate">@if(attendanceSummary(s.id)?.rate!=null){ {{attendanceSummary(s.id)!.rate}}%}@else{—}</td>@for(o of matrixSessions;track o.id){@let c=cell(s.id,o);<td [attr.data-code]="c.code" [title]="c.label"><span aria-hidden="true">{{cellMark(c)}}</span><span class="sr-only">{{c.label}}</span></td>}</tr>}</tbody></table></div>
+      }
+     }
+     @case('Sessions'){
+      @if(sessionHistory.length){
+       <div class="session-table" role="table" aria-label="Training occurrence history">
+        <div class="session-row head" role="row"><span role="columnheader">Session</span><span role="columnheader">Coach</span><span role="columnheader">Expected</span><span role="columnheader">Present</span><span role="columnheader">Absent</span><span role="columnheader">Unresolved</span><span role="columnheader">Register</span><span role="columnheader"><span class="sr-only">Open</span></span></div>
+        @for(o of sessionHistory;track o.id){<div class="session-row" role="row"><span role="cell"><strong>{{o.sessionDate|date:'EEE d MMM'}}</strong><small>{{t(o.startTime)}}–{{t(o.endTime)}} · {{kindLabel(occurrenceKind(o))}}</small></span><span role="cell">{{o.coaches.join(', ')||'—'}}</span><span role="cell" data-label="Expected">{{o.status==='CANCELLED'?'—':o.expected}}</span><span role="cell" data-label="Present">{{o.confirmedPresent}}</span><span role="cell" data-label="Absent">{{o.confirmedAbsent}}</span><span role="cell" data-label="Unresolved">{{o.provisional+o.unrecorded}}</span><span role="cell"><span class="pill" [attr.data-register]="registerStatus(o).code">{{registerStatus(o).label}}</span></span><span role="cell">@if(o.status!=='CANCELLED'){<button type="button" class="link" (click)="openRegister(o)">Details →</button>}</span></div>}
+       </div>
+      }@else{<div class="empty-inline"><strong>No sessions in this period</strong><p>Generated training occurrences appear here.</p></div>}
+     }
+    }
+   }
+  }
+
+  <!-- Visual Admission Queue -->
+  @case('Waiting List'){
+   <div class="section-bar">
+    <div><h2>Admission queue</h2><p>Oldest request first. Admission is always confirmed manually.</p></div>
+    <div class="bar-actions"><label class="inline-field">Admission date<input type="date" [(ngModel)]="from" name="admissionDate"></label><button type="button" class="primary" (click)="openWaitlistAdd()">＋ Add student</button></div>
+   </div>
+   <div class="queue-summary"><article><strong>{{availableSeats??'—'}}</strong><span>Available seats</span></article><article><strong>{{waitingActive.length}}</strong><span>Waiting</span></article><article><strong>{{enrolledCount??'—'}} / {{batchCapacity??'—'}}</strong><span>Enrolled / capacity</span></article></div>
+   @if(waitingActive.length){
+    <ol class="queue">@for(w of waitingActive;track w.entry.id;let i=$index){
+     <li [class.next]="i===0&&(availableSeats??0)>0">
+      <span class="queue-pos" [attr.aria-label]="'Position '+(i+1)">{{i+1}}</span>
+      <app-record-avatar [name]="w.studentName" style="--avatar-size:38px"/>
+      <div class="queue-who"><strong><a class="student-link" [routerLink]="['/academy/students',w.entry.studentId]" [attr.title]="'Open Student 360° for '+w.studentName">{{w.studentName}}</a></strong><small>{{w.studentCode||'Permanent ID unavailable'}}@if(w.entry.notes){ · {{w.entry.notes}}}</small></div>
+      <div class="queue-when"><span>Requested {{w.entry.createdAt|date:'d MMM yyyy'}}</span><small>Waiting {{waitingDays(w)??'—'}} day{{waitingDays(w)===1?'':'s'}}</small></div>
+      @if(i===0&&(availableSeats??0)>0){<span class="pill positive">Next for review</span>}@else{<span class="pill">Waiting</span>}
+      <div class="row-actions"><button type="button" class="primary" [disabled]="busy" (click)="queueAction(w,'admit')">Admit</button><button type="button" (click)="suggest(w)">Alternatives</button><button type="button" class="danger-text" [disabled]="busy" (click)="queueAction(w,'withdraw')">Withdraw</button></div>
+     </li>
+    }</ol>
+   }@else{<div class="empty-inline"><strong>No students waiting</strong><p>When the batch is full, add students here and admit them as seats open.</p><button type="button" (click)="openWaitlistAdd()">Add student to waiting list</button></div>}
+   @if(alternatives.length){<section class="card"><header class="card-head"><h2>Alternative batches for {{target?.studentName}}</h2><button type="button" class="link" (click)="alternatives=[]">Dismiss</button></header><div class="alt-grid">@for(a of alternatives;track a.batch.id){<article><strong>{{a.batch.name}}</strong><small>{{schedule(a.schedules)}}</small><small>Coaches: {{a.coaches?.join(', ')||'Not assigned'}} · {{capacity(a.batch.id).remaining??'—'}} seats</small>@if(a.membershipEligible){<small>{{a.membershipReview?'Membership valid; review grace or fee approval':'Membership eligible'}}</small>}</article>}</div></section>}
+   @if(waitingClosed.length){<details class="closed-queue"><summary>{{waitingClosed.length}} closed request{{waitingClosed.length===1?'':'s'}}</summary><ul>@for(w of waitingClosed;track w.entry.id){<li><span>{{w.studentName}}</span><span class="pill">{{stateLabel(w.entry.status)}}</span><small>{{w.entry.updatedAt|date:'d MMM yyyy'}}</small></li>}</ul></details>}
+  }
+
+  <!-- Visual Activity Timeline -->
+  @case('History'){
+   <div class="section-bar"><div><h2>Activity timeline</h2><p>Recorded batch and session events. Audit records are read-only.</p></div></div>
+   @if(historyLoading){<p class="muted" role="status">Loading history…</p>}
+   @else if(historyError){<p class="error" role="alert">{{historyError}}</p>}
+   @else if(timeline.length){
+    <div class="timeline">@for(g of timeline;track g.date){<section><h3>{{g.date|date:'EEEE, d MMMM yyyy'}}</h3><ol>@for(i of g.items;track i.id){<li><span class="tl-icon" [attr.data-tone]="i.tone" aria-hidden="true">{{i.icon}}</span><div class="tl-body"><div class="tl-title"><strong>{{i.title}}</strong><time>{{i.at|date:'h:mm a'}}</time></div>@if(i.description){<p>{{i.description}}</p>}<small>@if(i.subject){ {{i.subject}} · }{{i.actor?'By '+i.actor:'Actor not recorded'}}</small></div></li>}</ol></section>}</div>
+    @if(history.length>=200){<p class="definition">Showing the latest 200 recorded events.</p>}
+   }@else{<div class="empty-inline"><strong>No recorded activity</strong><p>Assignments, session changes and attendance confirmations appear here as they happen.</p></div>}
+  }
+  }
+
+  <ng-template #resources let-kind="kind" let-rows="rows">
+   <div class="section-bar">
+    <div><h2>{{kind==='coach'?'Coaching team':'Facility allocation'}}</h2><p>{{kind==='coach'?'Regular weekly coaches and session substitutions.':'Fixed allocations checked against the shared reservation ledger.'}}</p></div>
+    <div class="bar-actions"><button type="button" (click)="openResource(kind,'SESSION')">{{kind==='coach'?'Replace for a session':'Replace for a session'}}</button><button type="button" class="primary" (click)="openResource(kind,'FUTURE')">{{kind==='coach'?(rows.length?'Modify assignment':'Assign coach'):(rows.length?'Modify allocation':'Allocate facility')}}</button></div>
+   </div>
+   @if(rows.length){
+    <div class="resource-grid">@for(r of rows;track r.id){
+     <article class="resource-card">
+      <header>@if(kind==='coach'){<app-record-avatar [name]="r.name" style="--avatar-size:42px"/>}@else{<span class="facility-code" aria-hidden="true">{{r.name.slice(0,3)}}</span>}<div><strong>{{r.name}}</strong><small>{{r.detail}}</small></div><span class="pill" [class.positive]="r.active">{{!r.active?'Inactive':kind==='coach'?(r.lead?'Lead':r.regular?'Assigned':'Day-specific'):(r.regular?'Allocated':'Day-specific')}}</span></header>
+      <div class="weekday-strip small">@for(d of weekdays;track d;let i=$index){<span [class.on]="dayHas(r,i)">{{d.slice(0,1)}}</span>}</div>
+      <dl class="facts inline"><div><dt>Timing</dt><dd>{{r.timings.join(', ')||'—'}}</dd></div><div><dt>Weekly hours</dt><dd>{{r.minutes?hours(r.minutes):'—'}}</dd></div></dl>
+      <footer><button type="button" class="link" (click)="openResource(kind,'SESSION')">Single session</button><button type="button" class="link" (click)="openResource(kind,'FUTURE')">From a date →</button></footer>
+     </article>
+    }</div>
+    <details class="card matrix-card" [open]="kind==='coach'?matrixOpen.coach:matrixOpen.facility" (toggle)="setMatrix(kind,$any($event.target).open)">
+     <summary>Weekly allocation matrix</summary>
+     <div class="matrix-scroll"><table class="matrix alloc"><thead><tr><th scope="col">{{kind==='coach'?'Coach':'Facility'}}</th>@for(d of weekdays;track d){<th scope="col">{{d.slice(0,3)}}</th>}<th scope="col">Hours</th></tr></thead><tbody>@for(r of rows;track r.id){<tr><th scope="row">{{r.name}}</th>@for(d of weekdays;track d;let i=$index){<td [attr.data-code]="dayHas(r,i)?'ON':'NA'">@for(s of daySchedules(i);track $index){@if(dayHas(r,i)){<span>{{t(s.startTime)}}</span>}}</td>}<td>{{hours(r.minutes)}}</td></tr>}</tbody></table></div>
+    </details>
+   }@else{<div class="empty-inline"><strong>{{kind==='coach'?'No coach assigned':'No facility allocated'}}</strong><p>{{kind==='coach'?'Assign an eligible coach so the batch can be activated and run.':'Allocate a facility; availability is validated against reservations and other batches.'}}</p><button type="button" class="primary" (click)="openResource(kind,'FUTURE')">{{kind==='coach'?'Assign coach':'Allocate facility'}}</button></div>}
+   <section class="card">
+    <header class="card-head"><h2>Upcoming {{kind==='coach'?'substitutions':'temporary replacements'}} <small>next 4 weeks</small></h2></header>
+    @if(substitutions(kind).length){<ul class="exception-list">@for(s of substitutions(kind);track s.occurrence.id){<li><span class="pill" data-kind="MODIFIED">Session change</span><span>{{s.occurrence.sessionDate|date:'EEE d MMM'}} · {{t(s.occurrence.startTime)}}</span><small>{{s.regular.join(', ')||'None'}} → <strong>{{s.actual.join(', ')||'None'}}</strong></small><span class="row-actions"><button type="button" class="link" (click)="openResource(kind,'SESSION',s.occurrence)">Change</button></span></li>}</ul>}
+    @else{<p class="muted">No session-specific changes scheduled.</p>}
+    <p class="definition">Scheduled assignments do not prove that a coach conducted training; execution records are shown in Attendance › Sessions. Date-range replacements are made per session.</p>
+   </section>
+  </ng-template>
+ </div>
+ }@else{
+ <nav class="tabs" aria-label="Training views">@for(tab of [['today',"Today's Training"],['batches','All Batches'],['calendar','Calendar']];track tab[0]){<button [class.selected]="view===tab[0]" [attr.aria-pressed]="view===tab[0]" (click)="setView(tab[0])"><ao-navigation-icon [name]="tab[0]==='today'?'attendance':tab[0]==='batches'?'people':'bookings'"/>{{tab[1]}}</button>}</nav>
+ <div class="toolbar filters"><input [(ngModel)]="search" placeholder="Search batches" aria-label="Search batches"><label>Date<input type="date" [(ngModel)]="date" (change)="load()"></label><select [(ngModel)]="sport" aria-label="Filter sport"><option value="">All sports</option>@for(s of sports;track s.id){<option [value]="s.id">{{s.name}}</option>}</select><select [(ngModel)]="coach" aria-label="Filter coach"><option value="">All coaches</option>@for(s of staff;track s.id){<option [value]="s.id">{{s.name}}</option>}</select><select [(ngModel)]="facility" aria-label="Filter facility"><option value="">All facilities</option>@for(f of facilities;track f.id){<option [value]="f.id">{{f.name}}</option>}</select><select [(ngModel)]="batchFilter" aria-label="Filter batch"><option value="">All batches</option>@for(b of batches;track b.batch.id){<option [value]="b.batch.id">{{b.batch.name}}</option>}</select></div>
+ @if(loading){<p role="status">Loading training operations…</p>}
+ @if(data){
+ @if(view==='today'){
+ <div class="summary"><div><span>TRAINING · {{date|date:'EEEE, d MMMM'}}</span><h2>{{summary.scheduled}} scheduled sessions</h2><p>{{summary.expected}} expected student-session attendances · {{summary.unique}} unique assigned students</p></div><div class="summary-counts"><span><strong>{{summary.completed}}</strong>Completed</span><span><strong>{{summary.running}}</strong>Running</span><span><strong>{{summary.upcoming}}</strong>Upcoming</span><span><strong>{{summary.attention}}</strong>Need attention</span></div></div>
+ <div class="metrics"><article><strong>{{summary.active}}</strong>Active batches</article><article><strong>{{data.activeStudents??summary.unique}}</strong>Active students</article><article><strong>{{summary.seats}}</strong>Available configured seats</article><article><strong>{{summary.pending}}</strong>Pending attendance registers</article></div>
+ <div class="toolbar"><h2>Training sessions</h2><select [(ngModel)]="execution" aria-label="Execution status"><option value="">All execution states</option>@for(s of ['SCHEDULED','RUNNING','COMPLETED','START_PENDING','COMPLETION_PENDING','CANCELLED','CONFLICT'];track s){<option [value]="s">{{label(s)}}</option>}</select><select [(ngModel)]="attendance" aria-label="Attendance status"><option value="">All attendance states</option><option value="CONFIRMED">Confirmed</option><option value="PENDING">Pending</option></select></div>
+ <div class="session-grid">@for(r of filtered(sessions);track r.session.id){<article class="session-card" [attr.data-sport]="r.sportName"><header><span>{{r.sportName}}</span><span class="badge" [attr.data-status]="indicator(r)">{{r.session.executionOutcome==='PARTIAL'?'Partially conducted':label(indicator(r))}}</span></header><h3>{{r.batch.name}}</h3><p class="time">{{r.session.startTime.slice(0,5)}} – {{r.session.endTime.slice(0,5)}}</p><p>{{r.coaches.join(', ')||'Owner managed'}}</p><p>{{r.facilities.join(', ')||'No fixed facilities'}}</p><div class="session-stats"><span><strong>{{r.session.status==='CANCELLED'?'—':r.expected}}</strong>Expected</span><span><strong>{{r.arrivals}}</strong>Check-ins</span><span><strong>{{r.confirmed}}</strong>Verified</span></div><p class="register">Attendance: {{r.session.status==='CANCELLED'?'Not applicable':r.session.attendanceConfirmedAt?'Confirmed':'Pending confirmation'}}</p><footer>@if(r.session.status==='SCHEDULED'){<button class="primary" [disabled]="busy" (click)="execute(r,'start')">Start Training</button>}@if(r.session.status==='RUNNING'){<button class="primary" [disabled]="busy" (click)="execute(r,'complete')">Complete Training</button>}@if(r.session.status!=='CANCELLED'){<a routerLink="/academy/attendance" [queryParams]="{sessionId:r.session.id,date:date}">Attendance</a>}<button (click)="openBatch(r)">View Batch</button><details><summary>Manage session</summary><div class="menu">@if(r.session.status==='CANCELLED'){<button (click)="show('makeup',r)">Schedule makeup</button>@if(owner){<button (click)="show('compensation',r)">Approve compensation</button>}}@if(r.session.status==='SCHEDULED'){<button (click)="show('assignments',r)">Substitute coach / facility</button><button (click)="show('cancel',r)">Cancel session</button>}@if(['START_PENDING','COMPLETION_PENDING'].includes(indicator(r))){<button (click)="show('resolve',r)">Resolve execution</button>}</div></details></footer></article>}@empty{<div class="empty"><h3>No training sessions</h3><p>Adjust the date or filters, or create a recurring batch.</p></div>}</div>
+ }
+ @if(view==='batches'){<h2>All Batches <small>{{filteredBatches.length}} recurring configurations</small></h2><div class="batch-table"><div class="table-head"><span>Batch / Sport</span><span>Recurring schedule</span><span>Team / Facilities</span><span>Capacity</span><span>Status</span></div>@for(r of filteredBatches;track r.batch.id){<button class="batch-row" [attr.data-sport]="r.sportName" (click)="openBatch(r)"><span><strong>{{r.batch.name}}</strong><small>{{r.sportName}} · {{r.batch.level||'All levels'}}</small></span><span>{{schedule(r.schedules)}}<small>{{r.batch.startDate}} — {{r.batch.endDate||'Ongoing'}}</small></span><span>{{r.coaches.join(', ')||'Owner managed'}}<small>{{r.facilities.join(', ')||'No fixed allocation'}}</small></span><span><strong>{{capacity(r.batch.id).enrolled}} / {{r.batch.capacity||'—'}}</strong><small>{{capacity(r.batch.id).remaining??'—'}} seats · {{capacity(r.batch.id).waiting}} waiting</small>@if(r.batch.capacity){<meter class="batch-capacity" min="0" [max]="r.batch.capacity" [value]="capacity(r.batch.id).enrolled" [attr.aria-label]="r.batch.name+' enrolled capacity'"></meter>}</span><span class="badge">{{r.batch.status}} ↗</span></button>}@empty{<p class="empty">No batches match these filters.</p>}</div>}
+ @if(view==='calendar'){<div class="toolbar"><h2>Training Calendar</h2><select [(ngModel)]="range" (change)="load()" aria-label="Calendar range"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select><span>{{data.timezone}}</span></div><div class="calendar" [class.month]="range==='month'">@for(d of data.days;track d.date){<section><h3>{{d.date|date:'EEE, d MMM'}}</h3>@for(r of filtered(d.sessions);track r.session.id){<button class="calendar-block" [attr.data-sport]="r.sportName" [attr.data-status]="r.session.status" (click)="show('session',r)"><strong>{{r.batch.name}}</strong><span>{{r.session.startTime.slice(0,5)}}–{{r.session.endTime.slice(0,5)}}</span><small>{{r.coaches.join(', ')}}</small><small>{{r.facilities.join(', ')}}</small><span>{{label(r.session.status)}}</span></button>}@empty{<p class="muted">No training</p>}</section>}</div>}
+ }
+ }
+</section>
+
+@if(dialog){<dialog #trainingPanel class="dialog" [attr.data-size]="dialogSize" [attr.data-kind]="dialog" aria-labelledby="training-dialog-title" (cancel)="$event.preventDefault();close()">
+<header><span class="dialog-icon" aria-hidden="true">{{dialogIcon}}</span><h2 id="training-dialog-title">{{dialogTitle}}</h2><button type="button" (click)="close()" aria-label="Close dialog" data-arena-close [disabled]="busy">×</button></header>
+@if(error){<p class="error" role="alert">{{error}}</p>}
+
+@if(dialog==='assignment'){
+ <!-- Dual-Panel Assignment Workspace -->
+ <div class="assign-ws">
+  <section class="assign-panel">
+   <h3>Available students <small>{{detail.sportName}} eligible</small></h3>
+   <div class="assign-filters">
+    <input type="search" [(ngModel)]="studentSearch" (input)="studentPage=0;findStudents()" placeholder="Search name or permanent ID" aria-label="Search available students">
+    <select [(ngModel)]="studentMembership" (change)="studentPage=0;findStudents()" aria-label="Membership filter"><option value="">All memberships</option><option value="ACTIVE">Active membership</option><option value="EXPIRED">Expired membership</option><option value="NONE">No membership</option></select>
+    <select [(ngModel)]="studentEnrollment" (change)="studentPage=0;findStudents()" aria-label="Assignment status filter"><option value="">All assignment states</option><option value="NO_BATCH">Not in any batch</option><option value="ENROLLED">In a batch</option></select>
+    <select [(ngModel)]="studentBatch" (change)="studentPage=0;findStudents()" aria-label="Current batch filter"><option value="">Any current batch</option>@for(b of batches;track b.batch.id){@if(b.batch.id!==detail.batch.id){<option [value]="b.batch.id">{{b.batch.name}}</option>}}</select>
+   </div>
+   <div class="candidates">
+    @for(s of students;track s.id){
+     <label class="candidate" [class.selected]="selected.has(s.id)" [class.blocked]="candidateBlock(s)&&!selected.has(s.id)">
+      <input type="checkbox" [checked]="selected.has(s.id)" [disabled]="!!candidateBlock(s)&&!selected.has(s.id)" (change)="toggleCandidate(s)" [attr.aria-describedby]="candidateBlock(s)?'block-'+s.id:null">
+      <app-record-avatar [name]="studentName(s)" style="--avatar-size:34px"/>
+      <span class="candidate-who"><strong>{{studentName(s)}}</strong><small>{{s.studentCode||'Permanent ID unavailable'}}@if(s.batches?.length){ · In: {{s.batches.join(', ')}}}</small>@if(candidateBlock(s)){<small class="block" [id]="'block-'+s.id">{{candidateBlock(s)}}</small>}</span>
+      <span class="pill" [attr.data-membership]="s.membershipStatus">{{s.membershipStatus==='ACTIVE'?'Membership active':s.membershipStatus==='EXPIRED'?'Membership expired':'No membership'}}</span>
+     </label>
+    }@empty{<div class="empty-inline compact"><strong>No eligible students found</strong><p>Students must be active and registered for {{detail.sportName}}.</p></div>}
+   </div>
+   <div class="pager"><button type="button" [disabled]="studentPage===0" (click)="studentPage=studentPage-1;findStudents()">Previous</button><span>{{studentPage+1}} / {{studentPages||1}}</span><button type="button" [disabled]="studentPage+1>=studentPages" (click)="studentPage=studentPage+1;findStudents()">Next</button></div>
+  </section>
+  <section class="assign-panel selection-panel">
+   <h3>Selected students <span class="count">{{selected.size}}</span></h3>
+   <div class="capacity-box">
+    <dl><div><dt>Enrolled</dt><dd>{{enrolledCount??'—'}}</dd></div><div><dt>Capacity</dt><dd>{{batchCapacity??'No limit'}}</dd></div><div><dt>Projected</dt><dd>{{projectedEnrollment}}</dd></div><div><dt>Remaining</dt><dd [class.over]="projectedRemaining!==null&&projectedRemaining<0">{{projectedRemaining??'—'}}</dd></div></dl>
+    @if(projectedPercent!==null){<div class="capacity-track light" role="progressbar" aria-label="Projected capacity" [attr.aria-valuenow]="projectedPercent" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="projectedPercent" [class.over]="projectedRemaining!==null&&projectedRemaining<0"></span></div>}
+    @if(projectedRemaining!==null&&projectedRemaining<0){<p class="warning-text" role="status">Selection exceeds available seats by {{-projectedRemaining}}. The save will be rejected; use the waiting list@if(owner&&detail.batch.hardCapacity){ or an exceptional admission}.</p>}
+   </div>
+   <div class="form-grid single"><label>Assignment type<select [(ngModel)]="assignmentType" name="assignmentType"><option value="STANDARD">Regular batch assignment</option></select></label><label>Effective date<input type="date" [(ngModel)]="from" name="effectiveDate" required></label></div>
+   <p class="definition">Students already in another {{detail.sportName}} batch need Transfer batch (from the roster) unless additional batches are enabled in Settings.</p>
+   <ul class="selected-list">@for(s of selectedCandidates;track s.id){<li><app-record-avatar [name]="studentName(s)" style="--avatar-size:30px"/><span><strong>{{studentName(s)}}</strong><small>{{s.studentCode}}</small></span><button type="button" (click)="toggleCandidate(s)" [attr.aria-label]="'Remove '+studentName(s)">×</button></li>}@empty{<li class="muted">Select students from the list. Selections are kept while you search or change pages.</li>}</ul>
+  </section>
+ </div>
+ <footer class="sticky-footer"><span class="footer-summary">{{selected.size}} selected · {{projectedRemaining??'—'}} seats remaining</span>@if(selected.size){<button type="button" (click)="clearSelection()">Clear selection</button>}<button type="button" (click)="close()" [disabled]="busy">Cancel</button><button type="button" class="primary" [disabled]="!selected.size||!from||busy" (click)="assign()">Assign {{selected.size}} students</button></footer>
+}
+@else if(dialog==='transfer'){
+ @if(transferStudent;as a){<div class="dialog-subject"><app-record-avatar [name]="a.studentName" style="--avatar-size:36px"/><div><strong>{{a.studentName}}</strong><small>{{a.studentCode}} · {{detail.batch.name}}</small></div></div>}
+ <div class="segmented" role="group" aria-label="Transfer type"><button type="button" [attr.aria-pressed]="transferType==='PERMANENT'" [class.selected]="transferType==='PERMANENT'" (click)="transferType='PERMANENT'">Permanent</button><button type="button" [attr.aria-pressed]="transferType==='TEMPORARY'" [class.selected]="transferType==='TEMPORARY'" (click)="transferType='TEMPORARY'">Date range</button><button type="button" [attr.aria-pressed]="transferType==='SESSION'" [class.selected]="transferType==='SESSION'" (click)="transferType='SESSION';loadTransferOccurrences()">Single session</button></div>
+ <div class="form-grid">
+  <label>Destination batch *<select [(ngModel)]="transferTarget" name="transferTarget" (change)="loadTransferOccurrences()" required><option [ngValue]="0">Select destination</option>@for(b of transferDestinations;track b.batch.id){<option [ngValue]="b.batch.id">{{b.batch.name}} · {{capacity(b.batch.id).remaining??'—'}} seats</option>}</select></label>
+  <label>Effective date *<input type="date" [(ngModel)]="from" name="transferFrom" (change)="loadTransferOccurrences()" required></label>
+  @if(transferType==='TEMPORARY'){<label>End date *<input type="date" [(ngModel)]="transferEnd" name="transferEnd" [min]="from" required></label>}
+  @if(transferType==='SESSION'){<label>Original occurrence<select [(ngModel)]="transferSourceOccurrence" name="transferSource"><option [ngValue]="0">Select original occurrence</option>@for(r of transferSourceOccurrences;track r.session.id){<option [ngValue]="r.session.id">{{r.session.startTime}}–{{r.session.endTime}}</option>}</select></label><label>Destination occurrence *<select [(ngModel)]="transferOccurrence" name="transferOccurrence"><option [ngValue]="0">Select training occurrence</option>@for(r of transferOccurrences;track r.session.id){<option [ngValue]="r.session.id">{{r.session.startTime}}–{{r.session.endTime}}</option>}</select></label>}
+  <label class="span-2">Reason *<textarea [(ngModel)]="transferReason" name="transferReason" maxlength="500" required></textarea></label>
+ </div>
+ <div class="membership-review"><strong>Membership coverage</strong>@for(m of transferMemberships;track m.id){<p>{{m.planName}} · {{m.status}} · {{m.startsOn}} – {{m.endsOn}}</p>}@empty{<p>No training membership found. Transfers never purchase or renew memberships.</p>}</div>
+ <p class="definition">{{transferType==='PERMANENT'?'The original seat is released from the effective date; assignment history is preserved.':'The original seat is retained; the destination reserves capacity only for the approved period.'}}</p>
+ <footer class="sticky-footer"><button type="button" (click)="close()" [disabled]="busy">Cancel</button><button type="button" class="primary" [disabled]="busy||!transferTarget||!transferReason.trim()||(transferType==='SESSION'&&!transferOccurrence)" (click)="transfer()">Confirm transfer</button></footer>
+}
+@else if(dialog==='assignment-history'){
+ @if(historyStudent;as a){<div class="dialog-subject"><app-record-avatar [name]="a.studentName" style="--avatar-size:36px"/><div><strong>{{a.studentName}}</strong><small>{{a.studentCode}}</small></div><a [routerLink]="['/academy/students',a.studentId]" [queryParams]="{section:'ENROLLMENTS'}" (click)="close()">All batches →</a></div>}
+ <ol class="mini-timeline">@for(e of studentAssignmentHistory;track e.id){<li><span class="tl-icon" data-tone="info" aria-hidden="true">⇄</span><div><strong>{{stateLabel(assignmentState(e))}} · {{e.assignmentType||'Regular'}}</strong><small>{{e.startDate|date:'d MMM yyyy'}} – {{e.endDate?(e.endDate|date:'d MMM yyyy'):'Ongoing'}}</small></div></li>}</ol>
+ @if(studentAuditHistory.length){<h3>Recorded changes</h3><ol class="mini-timeline">@for(h of studentAuditHistory;track h.id){<li><span class="tl-icon" [attr.data-tone]="activity(h).tone" aria-hidden="true">{{activity(h).icon}}</span><div><strong>{{activity(h).title}}</strong><small>{{h.createdAt|date:'d MMM yyyy, h:mm a'}} · {{h.actor||'Actor not recorded'}}</small></div></li>}</ol>}
+ <footer><button type="button" (click)="close()">Close</button></footer>
+}
+@else if(dialog==='waitlist'){
+ <p>Adds an existing {{detail.sportName}} student to the queue. Duplicate waiting entries are prevented.</p>
+ <div class="form-grid single"><label>Find student<input type="search" [(ngModel)]="studentSearch" (input)="studentPage=0;findStudents()" placeholder="Name or permanent ID"></label><label>Student *<select [(ngModel)]="waitStudent" name="waitStudent" required><option [ngValue]="0">Choose existing student</option>@for(s of students;track s.id){<option [ngValue]="s.id" [disabled]="assignedStudentIds.has(s.id)">{{studentName(s)}} · {{s.studentCode}}{{assignedStudentIds.has(s.id)?' (already assigned)':''}}</option>}</select></label><label>Notes<textarea [(ngModel)]="waitNotes" name="waitNotes" maxlength="500"></textarea></label></div>
+ <footer><button type="button" (click)="close()" [disabled]="busy">Cancel</button><button type="button" class="primary" [disabled]="busy||!waitStudent" (click)="joinWaitlist()">Add to waiting list</button></footer>
+}
+@else if(dialog==='register'){
+ @if(registerOccurrence;as o){
+  <div class="register-head"><div><strong>{{o.sessionDate|date:'EEEE, d MMM yyyy'}} · {{t(o.startTime)}}–{{t(o.endTime)}}</strong><small>{{o.coaches.join(', ')||'No coach'}} · {{o.facilities.join(', ')||'No facility'}}</small></div><span class="pill" [attr.data-register]="registerStatus(o).code">{{registerStatus(o).label}}</span></div>
+  <dl class="facts inline"><div><dt>Execution</dt><dd>{{kindLabel(occurrenceKind(o))}}@if(o.executionOutcome){ · {{o.executionOutcome.toLowerCase()}}}</dd></div><div><dt>Started</dt><dd>{{o.trainingStartedAt?(o.trainingStartedAt|date:'h:mm a'):'Not recorded'}}</dd></div><div><dt>Ended</dt><dd>{{o.trainingEndedAt?(o.trainingEndedAt|date:'h:mm a'):'Not recorded'}}</dd></div><div><dt>Register confirmed</dt><dd>{{o.attendanceConfirmedAt?(o.attendanceConfirmedAt|date:'d MMM, h:mm a')+(o.attendanceConfirmedBy?' by '+o.attendanceConfirmedBy:''):'Not confirmed'}}</dd></div><div><dt>Check-ins</dt><dd>{{o.arrivals}}</dd></div></dl>
+  <div class="register-list">@for(r of registerRows;track r.id){<div class="register-row"><app-record-avatar [name]="r.name" style="--avatar-size:32px"/><span class="who"><strong>{{r.name}}</strong><small>{{r.code}}@if(!r.expected){ · not expected for this session}</small></span>
+   @if(r.record;as rec){<span class="pill" [attr.data-mark]="rec.confirmedAt?rec.status:'PROV'">{{rec.confirmedAt?rec.status.toLowerCase():'Provisional'+(rec.proposedStatus?' · '+rec.proposedStatus.toLowerCase():'')}}</span><span class="evidence"><span>{{methodLabel(rec.captureMethod,rec.simulated)}} · {{rec.capturedAt|date:'h:mm a'}}@if(rec.capturedBy){ · {{rec.capturedBy}}}</span>@if(rec.confirmedAt){<small>Confirmed {{rec.confirmedAt|date:'d MMM, h:mm a'}}{{rec.confirmedBy?' by '+rec.confirmedBy:''}}</small>}@if(rec.eligibilityWarning){<small class="eligibility">Eligibility exception (separate from attendance): {{rec.eligibilityWarning}}</small>}@if(rec.exceptionReason){<small>Note: {{rec.exceptionReason}}</small>}</span>}
+   @else{<span class="pill">Not recorded</span><span class="evidence"><small>No attendance evidence</small></span>}
+  </div>}@empty{<div class="empty-inline compact">No students were expected for this session.</div>}</div>
+  @if(registerCorrections.length){<h3>Correction history</h3><ol class="mini-timeline">@for(h of registerCorrections;track h.id){<li><span class="tl-icon" [attr.data-tone]="activity(h).tone" aria-hidden="true">{{activity(h).icon}}</span><div><strong>{{activity(h).title}}@if(h.studentId){ · {{studentLabel(h.studentId)}}}</strong><small>{{h.previousStatus||'—'}} → {{h.newStatus||'—'}} · {{h.createdAt|date:'d MMM, h:mm a'}} · {{h.actor||'Actor not recorded'}}</small></div></li>}</ol>}
+  <p class="definition">Check-in is evidence of arrival, not proof of full participation. Corrections are made in Smart Attendance.</p>
+  <footer><a [routerLink]="['/academy/attendance']" [queryParams]="{sessionId:o.id,date:o.sessionDate}" (click)="close()">Open in Smart Attendance →</a><button type="button" (click)="close()">Close</button></footer>
+ }
+}
+@else if(dialog==='resource'){
+ <div class="form-grid single"><label>Session *<select [(ngModel)]="resourceSession" name="resourceSession" (change)="pickResourceSession()"><option [ngValue]="0">Select an upcoming session</option>@for(o of resourceSessions;track o.id){<option [ngValue]="o.id">{{o.sessionDate|date:'EEE d MMM'}} · {{t(o.startTime)}}–{{t(o.endTime)}}</option>}</select></label></div>
+ <div class="scope-note"><strong>Change scope: this session only.</strong> To change this and future sessions, <button type="button" class="link" (click)="openResource(resourceKind,'FUTURE')">edit the batch from an effective date</button>.</div>
+ @if(resourceOccurrence){
+  <input type="search" [(ngModel)]="resourceSearch" [placeholder]="'Search '+(resourceKind==='coach'?'coaches':'facilities')" aria-label="Search resources">
+  <ul class="resource-pick">@for(r of resourceOptions();track r.item.id){<li><label [class.selected]="resourceSelected(r.item.id)" [attr.data-avail]="r.status.code"><input type="checkbox" [checked]="resourceSelected(r.item.id)" (change)="toggleResource(r.item.id)"><span><strong>{{r.item.name}}</strong><small>{{r.status.text}}</small></span><span class="pill" [attr.data-avail]="r.status.code">{{r.status.code==='ASSIGNED'?'Assigned':r.status.code==='PARTIAL'?'Partial conflict':r.status.code==='UNAVAILABLE'?'Unavailable':'Available'}}</span></label></li>}@empty{<li class="muted">No active {{resourceKind==='coach'?'coaches':'facilities'}} for {{detail.sportName}}.</li>}</ul>
+  <p class="definition">Selection summary: {{(resourceKind==='coach'?coaches:areas).size}} selected. Final availability is validated on save; on failure the existing allocation is kept.</p>
+  <label>Reason *<textarea [(ngModel)]="reason" name="resourceReason" maxlength="500" required></textarea></label>
+ }@else{<div class="empty-inline compact">No upcoming generated sessions to change.</div>}
+ <footer class="sticky-footer"><button type="button" (click)="close()" [disabled]="busy">Cancel</button><button type="button" class="primary" [disabled]="busy||!resourceOccurrence||!reason.trim()" (click)="saveResource()">Save session change</button></footer>
+}
+@else if(configurationDialog){
+ <ao-wizard-stepper [steps]="['Batch & schedule','Individual days','Coaches & facilities','Review']" [active]="createStep-1" label="Batch creation progress"/>
+ @if(createStep===1){<div class="form-grid"><label>Batch name *<input [(ngModel)]="form.name" name="name" maxlength="160" required></label><label>Code *<input [(ngModel)]="form.code" name="code" maxlength="64" pattern="[A-Za-z0-9_-]+" required></label><label>Sport<select [(ngModel)]="form.sportId" name="sportId" (change)="coaches.clear();areas.clear()">@for(s of sports;track s.id){<option [ngValue]="s.id">{{s.name}}</option>}</select></label><label>Training level<input [(ngModel)]="form.level" name="level" maxlength="100"></label><label>Capacity<input type="number" [(ngModel)]="form.capacity" name="capacity" min="1"></label><label>Description (optional)<textarea [(ngModel)]="form.description" name="description" maxlength="1000"></textarea></label><label>Hard safety capacity (optional)<input type="number" [(ngModel)]="form.hardCapacity" name="hardCapacity" [min]="form.capacity"></label><label>Batch start<input type="date" [(ngModel)]="form.startDate" name="startDate" [disabled]="dialog==='edit'"></label>@if(dialog==='edit'){<label>Change effective from<input type="date" [(ngModel)]="editFrom" name="editFrom"></label><label>Status<select [(ngModel)]="form.status" name="status"><option value="ACTIVE">Active / Resume</option><option value="INACTIVE">Pause / Inactive</option><option value="DRAFT">Draft</option></select></label>}<label>End date (leave blank for ongoing)<input type="date" [(ngModel)]="form.endDate" name="endDate" [min]="form.startDate"></label><label>Start time<input type="time" [(ngModel)]="start" name="start"></label><label>Duration (minutes)<input type="number" [(ngModel)]="duration" name="duration" min="1" max="720"></label></div><fieldset><legend>Training days</legend><div class="choices">@for(d of weekdays;track d;let i=$index){<label><input type="checkbox" [checked]="days.has(i+1)" (change)="toggle(days,i+1)">{{d.slice(0,3)}}</label>}</div></fieldset>}
+ @if(createStep===2){<label><input type="checkbox" [(ngModel)]="custom" name="custom">Customize Individual Days</label><p>These schedules share one batch and student roster.</p>@for(w of weekly;track $index){<section class="day-editor"><h3>{{weekdays[w.dayOfWeek-1]}}</h3><div class="form-grid"><label>Start<input type="time" [(ngModel)]="w.startTime" [name]="'ws'+$index" [disabled]="!custom"></label><label>End<input type="time" [(ngModel)]="w.endTime" [name]="'we'+$index" [disabled]="!custom"></label></div>@if(custom){<fieldset><legend>Coaches (empty uses default team)</legend>@for(c of eligibleCoaches;track c.id){<label><input type="checkbox" [checked]="w.coachIds.includes(c.id)" (change)="w.coachIds.includes(c.id)?w.coachIds.splice(w.coachIds.indexOf(c.id),1):w.coachIds.push(c.id)">{{c.name}}</label>}</fieldset><fieldset><legend>Facilities (empty uses default allocation)</legend>@for(f of eligibleFacilities;track f.id){<label><input type="checkbox" [checked]="w.facilityIds.includes(f.id)" (change)="w.facilityIds.includes(f.id)?w.facilityIds.splice(w.facilityIds.indexOf(f.id),1):w.facilityIds.push(f.id)">{{f.name}}</label>}</fieldset>}</section>}}
+ @if(createStep===3){@if(dialog==='edit'){<div class="scope-note"><strong>Change scope: this and future sessions</strong> from {{editFrom}}. Historical sessions and session-only exceptions are preserved.</div><label>Reason for change *<textarea [(ngModel)]="reason" name="reason" maxlength="500"></textarea></label>}<fieldset><legend>Default coaching team</legend>@for(c of eligibleCoaches;track c.id){<label [class.selected-choice]="coaches.has(c.id)"><input type="checkbox" [checked]="coaches.has(c.id)" (change)="toggle(coaches,c.id)">{{c.name}}</label>}@empty{<p>No eligible coaches. Configure staff coaching sports first, or use existing owner-managed academy settings.</p>}</fieldset><label>Lead coach (optional)<select [(ngModel)]="leadCoachId" name="leadCoachId"><option [ngValue]="null">Shared coaching team</option>@for(c of eligibleCoaches;track c.id){@if(coaches.has(c.id)){<option [ngValue]="c.id">{{c.name}}</option>}}</select></label><fieldset><legend>Fixed facility allocation</legend>@for(f of eligibleFacilities;track f.id){<label [class.selected-choice]="areas.has(f.id)"><input type="checkbox" [checked]="areas.has(f.id)" (change)="toggle(areas,f.id)">{{f.name}}</label>}</fieldset><p>All recurring intervals are checked against the shared facility reservations, other batches and closures.</p>}
+ @if(createStep===4){@if(preview&&dialog==='edit'){<p>{{preview.futureScheduledSessions}} future scheduled occurrences · {{preview.preservedExceptions}} session exceptions preserved · {{preview.enrolledStudents}} enrollment records · {{preview.membershipChanges}} membership changes</p><p>Paused batches release future training allocations. Resuming never reactivates cancelled occurrences automatically.</p>}<h3>{{form.name}} · {{form.code}}</h3><p>{{form.capacity}} seats · {{form.level||'All levels'}}</p><p>{{form.startDate}} — {{form.endDate||'Ongoing'}}</p><p>{{schedule(weekly)}}</p><p>{{coaches.size}} default coaches · {{areas.size}} default facilities</p><p>Creation is atomic. A conflicting schedule or facility allocation prevents the entire batch from being saved.</p>}
+ <footer class="sticky-footer"><button type="button" [disabled]="createStep===1||busy" (click)="createStep=createStep-1">Back</button>@if(createStep<4){<button type="button" class="primary" (click)="nextCreate()">Continue</button>}@else{<button type="button" class="primary" [disabled]="busy" (click)="create()">{{dialog==='edit'?'Save reviewed changes':'Create Batch'}}</button>}</footer>
+}@else if(dialog==='override'){
+ <p>{{target.batch.name}} · Configured capacity {{target.batch.capacity}} · Hard safety capacity {{target.batch.hardCapacity}}</p><p>Requires the owner’s capacity override policy. Configured batch capacity is preserved and the hard safety limit is enforced.</p><label>Find student<input [(ngModel)]="studentSearch" name="overrideSearch" (input)="operationStudents()" placeholder="Name or permanent ID"></label><label>Student<select [(ngModel)]="overrideStudent" name="overrideStudent"><option [ngValue]="0">Select existing student</option>@for(s of students;track s.id){<option [ngValue]="s.id">{{studentName(s)}} · {{s.studentCode}}</option>}</select></label><label>Effective date<input type="date" [(ngModel)]="from" name="overrideFrom"></label><label>Reason<textarea [(ngModel)]="overrideReason" name="overrideReason" maxlength="500"></textarea></label><label><input type="checkbox" [(ngModel)]="overrideConfirmed" name="overrideConfirmed">I approve this exceptional admission and the over-capacity warning.</label><footer><button type="button" (click)="close()" [disabled]="busy">Cancel</button><button type="button" class="primary" [disabled]="busy||!overrideConfirmed||!overrideReason.trim()||!overrideStudent" (click)="overrideCapacity()">Approve exceptional admission</button></footer>
+}@else if(dialog==='holiday'){
+ <p>Training-only holidays release training allocations and leave recreational bookings unchanged. Membership compensation requires separate approval.</p><div class="form-grid"><label>Batch scope<select [(ngModel)]="holidayForm.batchId" name="holidayBatch" (change)="holidayPreview=null"><option [ngValue]="null">All training batches</option>@for(b of batches;track b.batch.id){<option [ngValue]="b.batch.id">{{b.batch.name}}</option>}</select></label><label>Sport scope<select [(ngModel)]="holidayForm.sportId" name="holidaySport" (change)="holidayPreview=null"><option [ngValue]="null">All sports</option>@for(s of sports;track s.id){<option [ngValue]="s.id">{{s.name}}</option>}</select></label><ao-date-range label="Training holiday range"><label>From<input type="date" [(ngModel)]="holidayForm.from" name="holidayFrom" (change)="holidayPreview=null"></label><label>Through<input type="date" [(ngModel)]="holidayForm.to" name="holidayTo" (change)="holidayPreview=null"></label></ao-date-range><label>Reason<textarea [(ngModel)]="holidayForm.reason" name="holidayReason" (input)="holidayPreview=null" maxlength="500"></textarea></label></div>@if(holidayPreview){@if(holidayPreview.uniqueStudents!==undefined){<p>{{holidayPreview.uniqueStudents}} unique students · {{holidayPreview.coachCount}} coaches · {{holidayPreview.facilityCount}} facilities</p>}<p>{{holidayPreview.sessionCount}} affected training sessions · {{holidayPreview.recreationalReservationsAffected}} recreational bookings · {{holidayPreview.membershipChanges}} membership changes</p>@for(s of holidayPreview.sessions;track s.id){<p>{{s.sessionDate}} · {{s.startTime}}–{{s.endTime}}</p>}}<footer><button type="button" [disabled]="busy||!holidayForm.reason.trim()" (click)="previewHoliday()">Preview impact</button><button type="button" class="primary" [disabled]="busy||!holidayPreview" (click)="saveHoliday()">Confirm training holiday</button></footer>
+}@else if(dialog==='automation'){
+ <p>These settings control preparation and reminders. Actual execution always requires confirmation.</p><div class="form-grid"><label>Generation horizon (days)<input type="number" [(ngModel)]="automation.generationDays" name="generationDays" min="7" max="180"></label><label>Late start tolerance (minutes)<input type="number" [(ngModel)]="automation.lateStartMinutes" name="lateStartMinutes" min="0" max="120"></label><label>Completion reminder (minutes)<input type="number" [(ngModel)]="automation.completionReminderMinutes" name="completionReminderMinutes" min="1" max="240"></label><label>Approved extension limit (days; 0 disables)<input type="number" [(ngModel)]="automation.compensationExtensionDays" name="compensationExtensionDays" min="0" max="30"></label></div><label><input type="checkbox" [(ngModel)]="automation.capacityOverride" name="capacityOverride" [disabled]="!owner">Allow owner-approved exceptional admissions within configured hard safety limits</label><label><input type="checkbox" [(ngModel)]="automation.additionalBatches" name="additionalBatches" [disabled]="!owner">Allow additional batches for the same sport (schedule conflicts still rejected)</label><label><input type="checkbox" [(ngModel)]="automation.waitingListNotices" name="waitingListNotices" [disabled]="!owner">Waiting list seat notifications</label><details><summary>Attendance verification &amp; check-in windows</summary><p>Configure the existing Smart Attendance early, late and verification policies.</p><a routerLink="/academy/attendance" (click)="close()">Open Smart Attendance settings →</a></details>@if(owner){<footer><button type="button" class="primary" [disabled]="busy" (click)="saveAutomation()">Save training settings</button></footer>}
+}@else{
+ <p>{{target.batch.name}} · {{target.session.sessionDate}} · {{target.session.startTime.slice(0,5)}}–{{target.session.endTime.slice(0,5)}}</p>
+ @if(dialog==='session'){<p>Execution: {{label(target.session.status)}}</p><p>Attendance: {{target.session.status==='CANCELLED'?'Not applicable':target.session.attendanceConfirmedAt?'Confirmed':'Pending'}}</p><p>{{target.coaches.join(', ')}} · {{target.facilities.join(', ')}}</p><footer><button type="button" (click)="openBatch(target,'Schedule');close()">View Batch</button></footer>}
+ @if(dialog==='makeup'){<p>Replacement rosters use actual assignments on the new date. One replacement is allowed for each cancelled session.</p><div class="form-grid"><label>Replacement date<input type="date" [(ngModel)]="makeupDate" name="makeupDate"></label><label>Start<input type="time" [(ngModel)]="makeupStart" name="makeupStart"></label><label>End<input type="time" [(ngModel)]="makeupEnd" name="makeupEnd"></label></div>}@if(dialog==='compensation'){<p>Owner-approved extensions require an enabled compensation policy and an eligible training membership. A cancellation can compensate each membership once.</p><label>Find student<input [(ngModel)]="studentSearch" name="compSearch" (input)="operationStudents()" placeholder="Name or permanent ID"></label><label>Student<select [(ngModel)]="compensationStudent" name="compStudent" (change)="loadCompensationMemberships()"><option [ngValue]="0">Choose student</option>@for(s of students;track s.id){<option [ngValue]="s.id">{{studentName(s)}} · {{s.studentCode}}</option>}</select></label><label>Training membership<select [(ngModel)]="compensationMembership" name="compMembership"><option [ngValue]="0">Choose training membership</option>@for(m of compensationOptions;track m.id){<option [ngValue]="m.id">{{m.planName}} · {{m.startsOn}}–{{m.endsOn}} · {{m.status}}</option>}</select></label><label>Extension days<input type="number" [(ngModel)]="compensationDays" name="compDays" min="1" max="30"></label>}@if(dialog==='assignments'||dialog==='makeup'){<p>Applies to this occurrence only. The batch’s permanent assignments remain unchanged.</p><fieldset><legend>Coaching team</legend>@for(c of eligibleCoaches;track c.id){<label [class.selected-choice]="coaches.has(c.id)"><input type="checkbox" [checked]="coaches.has(c.id)" (change)="toggle(coaches,c.id)">{{c.name}}</label>}</fieldset><fieldset><legend>Facilities</legend>@for(f of eligibleFacilities;track f.id){<label [class.selected-choice]="areas.has(f.id)"><input type="checkbox" [checked]="areas.has(f.id)" (change)="toggle(areas,f.id)">{{f.name}}</label>}</fieldset><p>Replacement facilities are secured before the original allocations are released.</p>}
+ @if(dialog==='cancel'){<p>Releases only this training allocation. Memberships, recreational reservations and historical records are preserved. Attendance becomes not applicable.</p>}
+ @if(dialog==='resolve'){<p>Report the actual execution information. This action does not confirm attendance.</p><label>Outcome<select [(ngModel)]="outcome" name="outcome"><option value="COMPLETED">Conducted</option><option value="PARTIAL">Partially conducted</option><option value="CANCELLED">Not conducted</option></select></label>@if(outcome!=='CANCELLED'){<label>Reported actual start<input type="datetime-local" [(ngModel)]="actualStart" name="actualStart"></label><label>Reported actual completion<input type="datetime-local" [(ngModel)]="actualEnd" name="actualEnd"></label>}}
+ @if(dialog!=='session'){<label>Reason *<textarea [(ngModel)]="reason" name="reason" maxlength="500" required></textarea></label><footer><button type="button" (click)="close()" [disabled]="busy">Keep current session</button><button type="button" class="primary" [disabled]="busy||!reason.trim()" (click)="sessionSave()">Confirm change</button></footer>}
+}
+</dialog>}

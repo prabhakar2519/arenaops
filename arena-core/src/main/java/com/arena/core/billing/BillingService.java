@@ -67,26 +67,26 @@ public class BillingService {
         List.of(OrderStatus.CREATED, OrderStatus.PAYMENT_PENDING, OrderStatus.FAILED));
     return new Overview(c.getParlourName(), status.name(), s.getBillingPlanId() == null ? (status == SubscriptionStatus.TRIAL ? "Trial" : s.getPlan()) : "ArenaOps Standard", s.getPlan(), c.getBillingAmount(), c.getBillingCurrency(), c.getSubscriptionType(), c.getPaymentStatus(),
         s.getTrialStartedAt(), s.getTrialEndsAt(), days, s.getSubscriptionStartedAt(), s.getCurrentPeriodEnd(),
-        gateway.mockEnabled(), pricing.plans(), pending.filter(o -> o.getExpiresAt().isAfter(now)).map(o -> view(o,c)).orElse(null));
+        gateway.mockEnabled(), pricing.plans(c), pending.filter(o -> o.getExpiresAt().isAfter(now)).map(o -> view(o,c)).orElse(null));
   }
 
   /** Snapshots server pricing and safely replays duplicate creation requests. */
   public Order create(Jwt jwt, CreateOrder request) {
     CustomerEntity c = owner(jwt);
-    var plan = pricing.price(request.planId(), request.cycle());
+    var plan = pricing.price(request.planId(), request.cycle(), c);
     CustomerSubscriptionEntity s = subscription(c);
     if (s.getSubscriptionStatus() == SubscriptionStatus.CANCELLED || s.getSubscriptionStatus() == SubscriptionStatus.NOT_STARTED)
       throw new ArenaOpsException(ErrorCode.INVALID_STATE);
     var replay = orders.findByCustomerIdAndRequestId(c.getId(), request.requestId());
     if (replay.isPresent()) {
       if (!replay.get().getPlanId().equals(request.planId()) || replay.get().getCycle() != request.cycle())
-        throw new ArenaOpsException(ErrorCode.CONFLICT);
+        throw new ArenaOpsException(ErrorCode.REQUEST_ALREADY_USED);
       return view(replay.get(), c);
     }
     var pending = orders.findFirstByCustomerIdAndStatusInOrderByCreatedAtDesc(c.getId(),
         List.of(OrderStatus.CREATED, OrderStatus.PAYMENT_PENDING));
     if (pending.isPresent() && pending.get().getExpiresAt().isAfter(LocalDateTime.now()))
-      throw new ArenaOpsException(ErrorCode.CONFLICT);
+      throw new ArenaOpsException(ErrorCode.BILLING_ORDER_PENDING);
     BillingOrderEntity o = new BillingOrderEntity();
     o.setId(UUID.randomUUID()); o.setCustomerId(c.getId()); o.setSubscriptionId(s.getId());
     o.setRequestId(request.requestId()); o.setPlanId(plan.id()); o.setPlanName(plan.name()); o.setCycle(plan.cycle());

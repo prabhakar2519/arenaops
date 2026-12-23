@@ -11,6 +11,20 @@ import static com.arena.core.billing.BillingTypes.*;
 /** Centralized configurable commercial pricing and tax policy. */
 @Component
 public class BillingPricing {
+  private com.arena.core.website.WebsiteBillingCatalogue catalogue;
+  @org.springframework.beans.factory.annotation.Autowired
+  public void setCatalogue(com.arena.core.website.WebsiteBillingCatalogue catalogue){this.catalogue=catalogue;}
+  /** Only explicit new checkout orders consume the effective catalogue; saved snapshots remain authoritative. */
+  public Plan price(String id,Cycle cycle,com.arena.core.entity.CustomerEntity customer){
+    if(catalogue!=null&&catalogue.configured())return catalogue.price(id,cycle,customer);
+    return price(id,cycle);
+  }
+  public List<Plan> plans(com.arena.core.entity.CustomerEntity customer){
+    if(catalogue==null||!catalogue.configured())return plans();
+    var result=new java.util.ArrayList<Plan>();
+    for(var cycle:Cycle.values())try{result.add(catalogue.price("STANDARD",cycle,customer));}catch(ArenaOpsException e){if(e.getErrorCode()!=ErrorCode.INVALID_REQUEST)throw e;}
+    return result;
+  }
   private final BigDecimal monthly;
   private final BigDecimal annual;
   private final BigDecimal taxRate;

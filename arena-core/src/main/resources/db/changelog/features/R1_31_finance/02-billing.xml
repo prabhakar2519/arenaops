@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="finance-manual-charge-documents-02" author="arenaops">
+  <dropNotNullConstraint schemaName="${ARENA_DB_SCHEMA}" tableName="academy_fee_charge" columnName="student_id" columnDataType="BIGINT"/>
+  <addColumn schemaName="${ARENA_DB_SCHEMA}" tableName="academy_fee_charge">
+   <column name="customer_id" type="BIGINT"/><column name="sport_id" type="BIGINT"/><column name="facility_id" type="BIGINT"/>
+   <column name="billing_name" type="VARCHAR(160)"/><column name="invoice_reference" type="VARCHAR(80)"/><column name="notes" type="VARCHAR(500)"/>
+  </addColumn>
+  <createTable schemaName="${ARENA_DB_SCHEMA}" tableName="finance_document">
+   <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+   <column name="academy_id" type="BIGINT"><constraints nullable="false"/></column><column name="request_key" type="VARCHAR(80)"><constraints nullable="false"/></column>
+   <column name="fingerprint" type="VARCHAR(64)"><constraints nullable="false"/></column><column name="kind" type="VARCHAR(24)"><constraints nullable="false"/></column>
+   <column name="snapshot" type="TEXT"><constraints nullable="false"/></column><column name="actor" type="VARCHAR(255)"/><column name="issued_at" type="TIMESTAMP"/>
+  </createTable>
+  <addUniqueConstraint schemaName="${ARENA_DB_SCHEMA}" tableName="finance_document" columnNames="academy_id,request_key" constraintName="uq_finance_document_request"/>
+  <createIndex schemaName="${ARENA_DB_SCHEMA}" tableName="academy_payment" indexName="idx_finance_payment_time"><column name="academy_id"/><column name="recorded_at"/><column name="id"/></createIndex>
+  <createIndex schemaName="${ARENA_DB_SCHEMA}" tableName="academy_fee_charge" indexName="idx_finance_charge_member"><column name="academy_id"/><column name="membership_id"/></createIndex>
+ </changeSet>
+</databaseChangeLog>

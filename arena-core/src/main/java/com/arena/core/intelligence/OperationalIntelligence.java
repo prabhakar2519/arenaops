@@ -1,0 +1,42 @@
+package com.arena.core.intelligence;
+
+import com.arena.core.training.*;import com.arena.core.exception.*;import com.arena.core.service.AuditService;import com.arena.core.enums.AuditActorType;
+import jakarta.persistence.*;import java.time.*;import java.util.*;
+import org.springframework.stereotype.Service;import org.springframework.transaction.annotation.Transactional;
+
+/** Shared deterministic action lifecycle. Detection, acknowledgement and source correction are independent. */
+@Service @lombok.RequiredArgsConstructor
+public class OperationalIntelligence {
+ @PersistenceContext private EntityManager em;private final AuditService audit;
+ public record Signal(String key,String category,String type,String severity,String sourceType,Long sourceId,Long batchId,Long studentId,String evidence,String recommendation,boolean investigation){}
+ @Transactional public void reconcile(Long academy,List<Signal> signals,Set<String> scannedSources,LocalDateTime now,int escalationHours){
+  var existing=em.createQuery("from IntelligenceAction where academyId=:a",IntelligenceAction.class).setParameter("a",academy).getResultList();var byKey=new HashMap<String,IntelligenceAction>();existing.forEach(x->byKey.put(x.getDedupKey(),x));var active=new HashSet<String>();
+  var unique=new LinkedHashMap<String,Signal>();signals.forEach(signal->unique.put(signal.key(),signal));
+  for(var s:unique.values()){active.add(s.key());var row=byKey.get(s.key());boolean created=row==null;if(created){row=new IntelligenceAction();row.setAcademyId(academy);row.setDedupKey(s.key());row.setCategory(s.category());row.setRuleType(s.type());row.setSeverity(s.severity());row.setSourceType(s.sourceType());row.setSourceId(s.sourceId());row.setBatchId(s.batchId());row.setStudentId(s.studentId());row.setDetectedAt(now);row.setInvestigationRequired(s.investigation());em.persist(row);}else if(Set.of("RESOLVED","CLOSED").contains(row.getStatus())&&!row.isInvestigationRequired()&&!row.isSourceActive()){row.setStatus("OPEN");row.setResolvedAt(null);row.setReopenCount(row.getReopenCount()+1);record(academy,"system:intelligence",row,"REOPENED",null);}
+   row.setSourceActive(true);row.setEvidence(s.evidence());row.setRecommendation(s.recommendation());row.setLastSeenAt(now);if(created)row.setUpdatedAt(now);
+   if(escalationHours>0&&(row.getSnoozedUntil()==null||!row.getSnoozedUntil().isAfter(now))&&!Set.of("RESOLVED","CLOSED").contains(row.getStatus())&&!"OPPORTUNITY".equals(row.getSeverity())&&now.isAfter(row.getDetectedAt().plusHours(escalationHours))&&row.getEscalationLevel()==0){row.setEscalationLevel(1);row.setUpdatedAt(now);record(academy,"system:intelligence",row,"ESCALATED","Unresolved beyond configured deadline; no duplicate action created.");}
+  }
+  for(var row:existing)if(scannedSources.contains(row.getSourceType()+":"+row.getSourceId())&&!active.contains(row.getDedupKey())){row.setSourceActive(false);if(Set.of("RESOLVED","CLOSED").contains(row.getStatus())||row.isInvestigationRequired())continue;row.setStatus("RESOLVED");row.setResolvedAt(now);row.setUpdatedAt(now);record(academy,"system:intelligence",row,"SOURCE_CORRECTED",null);}
+  em.flush();
+ }
+ @Transactional public void resolveObjectives(Long academy,Set<String> keys,LocalDateTime now){if(keys.isEmpty())return;for(var row:em.createQuery("from IntelligenceAction where academyId=:a and dedupKey in :keys and investigationRequired=false and status not in ('RESOLVED','CLOSED')",IntelligenceAction.class).setParameter("a",academy).setParameter("keys",keys).getResultList()){row.setSourceActive(false);row.setStatus("RESOLVED");row.setResolvedAt(now);row.setUpdatedAt(now);record(academy,"system:intelligence",row,"SOURCE_CORRECTED",null);}em.flush();}
+ public List<IntelligenceAction> list(Long academy,Set<Long> batchIds,Set<Long> studentIds,boolean wide,boolean retention,Set<String> sourceScope,LocalDateTime now){return em.createQuery("from IntelligenceAction where academyId=:a order by detectedAt desc,id desc",IntelligenceAction.class).setParameter("a",academy).getResultList().stream().filter(x->wide||sourceScope.contains(x.getSourceType()+":"+x.getSourceId())).filter(x->(x.getBatchId()!=null&&batchIds.contains(x.getBatchId())||x.getStudentId()!=null&&studentIds.contains(x.getStudentId()))&&(retention||!"MEMBERSHIP".equals(x.getCategory()))).sorted(Comparator.comparing((IntelligenceAction x)->Set.of("RESOLVED","CLOSED").contains(x.getStatus())).thenComparing(x->x.getSnoozedUntil()!=null&&x.getSnoozedUntil().isAfter(now)).thenComparingInt(x->switch(Objects.toString(x.getSeverity(),"INFORMATION")){case "CRITICAL"->0;case "HIGH"->1;case "MEDIUM"->2;case "OPPORTUNITY"->4;default->3;}).thenComparing(IntelligenceAction::getDetectedAt,Comparator.nullsLast(Comparator.reverseOrder()))).toList();}
+ public record IntelligenceActionTransition(Long version,String status,Long responsibleStaffId,String outcome,LocalDate nextFollowUp,LocalDateTime snoozedUntil){}
+ @Transactional public IntelligenceAction transition(AcademyAuthorization.Actor actor,Long id,IntelligenceActionTransition r,Set<Long> allowedBatchIds,Set<Long> allowedStudentIds,Set<String> sourceScope,boolean retention,LocalDateTime now){
+  var row=em.createQuery("from IntelligenceAction where academyId=:a and id=:id",IntelligenceAction.class).setParameter("a",actor.academyId()).setParameter("id",id).setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultStream().findFirst().orElseThrow(()->new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND));
+  if("MEMBERSHIP".equals(row.getCategory())&&!retention)throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
+  if(!TrainingIntelligenceQueries.wide(actor)&&!sourceScope.contains(row.getSourceType()+":"+row.getSourceId()))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
+  if(!(row.getBatchId()!=null&&allowedBatchIds.contains(row.getBatchId())||row.getStudentId()!=null&&allowedStudentIds.contains(row.getStudentId())))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
+  if(!Objects.equals(row.getVersion(),r.version()))throw new ArenaOpsException(ErrorCode.RECORD_CHANGED);
+  if(!Set.of("OPEN","ACKNOWLEDGED","ASSIGNED","IN_PROGRESS","RESOLVED","CLOSED").contains(Objects.toString(r.status(),""))||r.outcome()!=null&&r.outcome().length()>1000||r.snoozedUntil()!=null&&(!r.snoozedUntil().isAfter(now)||r.snoozedUntil().isAfter(now.plusDays(30))))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+  if("MEMBERSHIP".equals(row.getCategory())&&!retention)throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
+  if(!TrainingIntelligenceQueries.wide(actor)&&r.responsibleStaffId()!=null&&!r.responsibleStaffId().equals(actor.membership().getId()))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);
+  if(r.responsibleStaffId()!=null&&em.createQuery("select count(s) from AcademyStaff s where s.academyId=:a and s.id=:id and s.active=true",Long.class).setParameter("a",actor.academyId()).setParameter("id",r.responsibleStaffId()).getSingleResult()!=1)throw new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND);
+  if((Set.of("RESOLVED","CLOSED").contains(r.status())||r.snoozedUntil()!=null)&&(r.outcome()==null||r.outcome().isBlank()))throw new ArenaOpsException(ErrorCode.INVALID_REQUEST);
+  // Objective source conditions cannot be dismissed as resolved; correcting the source resolves them on refresh.
+  if("RESOLVED".equals(r.status())&&!row.isInvestigationRequired()&&!"OPPORTUNITY".equals(row.getSeverity())&&!"STUDENT".equals(row.getCategory()))throw new ArenaOpsException(ErrorCode.INVALID_STATE);
+  if("CLOSED".equals(r.status())&&!"RESOLVED".equals(row.getStatus()))throw new ArenaOpsException(ErrorCode.INVALID_STATE);
+  var previous=row.getStatus();row.setStatus(r.status());row.setResponsibleStaffId(r.responsibleStaffId());row.setOutcome(r.outcome());row.setNextFollowUp(r.nextFollowUp());row.setSnoozedUntil(r.snoozedUntil());row.setUpdatedAt(now);if(Set.of("RESOLVED","CLOSED").contains(r.status()))row.setResolvedAt(now);else row.setResolvedAt(null);record(actor.academyId(),actor.user().getUsername(),row,previous+" -> "+r.status(),r.outcome());em.flush();return row;
+ }
+ private void record(Long academy,String actor,IntelligenceAction row,String action,String reason){audit.record("INTELLIGENCE_ACTION",academy,AuditActorType.CUSTOMER,actor,null,action,reason==null?null:reason.substring(0,Math.min(reason.length(),500)),"key="+row.getDedupKey()+";responsible="+row.getResponsibleStaffId()+";next="+row.getNextFollowUp()+";snoozedUntil="+row.getSnoozedUntil()+";outcome="+Objects.toString(reason,""));}
+}

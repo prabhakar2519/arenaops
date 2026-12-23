@@ -133,7 +133,7 @@ class TrainingPersistenceTest {
  }
  @Test void staleWritesAreRejectedAndDependencyChecksProtectSports() {
   var s=sport("CRICKET");var updated=service.updateSport(jwt,s.getId(),new SportUpdate(s.getVersion(),true,false,true));
-  denied(ErrorCode.CONFLICT,()->service.updateSport(jwt,s.getId(),new SportUpdate(s.getVersion(),true,false,false)));
+  denied(ErrorCode.RECORD_CHANGED,()->service.updateSport(jwt,s.getId(),new SportUpdate(s.getVersion(),true,false,false)));
   draft(s.getId(),"A");denied(ErrorCode.TRAINING_DEPENDENCY_EXISTS,()->service.updateSport(jwt,s.getId(),new SportUpdate(updated.getVersion(),true,false,false)));
  }
  @Test void ordinaryRegistrationNeverCreatesIdentityOrSendsMail() {
@@ -194,7 +194,7 @@ class TrainingPersistenceTest {
   var context=service.context(jwt);Long v=((Number)context.get("version")).longValue();
   denied(ErrorCode.INVALID_REQUEST,()->service.settings(jwt,new Settings(v,"Unknown/Timezone",false)));
   var updated=service.settings(jwt,new Settings(v,"Europe/London",true));assertEquals("Europe/London",updated.get("timezone"));assertEquals(true,updated.get("skipped"));
-  denied(ErrorCode.CONFLICT,()->service.settings(jwt,new Settings(v,"Asia/Kolkata",false)));
+  denied(ErrorCode.RECORD_CHANGED,()->service.settings(jwt,new Settings(v,"Asia/Kolkata",false)));
  }
  @Test void paginationAndFilteringAreAcademyScoped() {
   sport("CRICKET");sport("BADMINTON");

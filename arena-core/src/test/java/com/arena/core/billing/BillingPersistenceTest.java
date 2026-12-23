@@ -31,6 +31,7 @@ import static com.arena.core.billing.BillingTypes.*;
     "spring.jpa.show-sql=false", "spring.mail.username=", "spring.mail.password="})
 @EnabledIfEnvironmentVariable(named="ARENA_BILLING_DB_URL",matches=".+")
 class BillingPersistenceTest {
+  @org.springframework.boot.test.mock.mockito.MockBean com.arena.core.website.WebsiteBillingCatalogue websiteCatalogue;
   @Autowired BillingService billing;
   @Autowired CustomerRepository customers;
   @Autowired CustomerSubscriptionRepository subscriptions;

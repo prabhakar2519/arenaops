@@ -11,4 +11,12 @@ class FacilityProxyTest {
    var response=controller.proxyRequest(request,session);String body=new String(response.getBody(),java.nio.charset.StandardCharsets.UTF_8);assertEquals(409,response.getStatusCode().value());assertTrue(body.contains(code));assertTrue(body.contains(com.arena.login.exception.ErrorCode.valueOf(code).getDescription()));assertFalse(body.contains("unsafe database"));
   }
  }
+ @Test void recurringConflictsPreserveOnlySafeDates()throws Exception{
+ var core=mock(RestTemplate.class);var controller=new TokenController(mock(TokenService.class),core);ReflectionTestUtils.setField(controller,"coreUrl","http://example.invalid");var request=new MockHttpServletRequest("POST","/api/academy/play/series");request.setContentType("application/json");request.setContent("{}".getBytes());var session=new MockHttpSession();session.setAttribute("ACCESS_TOKEN","unit");session.setAttribute("LAST_PRESENCE_TOUCH",System.currentTimeMillis());
+ String upstream="""
+ {"errorCode":"PLAY_BOOKING_CONFLICT","reasonCode":"RECURRING_CONFLICT","description":"unsafe SQL details","conflicts":[{"start":"2027-01-04T18:00","end":"2027-01-04T19:00","message":"unsafe customer details","secret":"do-not-forward"}]}
+ """;
+ when(core.exchange(any(URI.class),eq(HttpMethod.POST),any(HttpEntity.class),eq(byte[].class))).thenThrow(HttpClientErrorException.create(HttpStatus.CONFLICT,"conflict",HttpHeaders.EMPTY,upstream.getBytes(),java.nio.charset.StandardCharsets.UTF_8));
+ var result=controller.proxyRequest(request,session);String body=new String(result.getBody(),java.nio.charset.StandardCharsets.UTF_8);assertEquals(409,result.getStatusCode().value());assertTrue(body.contains("2027-01-04T18:00"));assertTrue(body.contains("No eligible court available"));assertFalse(body.contains("unsafe"));assertFalse(body.contains("do-not-forward"));
+ }
 }

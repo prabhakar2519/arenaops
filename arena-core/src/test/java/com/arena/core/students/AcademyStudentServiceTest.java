@@ -41,7 +41,7 @@ class AcademyStudentServiceTest {
     service = new AcademyStudentService(authorization, students, studentSports, sports);
     jwt = Jwt.withTokenValue("token").header("alg", "none").subject("owner").build();
     var user = AppUserEntity.builder().id(7L).username("owner").customerId(12L).build();
-    when(authorization.manage(jwt)).thenReturn(new AcademyAuthorization.Actor(user, null, java.util.Set.of("OWNER")));
+    when(authorization.require(jwt,"REGISTER_STUDENTS")).thenReturn(new AcademyAuthorization.Actor(user, null, java.util.Set.of("OWNER")));
   }
 
   @Test
@@ -57,7 +57,6 @@ class AcademyStudentServiceTest {
       saved.setCreatedAt(java.time.LocalDateTime.now());
       return saved;
     });
-    when(students.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     when(studentSports.findByStudentIdAndAcademyIdOrderBySportId(41L, 12L))
         .thenReturn(List.of(new AcademyStudentSport(12L, 41L, 5L)));
 
@@ -69,7 +68,7 @@ class AcademyStudentServiceTest {
     assertNull(result.phone());
     assertEquals(List.of(5L), result.sportIds());
     ArgumentCaptor<AcademyStudent> saved = ArgumentCaptor.forClass(AcademyStudent.class);
-    verify(students).saveAndFlush(saved.capture());
+    verify(students, org.mockito.Mockito.times(2)).saveAndFlush(saved.capture());
     assertEquals(12L, saved.getValue().getAcademyId());
     verify(studentSports).saveAll(any());
   }

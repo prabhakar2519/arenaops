@@ -1,3 +1,5 @@
+import {CommandCentreApi} from '../command-centre/command-centre.service';
+import {WorkspaceAccessService} from '../navigation/workspace-access.service';
 import { Component, OnInit, inject } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../services/auth';
@@ -40,7 +42,7 @@ import { apiError, scrollToTopOnError } from '../api-error';
 
     .spinner {
       border: 4px solid rgba(255, 255, 255, 0.1);
-      border-top: 4px solid var(--accent-gold);
+      border-top: 4px solid var(--brand);
       border-radius: 50%;
       width: 50px;
       height: 50px;
@@ -54,7 +56,7 @@ import { apiError, scrollToTopOnError } from '../api-error';
     }
 
     h2 {
-      color: var(--accent-gold);
+      color: var(--brand);
       margin-bottom: 0.5rem;
     }
 
@@ -70,6 +72,7 @@ import { apiError, scrollToTopOnError } from '../api-error';
 })
 export class AuthCallbackComponent implements OnInit {
   private authService = inject(AuthService);
+  private commandCentre=inject(CommandCentreApi);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
@@ -143,7 +146,7 @@ export class AuthCallbackComponent implements OnInit {
     this.authService.setActiveSport('SNOOKER');
     if (user?.role === 'OWNER') {
       this.authService.fetchAcademyContext().subscribe({
-        next: context => this.router.navigate(['/academy/dashboard'], { replaceUrl: true }),
+        next: context => this.navigateWorkspace(),
         error: error => {
           // Setup access may be blocked by an expired subscription; billing must remain reachable.
           if (error?.status === 403) void this.router.navigate(['/billing'], { replaceUrl: true });
@@ -153,8 +156,12 @@ export class AuthCallbackComponent implements OnInit {
       return;
     }
     if(['ADMIN','PLATFORM_ADMIN'].includes(user?.role)){void this.router.navigate(['/admin'], {replaceUrl:true});return;}
-    this.authService.fetchAcademyContext().subscribe({next:context=>this.router.navigate(['/academy/dashboard'],{replaceUrl:true}),error:error=>this.handleWorkspaceLoadError(error)});
+    this.authService.fetchAcademyContext().subscribe({next:context=>this.navigateWorkspace(),error:error=>this.handleWorkspaceLoadError(error)});
   }
+
+  private workspaceAccess=inject(WorkspaceAccessService);
+  /** Waits for user, business configuration and permissions, then opens the authorized landing page. */
+  private navigateWorkspace(){this.commandCentre.context().subscribe({next:()=>this.workspaceAccess.landing().subscribe({next:path=>void this.router.navigateByUrl(path,{replaceUrl:true}),error:e=>this.handleWorkspaceLoadError(e)}),error:e=>this.handleWorkspaceLoadError(e)});}
 
   private handleWorkspaceLoadError(error: any): void {
     if (error?.status === 401 || error?.status === 403) {

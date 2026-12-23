@@ -15,7 +15,7 @@ public final class StudentContracts {
 
   public record Request(
       @NotBlank @Size(max = 100) String firstName,
-      @NotBlank @Size(max = 100) String lastName,
+      @Size(max = 100) String lastName,
       @Past LocalDate dateOfBirth,
       @Size(max = 30) String gender,
       @Email @Size(max = 255) String email,
@@ -28,7 +28,9 @@ public final class StudentContracts {
       @Size(max = 1000) String notes,
     @Size(max = 50) List<@NotNull @Positive Long> sportIds,
       @Size(max = 16) String status,
-      Long version) {}
+      Long version, Long customerId) {
+    public Request(String firstName,String lastName,LocalDate dateOfBirth,String gender,String email,String phone,String guardianName,String guardianPhone,String guardianEmail,String address,String emergencyContact,String notes,List<Long> sportIds,String status,Long version){this(firstName,lastName,dateOfBirth,gender,email,phone,guardianName,guardianPhone,guardianEmail,address,emergencyContact,notes,sportIds,status,version,null);}
+  }
 
   public record Response(
       Long id,
@@ -48,5 +50,5 @@ public final class StudentContracts {
       String status,
       List<Long> sportIds,
       LocalDateTime createdAt,
-      Long version) {}
+      Long version,Long customerId,String category,String guardianRelationship,java.time.Instant guardianConsentAt) {}
 }

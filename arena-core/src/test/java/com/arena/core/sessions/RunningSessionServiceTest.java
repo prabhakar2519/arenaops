@@ -56,7 +56,7 @@ class RunningSessionServiceTest {
       AcademyRunningSession s=i.getArgument(1);LocalDateTime now=i.getArgument(3);var q=new SessionStopQuote();q.setCapturedAt(now);
       long seconds=org.springframework.test.util.ReflectionTestUtils.invokeMethod(service,"billableSeconds",s,now);q.setBillableSeconds(seconds);
       BigDecimal amount=org.springframework.test.util.ReflectionTestUtils.invokeMethod(service,"amount",s.getRatePerHour(),seconds,sport.getCatalogueCode());q.setOriginalAmount(amount);return q;});
-    org.mockito.Mockito.lenient().doAnswer(i->{AcademyRunningSession s=i.getArgument(1);BigDecimal paid=i.getArgument(2);if(paid.compareTo(s.getPaidAmount())<0||paid.compareTo(s.getTotalAmount())>0)throw new com.arena.core.exception.ArenaOpsException(com.arena.core.exception.ErrorCode.INVALID_REQUEST);s.setPaidAmount(paid);return null;}).when(checkout).collect(any(),any(),any(),any());
+    org.mockito.Mockito.lenient().doAnswer(i->{AcademyRunningSession s=i.getArgument(1);BigDecimal paid=i.getArgument(2);if(paid.compareTo(s.getPaidAmount())<0||paid.compareTo(s.getTotalAmount())>0)throw new com.arena.core.exception.ArenaOpsException(com.arena.core.exception.ErrorCode.INVALID_REQUEST);s.setPaidAmount(paid);return null;}).when(checkout).collect(any(),any(),any(),any(),org.mockito.ArgumentMatchers.nullable(String.class),org.mockito.ArgumentMatchers.nullable(String.class));
 
   }
 

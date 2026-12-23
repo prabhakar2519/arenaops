@@ -116,21 +116,30 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> integrity(org.springframework.dao.DataIntegrityViolationException ex, HttpServletRequest request) {
-        if(request.getRequestURI().startsWith("/api/v1/academies/"))return ApiErrors.response(ErrorCode.FACILITY_CONCURRENCY_FAILURE,request);
         for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
-            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation
-                    && "ux_customer_owner_email_normalized".equals(violation.getConstraintName())) {
-                return ApiErrors.response(ErrorCode.CUSTOMER_ALREADY_EXISTS, request);
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation && violation.getConstraintName() != null) {
+                ErrorCode code = switch (violation.getConstraintName()) {
+                    case "ux_customer_owner_email_normalized" -> ErrorCode.CUSTOMER_ALREADY_EXISTS;
+                    case "app_user_username_ci_unique", "staff_username_unique" -> ErrorCode.DUPLICATE_USERNAME;
+                    case "academy_play_area_academy_id_code_key" -> ErrorCode.FACILITY_CODE_EXISTS;
+                    case "training_batch_academy_id_code_key" -> ErrorCode.TRAINING_BATCH_CODE_EXISTS;
+                    case "academy_student_academy_id_student_code_key" -> ErrorCode.STUDENT_CODE_EXISTS;
+                    case "student_person_idx" -> ErrorCode.STUDENT_CUSTOMER_EXISTS;
+                    case "attendance_device_identifier" -> ErrorCode.DEVICE_IDENTIFIER_EXISTS;
+                    case "ux_billing_order_request" -> ErrorCode.REQUEST_ALREADY_USED;
+                    default -> ErrorCode.RECORD_SAVE_REJECTED;
+                };
+                return ApiErrors.response(code, request);
             }
         }
-        return ApiErrors.response(ErrorCode.CONFLICT, request);
+        return ApiErrors.response(ErrorCode.RECORD_SAVE_REJECTED, request);
     }
 
     @ExceptionHandler({org.springframework.dao.OptimisticLockingFailureException.class,
             org.springframework.dao.PessimisticLockingFailureException.class})
     public ResponseEntity<ErrorResponse> concurrentUpdate(Exception ex, HttpServletRequest request) {
         if(request.getRequestURI().startsWith("/api/v1/academies/"))return ApiErrors.response(ErrorCode.FACILITY_CONCURRENCY_FAILURE,request);
-        return ApiErrors.response(ErrorCode.CONFLICT, request);
+        return ApiErrors.response(ErrorCode.CONCURRENT_UPDATE, request);
     }
 
     @ExceptionHandler(Exception.class)

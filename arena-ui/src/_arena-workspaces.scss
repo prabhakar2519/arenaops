@@ -1,0 +1,209 @@
+/* Shared workspace primitives derived from the approved Memberships page.
+   Explicit identity classes apply only to page headings, never modal headers.
+   Features own records, permissions, totals and all interaction handlers. */
+body.arena-fusion:is(.light,.dark-green) {
+  :is(.ao-workspace,.dashboard,.finance-workspace,.membership-workspace,.students-workspace,.training-workspace,.billing,.migration-workspace,.admin-page) {
+    box-sizing:border-box; width:100%;max-width:1560px;min-width:0;margin-inline:auto;padding:24px;
+  }
+  :is(h1,h2,h3) {font-family:var(--font-sport);line-height:1.25;}
+  :is(.timer,.metrics strong,.fusion-kpis strong,.price-block strong) {font-variant-numeric:tabular-nums;}
+  :is(.fusion-identity,.ao-workspace > .page-heading,.history-heading,.header-section) {
+    padding:22px 24px 18px;border:1px solid var(--shell-divider);border-radius:16px;
+    background:var(--fusion-stadium);color:var(--fusion-on-stadium);margin-bottom:16px;min-width:0;
+    h1 {font-size:clamp(20px,1.7vw,27px);line-height:1.25;letter-spacing:-.025em;margin:0;color:var(--fusion-on-stadium);}
+    p {font-size:13px;line-height:1.5;margin:7px 0 0;color:var(--fusion-stadium-muted);}
+    .eyebrow {font-family:var(--font-main);font-size:10px;letter-spacing:.13em;margin:0 0 5px;}
+    :is(a,button):not(.primary):not(.fusion-primary):not(.btn-primary) {color:var(--fusion-on-stadium);background:transparent;border-color:var(--shell-divider);}
+  }
+  .fusion-identity {display:block;}
+  ao-training-workspace > .workspace,.students-page:has(> .directory-identity) {box-sizing:border-box;max-width:1560px;margin-inline:auto;padding:24px;}
+  :is(.toolbar,.table-scroll,.panel) {min-width:0;}
+  .fusion-menu-items .btn-danger {color:var(--danger);}
+
+  .fusion-identity-top {display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;min-width:0;}
+  .fusion-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  :is(.fusion-kpis,.fusion-identity .snapshot-grid) {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:19px 0 0;
+    article {display:block;min-width:0;padding:12px 14px;border:1px solid var(--shell-divider);border-radius:10px;background:var(--fusion-nav-selected);color:var(--fusion-on-stadium);box-shadow:none;}
+    span {display:block;font:500 12px/1.5 var(--font-main);color:var(--fusion-stadium-muted);}
+    strong {display:block;margin-top:3px;font:650 25px/1.2 var(--font-main);color:var(--fusion-on-stadium);overflow-wrap:anywhere;}
+  }
+  :is(.fusion-tabs,.ao-workspace > nav,.reports-tabs,.history-tabs) {
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px;background:var(--af-surface);
+    border:1px solid var(--af-border);border-radius:12px;margin:16px 0 14px;
+    :is(button,a) {display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--af-secondary);font:600 13px/1.4 var(--font-main);text-decoration:none;min-height:44px;padding:9px 14px;}
+    :is(.active,[aria-pressed=true],[aria-selected=true],[aria-current=page]) {background:var(--fusion-stadium);color:var(--fusion-on-stadium);border-color:var(--fusion-stadium);}
+    :is(.active,[aria-pressed=true],[aria-selected=true],[aria-current=page]) ao-navigation-icon {color:var(--fusion-action);}
+  }
+  :is(.fusion-toolbar,.ao-workspace > .filters) {display:flex;align-items:end;flex-wrap:wrap;gap:12px;padding:14px 16px;background:var(--af-surface);border:1px solid var(--af-border);border-radius:12px;margin:0 0 16px;min-width:0;}
+  .fusion-toolbar label {font-size:12px;margin:0;min-width:0;}
+  :is(.ao-workspace,.dashboard,.finance-workspace,ao-command-centre,.admin-page,.registration-card) :is(button,.btn,.fusion-primary) {
+    box-sizing:border-box;min-height:44px;max-width:100%;padding:9px 14px;border-radius:8px;
+    border:1px solid var(--af-border);font:600 13px/1.4 var(--font-main);cursor:pointer;
+  }
+  .fusion-primary {display:inline-flex;align-items:center;justify-content:center;background:var(--fusion-action);color:var(--fusion-stadium);text-decoration:none;border-color:var(--fusion-action);}
+  .fusion-identity :is(.primary,.btn-primary) {background:var(--fusion-action);border-color:var(--fusion-action);color:var(--fusion-stadium);}
+  :is(.ao-workspace,.dashboard) a:not([class]) {color:var(--af-text);text-underline-offset:3px;}
+  :is(button,a,summary):focus-visible {outline:3px solid var(--fusion-blue);outline-offset:3px;}
+  button:disabled {cursor:default;opacity:.55;}
+  .fusion-menu {position:relative;min-width:0;}
+  .fusion-menu > summary {list-style:none;display:flex;align-items:center;min-height:44px;padding:9px 14px;box-sizing:border-box;border:1px solid var(--af-border);border-radius:8px;cursor:pointer;font:600 13px/1.4 var(--font-main);color:var(--af-text);background:var(--af-surface);}
+  .fusion-menu > summary::-webkit-details-marker {display:none;}
+  .fusion-menu-items {position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:8;display:grid;gap:4px;width:210px;max-width:calc(100vw - 48px);padding:6px;background:var(--af-surface);border:1px solid var(--af-border);border-radius:10px;box-shadow:0 8px 24px color-mix(in srgb,var(--fusion-stadium) 20%,transparent);}
+  .fusion-menu:not([open]) > .fusion-menu-items {display:none;}
+  .fusion-menu-items button {width:100%;text-align:start;background:var(--af-surface);color:var(--af-text);border:0;}
+  .fusion-identity .fusion-menu-items button {color:var(--af-text);background:var(--af-surface);}
+  .fusion-menu-items button:hover {background:var(--af-selected);}
+  .fusion-customer-identity {display:flex;align-items:center;gap:10px;}
+  .fusion-avatar {display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;background:var(--af-selected);color:var(--af-text);border:1px solid var(--af-border);border-radius:10px;font:650 13px var(--font-main);}
+  app-admin-dashboard {
+    .revenue-hero {background:var(--fusion-stadium);border-color:var(--fusion-stadium);}
+    .button.primary,.admin-form>button {background:var(--fusion-action);border-color:var(--fusion-action);color:var(--fusion-stadium);}
+    .metric-label,.history-unavailable {color:inherit;}
+  }
+  .customer-actions {align-items:center;}
+  .customers-ledger {overflow:visible;}
+  .customer-pagination {margin-top:14px;}
+  ao-academy-management .cards {grid-template-columns:repeat(3,minmax(0,1fr));}
+  ao-academy-management .cards article {background:var(--af-surface);border-color:var(--af-border);}
+  ao-academy-management .cards h3 {color:var(--af-text);border-inline-start:3px solid var(--fusion-action);padding-inline-start:10px;}
+  ao-academy-management .cards a {display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--af-text);}
+  app-running-dashboard {
+    .tabs.fusion-tabs {flex-wrap:nowrap;overflow-x:auto;}
+    .reference-hero.information-layout {margin-bottom:16px;}
+    .reference-hero .club-copy {padding:0;}
+    .reference-hero .metrics-panel {background:transparent;border:0;padding:0;box-shadow:none;margin-top:18px;}
+    .reference-hero .snapshot-heading {color:var(--fusion-on-stadium);}
+    .reference-hero .snapshot-heading h2 {color:var(--fusion-on-stadium);font-size:18px;}
+    .reference-hero .snapshot-heading .eyebrow {display:none;}
+    .reference-hero .snapshot-grid article.emphasis {background:var(--fusion-nav-selected);border:1px solid var(--shell-divider);}
+    .reference-hero .dashboard-attention {color:var(--warning);}
+    article[aoFacilityCard] {background:var(--af-surface);color:var(--af-text);border-color:var(--af-border);}
+    article[aoFacilityCard] .frost-header {
+      position:relative;isolation:isolate;overflow:hidden;min-height:96px;background:var(--fusion-stadium);border-top:3px solid var(--fusion-action);border-bottom:1px solid var(--shell-divider);color:var(--fusion-on-stadium);--sport-icon-color:var(--fusion-action);
+    }
+    article[aoFacilityCard].compact-facility .frost-header {min-height:48px;padding:6px 12px;}
+    article[aoFacilityCard].compact-facility .frost-title h2 {font-size:18px;}
+    .unified-floor article[aoFacilityCard].compact-facility .running-body {padding:6px 12px;gap:4px;}
+    .unified-floor .compact-actions button {min-height:36px;padding:6px 8px;font-size:12px;}
+    .unified-floor .live-values strong {font-size:24px;line-height:1.15;}
+    .unified-floor .live-values small {font-size:11px;line-height:1.3;}
+    .unified-floor .session-more summary {min-height:20px;padding:2px 0;}
+    .floor-heading .floor-metrics button{border:0;padding:0;min-height:44px;box-shadow:none;}
+    @media(max-width:700px){.unified-floor .compact-actions button {min-height:44px;}.floor-heading .financial-help{display:none}.floor-heading .floor-metrics{gap:8px}.operational-shortcuts{display:flex;overflow-x:auto;overscroll-behavior-inline:contain;}.operational-shortcuts button{flex:0 0 auto;min-width:max-content;font-size:12px;padding:6px 10px;white-space:nowrap;gap:5px;}.floor-status .secondary{padding:6px 8px;font-size:12px}.layout-switch .secondary{width:44px;min-width:44px;padding:4px;}.floor-heading{padding:12px;}.floor-heading small{line-height:1.2;}}
+
+    article[aoFacilityCard] .frost-header::after {content:'';position:absolute;z-index:-1;inset:12px -15px 12px 55%;border:1px solid var(--fusion-stadium-line);background:linear-gradient(90deg,transparent 49%,var(--fusion-stadium-line) 50%,transparent 51%);transform:rotate(-18deg);pointer-events:none;}
+    article[aoFacilityCard][data-sport=BADMINTON] .frost-header::after {border-color:var(--fusion-court);opacity:.5;}
+    article[aoFacilityCard]:is([data-sport=SNOOKER],[data-sport=POOL]) .frost-header::after {border-radius:12px;border:3px double var(--fusion-court);opacity:.45;}
+    article[aoFacilityCard] .frost-title h2 {font:600 22px/1.2 var(--font-sport);color:var(--fusion-on-stadium);}
+    article[aoFacilityCard] .frost-title small {font-size:12px;color:var(--fusion-stadium-muted);}
+    article[aoFacilityCard] .frost-status {color:var(--fusion-on-stadium);font-size:12px;}
+    article[aoFacilityCard] :is(.facility-body,.running-body) {background:var(--af-surface);color:var(--af-text);}
+    article[aoFacilityCard] :is(.facility-price,.session-total strong,.timer) {color:var(--af-text);}
+    article[aoFacilityCard] .frost-status::before {width:8px;height:8px;box-shadow:0 0 0 2px var(--fusion-on-stadium);}
+  }
+  @media(max-width:700px) {
+    :is(.ao-workspace,.dashboard,.finance-workspace,.membership-workspace,.students-workspace,.training-workspace,.billing,.migration-workspace,.admin-page) {padding:14px 12px calc(90px + env(safe-area-inset-bottom));}
+    :is(.fusion-identity,.ao-workspace > .page-heading,.history-heading,.header-section) {padding:16px 14px 14px;border-radius:12px;}
+    ao-training-workspace > .workspace,.students-page:has(> .directory-identity) {padding:14px 12px calc(90px + env(safe-area-inset-bottom));}
+    .fusion-identity-top {align-items:start;gap:12px;}
+    .fusion-identity h1 {font-size:22px;}
+    .fusion-identity p {font-size:12px;}
+    .fusion-actions {width:100%;}
+    :is(.fusion-kpis,.fusion-identity .snapshot-grid) {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:14px;}
+    .fusion-kpis article {padding:9px 8px;}.fusion-kpis strong {font-size:20px;}.fusion-kpis span {font-size:11px;}
+    .fusion-tabs {gap:4px;}.fusion-tabs :is(button,a) {font-size:12px;flex:1;white-space:normal;padding:8px;}
+    ao-academy-management .cards {grid-template-columns:1fr;}
+    .fusion-toolbar > * {flex:1 1 130px;min-width:0;}
+    .customers-ledger {overflow:auto;padding-bottom:70px;}
+  }
+}
+
+body.arena-fusion:is(.light,.dark-green) ao-notification-centre {
+  summary span {background:var(--fusion-action);color:var(--fusion-stadium);}
+  article.unread {border-inline-start-color:var(--fusion-action);}
+}
+body.arena-fusion:is(.light,.dark-green) {
+  --font-heading:var(--font-sport);
+  ao-facility-resources {
+    .header-section {text-align:start;}
+    :is(.add-facilities,.btn-save) {background:var(--fusion-action);color:var(--fusion-stadium);border-color:var(--fusion-action);}
+    .bulk-toggle {background:var(--af-surface);color:var(--af-text);border-color:var(--af-border);}
+  }
+}
+body.arena-fusion:is(.light,.dark-green) {
+  .page-heading.fusion-identity {display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;}
+  app-finance-centre > .finance-workspace ~ .finance-workspace {padding-top:0;padding-bottom:24px;}
+}
+
+body.arena-fusion:is(.light,.dark-green) {
+  app-user-registration .registration-card {
+    h1 {font-family:var(--font-sport);color:var(--af-text);}
+    button[type=submit] {background:var(--fusion-action);color:var(--fusion-stadium);border-color:var(--fusion-action);border-radius:8px;}
+  }
+  app-admin-dashboard {
+    .revenue-hero :is(.metric-label,p,details),.history-unavailable {color:var(--fusion-stadium-muted);}
+    .revenue-hero ao-navigation-icon {color:var(--fusion-action);}
+    .track span {background:var(--fusion-blue);}
+  }
+}
+/* Legacy resource selectors include Angular's scoped attributes. Keep their
+   primary action hierarchy aligned with the shared orange action token. */
+body.arena-fusion:is(.light,.dark-green) {
+  ao-facility-resources .manage-container {
+    :is(.add-facilities,.btn-save) {background:var(--fusion-action);color:var(--fusion-stadium);border-color:var(--fusion-action);}
+    .bulk-toggle {background:var(--af-surface);color:var(--af-text);border-color:var(--af-border);}
+  }
+  ao-coaching-schedule .coach-workspace .avatar {background:var(--af-selected);color:var(--af-text);}
+  app-home .hero-overlay {
+    h1 {font-family:var(--font-sport);color:var(--fusion-on-stadium);}
+    .hero-kicker {color:var(--fusion-on-stadium);}
+  }
+}
+body.arena-fusion:is(.light,.dark-green) app-home .experience-card .section-kicker {color:var(--fusion-on-stadium);}
+/* Session state variables used to override neutral text with light-only blues. */
+body.arena-fusion:is(.light,.dark-green) app-running-dashboard article[aoFacilityCard] {
+  --text-main:var(--af-text);
+  --text-muted:var(--af-secondary);
+  --border-main:var(--af-border);
+}
+
+@media(max-width:1100px) {
+  body.arena-fusion:is(.light,.dark-green) {
+    .customers-ledger {overflow:visible;padding:0;background:transparent;border:0;box-shadow:none;}
+    .customers-ledger .fusion-responsive-table {display:block;min-width:0;width:100%;}
+    .fusion-responsive-table thead {display:none;}
+    .fusion-responsive-table tbody {display:grid;gap:12px;}
+    .fusion-responsive-table tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;background:var(--af-surface);border:1px solid var(--af-border);border-radius:12px;}
+    .fusion-responsive-table td {display:block;min-width:0;padding:0;border:0;font-size:13px;overflow-wrap:anywhere;}
+    .fusion-responsive-table td::before {content:attr(data-label);display:block;font:500 11px/1.5 var(--font-main);color:var(--af-secondary);margin-bottom:5px;}
+    .fusion-responsive-table td:first-child::before {display:none;}
+    .fusion-responsive-table :is(td:nth-child(5),td:last-child) {grid-column:1/-1;}
+    .fusion-responsive-table .customer-empty {grid-column:1/-1;}
+  }
+}
+
+@media(min-width:760px) and (max-width:1100px) {
+  body.arena-fusion:is(.light,.dark-green) .fusion-responsive-table tbody {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+body.arena-fusion:is(.light,.dark-green) app-finance-centre .fusion-tabs {flex-wrap:nowrap;overflow-x:auto;}
+@media(max-width:700px) {
+  body.arena-fusion:is(.light,.dark-green) {
+    .fusion-identity .fusion-kpis:has(> article:nth-child(3):last-child),ao-academy-management .fusion-kpis {grid-template-columns:repeat(3,minmax(0,1fr));}
+    .fusion-identity .fusion-kpis strong {font-size:18px;}
+    ao-academy-management .fusion-kpis article:nth-child(7) {grid-column:1/-1;}
+    app-finance-centre .fusion-tabs button {flex:none;white-space:nowrap;}
+  }
+}
+@media(max-width:1100px) {
+  body.arena-fusion:is(.light,.dark-green) .fusion-responsive-table .fusion-menu-items {inset-inline-start:0;inset-inline-end:auto;}
+}
+body.arena-fusion:is(.light,.dark-green) app-running-dashboard article[aoFacilityCard] {
+  --facility-secondary-bg:var(--af-surface);
+  --facility-secondary-text:var(--af-text);
+  --facility-border:var(--af-border);
+}
+/* Keep the fixed mobile drawer/nav, without an empty row above short pages. */
+@media(max-width:900px) {
+  body.arena-fusion:is(.light,.dark-green) .workspace-layout.authenticated > ao-sidebar {display:contents;}
+}

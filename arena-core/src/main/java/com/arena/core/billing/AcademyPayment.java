@@ -15,9 +15,17 @@ import lombok.Setter;
 
 @Entity @Table(name = "academy_payment") @Getter @Setter
 public class AcademyPayment {
+  @Column(length=3) private String currency;
   @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
   @Column(name = "academy_id", nullable = false) private Long academyId;
   @Column(name = "student_id") private Long studentId;
+  @Column(length=80) private String cashCustody;
+  private Long receiptDocumentId;
+  private Long originalPaymentId;
+  private String correctionType;
+  private Long customerId;
+  private String requestKey;
+  private String externalReference;
   @Column(name="session_id") private Long sessionId;
   @Column(nullable = false, precision = 12, scale = 2) private BigDecimal amount;
   @Column(name = "payment_date", nullable = false) private LocalDate paymentDate;

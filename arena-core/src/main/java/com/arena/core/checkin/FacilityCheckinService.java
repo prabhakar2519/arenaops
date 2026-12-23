@@ -47,7 +47,7 @@ public class FacilityCheckinService {
   q.setUsedAt(now);challenges.save(q);checkins.saveAndFlush(c);
   return new Receipt("PENDING",c.getExpiresAt());
  }
- public List<Pending> pending(Jwt jwt){var a=authorization.actor(jwt);return checkins.findTop100ByAcademyIdAndStatusAndExpiresAtAfterOrderByCreatedAtAsc(a.academyId(),"PENDING",Instant.now()).stream().filter(c->canOperate(a,area(c).getSportId())).map(c->new Pending(c.getId(),c.getFacilityId(),label(area(c)),c.getCustomerName(),c.getMobile(),false,c.getCreatedAt(),c.getExpiresAt())).toList();}
+ public List<Pending> pending(Jwt jwt){var a=authorization.actor(jwt);if(!a.can("CUSTOMER_CHECKIN"))return List.of();return checkins.findTop100ByAcademyIdAndStatusAndExpiresAtAfterOrderByCreatedAtAsc(a.academyId(),"PENDING",Instant.now()).stream().filter(c->canOperate(a,area(c).getSportId())).map(c->new Pending(c.getId(),c.getFacilityId(),label(area(c)),c.getCustomerName(),c.getMobile(),false,c.getCreatedAt(),c.getExpiresAt())).toList();}
  public Confirmation confirm(Jwt jwt,Long id,Confirm request){
   var a=authorization.actor(jwt);
   // Existing tenant write lock precedes the check-in/facility locks, just as manual start.
@@ -58,7 +58,7 @@ public class FacilityCheckinService {
   c.setSessionId(session.id());c.setStatus("CONFIRMED");c.setConfirmedAt(Instant.now());c.setConfirmedBy(a.user().getUsername());checkins.saveAndFlush(c);
   return new Confirmation(session.id(),"STARTED");
  }
- public void cancel(Jwt jwt,Long id){var a=authorization.actor(jwt);var c=checkins.locked(a.academyId(),id).orElseThrow(()->new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND));operator(a,area(c).getSportId());if(!"PENDING".equals(c.getStatus()))throw new ArenaOpsException(ErrorCode.CONFLICT);c.setStatus("CANCELLED");c.setCustomerName(null);c.setMobile(null);checkins.save(c);}
+ public void cancel(Jwt jwt,Long id){var a=authorization.actor(jwt);var c=checkins.locked(a.academyId(),id).orElseThrow(()->new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND));operator(a,area(c).getSportId());if(!"PENDING".equals(c.getStatus()))throw new ArenaOpsException(ErrorCode.CHECKIN_ALREADY_HANDLED);c.setStatus("CANCELLED");c.setCustomerName(null);c.setMobile(null);checkins.save(c);}
  public void cleanup(){var now=Instant.now();checkins.expire(now);checkins.scrub(now.minus(Duration.ofHours(24)));checkins.purge(now.minus(Duration.ofHours(24)));challenges.purge(now.minus(Duration.ofHours(24)));}
  private FacilityQrChallenge challenge(String token){if(token==null||!token.matches("[A-Za-z0-9_-]{43}"))throw new ArenaOpsException(ErrorCode.QR_CHECKIN_UNAVAILABLE);var q=challenges.locked(hash(token)).orElseThrow(()->new ArenaOpsException(ErrorCode.QR_CHECKIN_UNAVAILABLE));if(q.getUsedAt()!=null||!q.getExpiresAt().isAfter(Instant.now()))throw new ArenaOpsException(ErrorCode.QR_CHECKIN_UNAVAILABLE);return q;}
  private AcademyPlayArea publicFacility(FacilityQrChallenge q){var f=areas.findById(q.getFacilityId()).filter(v->Objects.equals(v.getAcademyId(),q.getAcademyId())).orElseThrow(()->new ArenaOpsException(ErrorCode.QR_CHECKIN_UNAVAILABLE));
@@ -66,7 +66,7 @@ public class FacilityCheckinService {
  private AcademyPlayArea area(FacilityCustomerCheckin c){return areas.findById(c.getFacilityId()).filter(f->Objects.equals(f.getAcademyId(),c.getAcademyId())).orElseThrow(()->new ArenaOpsException(ErrorCode.RESOURCE_NOT_FOUND));}
  private void snooker(AcademyPlayArea f){var sport=sports.findById(f.getSportId()).filter(s->Objects.equals(s.getAcademyId(),f.getAcademyId())&&s.isActive()&&s.isSessions()&&"SNOOKER".equals(s.getCatalogueCode())).orElseThrow(()->new ArenaOpsException(ErrorCode.QR_CHECKIN_UNAVAILABLE));}
  private boolean canOperate(AcademyAuthorization.Actor a,Long sport){return a.manager()||a.roles().contains("STAFF")||(a.membership()!=null&&(a.roles().contains("INSTRUCTOR")||"COACH".equals(a.membership().getRole()))&&a.membership().getSportIds().contains(sport));}
- private void operator(AcademyAuthorization.Actor a,Long sport){if(!canOperate(a,sport))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);}
+ private void operator(AcademyAuthorization.Actor a,Long sport){if(!canOperate(a,sport)||!a.can("CUSTOMER_CHECKIN"))throw new ArenaOpsException(ErrorCode.ACCESS_DENIED);}
  private String label(AcademyPlayArea f){return f.getDisplayName()==null?f.getCode():f.getDisplayName();}
  private String hash(String token){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));}catch(NoSuchAlgorithmException e){throw new IllegalStateException(e);}}
 }

@@ -27,9 +27,13 @@ public final class TrainingRequests {
  public record AssignSports(@NotNull Long version, @NotNull @Size(max=100) Set<@NotNull Long> sportIds) {}
  public record Batch(@io.swagger.v3.oas.annotations.media.Schema(types={"integer","null"}) Long version, @NotNull Long sportId, @NotBlank @Size(max=160) String name,
   @NotBlank @Pattern(regexp="[A-Za-z0-9_-]+") @Size(max=64) String code,@io.swagger.v3.oas.annotations.media.Schema(types={"string","null"}) @Size(max=100) String level,@io.swagger.v3.oas.annotations.media.Schema(types={"integer","null"}) @Positive Integer capacity, @NotNull LocalDate startDate,@io.swagger.v3.oas.annotations.media.Schema(types={"string","null"}) LocalDate endDate,
-  @NotBlank @Pattern(regexp="DRAFT|ACTIVE|INACTIVE") String status) {}
+  @NotBlank @Pattern(regexp="DRAFT|ACTIVE|INACTIVE") String status,@Size(max=1000) String description,@Positive Integer hardCapacity) {
+ public Batch(Long version,Long sportId,String name,String code,String level,Integer capacity,LocalDate startDate,LocalDate endDate,String status){this(version,sportId,name,code,level,capacity,startDate,endDate,status,null,null);}
+ }
  public record Coaches(@NotNull Long version, @NotNull @Size(max=100) Set<@NotNull Long> coachIds,@io.swagger.v3.oas.annotations.media.Schema(types={"integer","null"}) Long leadCoachId) {}
  public record Weekly(@Min(1) @Max(7) int dayOfWeek, @NotNull LocalTime startTime,
-  @NotNull LocalTime endTime, @NotNull LocalDate effectiveFrom,@io.swagger.v3.oas.annotations.media.Schema(types={"string","null"}) LocalDate effectiveTo) {}
+  @NotNull LocalTime endTime, @NotNull LocalDate effectiveFrom,@io.swagger.v3.oas.annotations.media.Schema(types={"string","null"}) LocalDate effectiveTo, @Size(max=30) Set<Long> coachIds, @Size(max=30) Set<Long> facilityIds) {
+ public Weekly(int dayOfWeek,LocalTime startTime,LocalTime endTime,LocalDate effectiveFrom,LocalDate effectiveTo){this(dayOfWeek,startTime,endTime,effectiveFrom,effectiveTo,Set.of(),Set.of());}
+ }
  public record Schedules(@NotNull Long version, @NotNull @Size(max=100) List<@Valid Weekly> schedules) {}
 }

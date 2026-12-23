@@ -36,11 +36,11 @@ public class AttendanceController {
   @PostMapping("/attendance/qr")
   public AttendanceView qr(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Capture request) { return service.captureQr(jwt, request); }
 
-  @io.swagger.v3.oas.annotations.Operation(summary = "Capture simulated NFC/RFID attendance", description = "Accepts a raw tag identifier from an adapter, validates its stored hash and academy, then creates provisional attendance for the enrolled student and concrete session. No physical reader is implied.")
+  @io.swagger.v3.oas.annotations.Operation(summary = "Legacy direct NFC capture disabled", deprecated = true, description = "Direct tag capture is rejected. Use authenticated device events or the owner-only, environment-gated simulator to exercise the shared arrival pipeline.")
   @PostMapping("/attendance/nfc")
   public AttendanceView nfc(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Capture request) { return service.captureNfc(jwt, request); }
 
-  @io.swagger.v3.oas.annotations.Operation(summary = "Record manual attendance", description = "Owner, Manager, or assigned Instructor only. Student must have an active enrollment in the selected session batch; status must be PRESENT, ABSENT, or LATE.")
+  @io.swagger.v3.oas.annotations.Operation(summary = "Record manual attendance", description = "Owner, Manager, or assigned Instructor only. Student must have an active enrollment in the selected session batch; Saves draft status PRESENT, ABSENT, LATE or UNMARKED; final attendance requires explicit batch confirmation.")
   @PostMapping("/attendance/manual")
   public AttendanceView manual(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Manual request) { return service.manual(jwt, request); }
 

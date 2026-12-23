@@ -40,8 +40,10 @@ public class SecurityConfig {
                         org.springframework.security.config.http.SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         // Public endpoints
+                        .requestMatchers(HttpMethod.GET,"/api/public/website","/api/public/website/catalogue").permitAll()
+                        .requestMatchers(HttpMethod.POST,"/api/public/website/leads","/api/public/website/quote").permitAll()
                         .requestMatchers(HttpMethod.GET,"/api/public/club","/api/public/club/logo").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/public/facility-check-ins/inspect", "/api/public/facility-check-ins/submit","/api/public/club/reservations").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/public/attendance/check-in","/api/public/attendance/events","/api/public/attendance/station","/api/public/facility-check-ins/inspect", "/api/public/facility-check-ins/submit","/api/public/club/reservations").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/registration/validate-invitation").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/registration/activate").permitAll()

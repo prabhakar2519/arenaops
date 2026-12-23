@@ -17,6 +17,7 @@ import java.util.*;
 public class OpenApiConfiguration {
  @Bean OpenAPI arenaApi(){
   var components=new Components().addSecuritySchemes("bearerJwt",new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT"));
+  components.addSecuritySchemes("attendanceDevice",new SecurityScheme().type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.HEADER).name("X-Arena-Device-Key"));
   var resolved=ModelConverters.getInstance(false).resolveAsResolvedSchema(new AnnotatedType(ErrorResponse.class).resolveAsRef(true));
   resolved.referencedSchemas.forEach(components::addSchemas);
   ModelConverters.getInstance(false).resolveAsResolvedSchema(new AnnotatedType(FacilityDocumentation.Failure.class).resolveAsRef(true)).referencedSchemas.forEach(components::addSchemas);
@@ -31,8 +32,8 @@ public class OpenApiConfiguration {
  }
  @Bean OperationCustomizer documentedOperations(){return (operation,handler)->{
   var method=handler.getMethod();var controller=handler.getBeanType().getSimpleName();
-  boolean secured=!(controller.equals("PublicClubController")&&Set.of("site","logo","request").contains(method.getName()))&&!(controller.equals("FacilityCheckinController")&&Set.of("inspect","submit").contains(method.getName()))&&!(controller.equals("AppUserController")||controller.equals("RegistrationController")||(controller.equals("HomeController")&&method.getName().equals("health")));
-  operation.setSecurity(secured?List.of(new SecurityRequirement().addList("bearerJwt")):new ArrayList<>());
+  boolean secured=!(controller.equals("WebsiteController")&&Set.of("site","catalogue","quote","lead").contains(method.getName()))&&!controller.equals("PublicAttendanceController")&&!(controller.equals("PublicClubController")&&Set.of("site","logo","request").contains(method.getName()))&&!(controller.equals("FacilityCheckinController")&&Set.of("inspect","submit").contains(method.getName()))&&!(controller.equals("AppUserController")||controller.equals("RegistrationController")||(controller.equals("HomeController")&&method.getName().equals("health")));
+  operation.setSecurity(controller.equals("PublicAttendanceController")&&java.util.Set.of("event","station").contains(method.getName())?List.of(new SecurityRequirement().addList("attendanceDevice")):secured?List.of(new SecurityRequirement().addList("bearerJwt")):new ArrayList<>());
   var errors=new LinkedHashSet<ErrorCode>();
   errors.add(ErrorCode.INTERNAL_SERVER_ERROR);
   errors.add(ErrorCode.AUTHENTICATION_REQUIRED); // Even public routes reject an invalid optional Bearer token in the resource-server filter.

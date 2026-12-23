@@ -36,12 +36,14 @@ export class MobileLifecycle {
     };
     await App.addListener('appUrlOpen', event => handleUrl(event.url));
     await App.addListener('backButton', ({ canGoBack }) => {
+      if(!window.dispatchEvent(new Event('arenaops-back',{cancelable:true}))) return;
       this.zone.run(() => {
         if (canGoBack) this.location.back();
         else void App.minimizeApp();
       });
     });
     await App.addListener('appStateChange', ({ isActive }) => {
+      this.zone.run(()=>window.dispatchEvent(new CustomEvent('arenaops-app-state',{detail:{isActive}})));
       if (!isActive || !this.auth.isAuthenticated() || sessionStorage.getItem('arenaops.oauth.verifier')) return;
       this.zone.run(() => this.auth.validateSession().subscribe({
         error: () => void this.router.navigateByUrl('/login', { replaceUrl: true })

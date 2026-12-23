@@ -47,7 +47,7 @@ for (const [width,height] of [[360,800],[390,844],[430,932],[768,1024],[1024,768
   await noOverflow();
   await page.screenshot({path:info.outputPath(`dashboard-${width}x${height}.png`),fullPage:true});
   if(width<=900){
-   const menu=page.getByRole('button',{name:/Workspace menu/});
+   const menu=page.getByRole('button',{name:'More',exact:true});
    await menu.click();await expect(menu).toHaveAttribute('aria-expanded','true');
    await page.keyboard.press('Escape');await expect(menu).toBeFocused();
    await menu.click();await page.getByRole('navigation',{name:'Workspace navigation'}).getByRole('link',{name:'Session History',exact:true}).click();

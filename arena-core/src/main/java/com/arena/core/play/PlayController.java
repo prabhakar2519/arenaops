@@ -1,0 +1,41 @@
+package com.arena.core.play;
+import static com.arena.core.play.PlayContracts.*;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import jakarta.validation.Valid;
+import java.time.*;
+@RestController @RequestMapping("/api/academy/play") @lombok.RequiredArgsConstructor
+public class PlayController {
+ private final PlayOperations service;
+ @io.swagger.v3.oas.annotations.Operation(summary="Read play policy and rate rules",description="Tenant-scoped operator access to the registered sport. Returns slot grid, operating hours, overtime policy, active pricing rules and academy timezone.")
+ @GetMapping("/sports/{id}") public Object context(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id){return service.context(jwt,id);}
+ @io.swagger.v3.oas.annotations.Operation(summary="Configure reservation slots and overtime",description="Owner only. Slots are 15, 30 or 60 minutes anchored to opening time; grace is free and overtime may be NONE, PER_MINUTE or BLOCK. Existing session and reservation snapshots are preserved. Version conflicts return 409.")
+ @PutMapping("/sports/{id}/policy") public Object policy(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id,@Valid @RequestBody Policy r){return service.policy(jwt,id,r);}
+ @io.swagger.v3.oas.annotations.Operation(summary="Add a time-based pricing rule",description="Owner only. Individual facility rules override academy-sport rules, then the facility default applies. Overlapping weekday/time ranges at the same scope are rejected. Saved bookings keep their pricing snapshots.")
+ @PostMapping("/sports/{id}/rates") public Object rule(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id,@Valid @RequestBody Rule r){return service.rule(jwt,id,r);}
+ @io.swagger.v3.oas.annotations.Operation(summary="Retire a pricing rule",description="Owner only, current tenant. Retires the rule without changing historical pricing snapshots.")
+ @DeleteMapping("/rates/{id}") public void remove(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id){service.removeRule(jwt,id);}
+ @io.swagger.v3.oas.annotations.Operation(summary="Preview facility pricing",description="Authorized operator for an active configured facility in the current tenant. Returns decimal total and segments across weekday and pricing-period boundaries. Preview does not reserve the facility.")
+ @PostMapping("/facilities/{id}/quote") public Price quote(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id,@Valid @RequestBody Window r){return service.quote(jwt,id,r);}
+ @io.swagger.v3.oas.annotations.Operation(summary="Read daily booking calendar",description="Tenant and sport scoped. Uses academy-local dates and timezone; includes active courts, running occupancy, reservations, recurrence and membership identifiers. Staff do not receive session financial fields.")
+ @GetMapping("/sports/{id}/calendar") public Object calendar(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id,@RequestParam @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate date){return service.calendar(jwt,id,date);}
+ @io.swagger.v3.oas.annotations.Operation(summary="Find full-duration facility availability",description="Authorized sport operator. Validates operating hours and intervals, checks the same occupancy rules as transactional reservation writes, and returns authoritative price segments for each available configured active facility. Search never reserves a facility.")
+ @PostMapping("/sports/{id}/availability") public Object availability(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id,@Valid @RequestBody Window r){return service.availability(jwt,id,r);}
+ @io.swagger.v3.oas.annotations.Operation(summary="List recurring booking series",description="Authorized sport operator, current tenant. One row per recurring series, with remaining reserved occurrences and the next occurrence. Existing occurrence and future-series commands remain authoritative.")
+ @GetMapping("/sports/{id}/series") public Object seriesList(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id){return service.seriesList(jwt,id);}
+ @io.swagger.v3.oas.annotations.Operation(summary="Create recurring facility reservations",description="Authorized operator. Validates every selected weekday through an inclusive end date, up to one year. FIXED selects the same facility; FLEXIBLE chooses the first available configured active facility per occurrence. All-or-nothing transaction, tenant/facility locking and UUID Idempotency-Key. PLAY_BOOKING_CONFLICT reports every conflicting date.")
+ @PostMapping("/series") public Object series(@AuthenticationPrincipal Jwt jwt,@Valid @RequestBody Series r,@RequestHeader("Idempotency-Key") java.util.UUID key){return service.series(jwt,r,key.toString());}
+ @io.swagger.v3.oas.annotations.Operation(summary="Replace future series occurrences",description="Authorized operator. Cancels only still-reserved occurrences from the supplied start date and atomically validates/creates the replacement series. History and started sessions are retained. Any conflict rolls back the entire replacement. UUID Idempotency-Key is required.")
+ @PutMapping("/series/{id}/future") public Object replace(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id,@Valid @RequestBody Series r,@RequestHeader("Idempotency-Key") java.util.UUID key){return service.replaceFuture(jwt,id,r,key.toString());}
+ @io.swagger.v3.oas.annotations.Operation(summary="Cancel future recurring reservations",description="Authorized operator, current tenant. Cancels reserved occurrences from the inclusive academy-local date; started sessions and history remain. Reserved membership credits are released exactly once. No monetary refund is issued.")
+ @PostMapping("/series/{id}/cancel-future") public void cancel(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id,@RequestParam @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate from){service.cancelFuture(jwt,id,from);}
+ @io.swagger.v3.oas.annotations.Operation(summary="List eligible playing-credit memberships",description="Authorized sport operator, current tenant. Active validity-bound credit plans with customer labels and available minutes; no membership purchase or payment details are exposed.")
+ @GetMapping("/memberships/eligible") public Object eligible(@AuthenticationPrincipal Jwt jwt,@RequestParam Long sportId){return service.eligible(jwt,sportId);}
+ @io.swagger.v3.oas.annotations.Operation(summary="List memberships and usage",description="Owner or Manager with FULL_OPERATIONS access. Current-tenant membership status, payment totals, reserved and consumed minute balances, credit transactions and session attendance history. Expired credits are not available.")
+ @GetMapping("/memberships") public Object members(@AuthenticationPrincipal Jwt jwt){return service.members(jwt);}
+ @io.swagger.v3.oas.annotations.Operation(summary="Activate a play membership",description="Owner or Manager with FULL_OPERATIONS access. CREDIT issues an auditable minute purchase; FIXED_SLOT atomically creates recurring allocations within validity. Customer profile references are tenant-checked. UUID Idempotency-Key prevents duplicate activation; payment is separate.")
+ @PostMapping("/memberships") public Object activate(@AuthenticationPrincipal Jwt jwt,@Valid @RequestBody Member r,@RequestHeader("Idempotency-Key") java.util.UUID key){return service.activate(jwt,r,key.toString());}
+ @io.swagger.v3.oas.annotations.Operation(summary="Record membership payment",description="Owner or Manager with FULL_OPERATIONS access. Uses the existing AcademyPayment ledger and supported payment methods. UUID Idempotency-Key prevents duplicate collection, mismatched replay returns 409 and overpayment is rejected. No payment gateway is invoked.")
+ @PostMapping("/memberships/{id}/payments") public Object pay(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id,@Valid @RequestBody Payment r,@RequestHeader("Idempotency-Key") java.util.UUID key){return service.pay(jwt,id,r,key.toString());}
+}

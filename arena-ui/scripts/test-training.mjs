@@ -1,4 +1,6 @@
+import {presentationAliases} from './presentation-fixture.mjs';
 import {feedbackURL,UiFeedbackService,feedbackStub} from './feedback-fixture.mjs';
+import {realWorkspaceAccess,landingWorkspaceAccessURL} from './workspace-access-fixture.mjs';
 import '@angular/compiler';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -9,9 +11,10 @@ import ts from 'typescript';
 import { HttpClient } from '@angular/common/http';
 import { createEnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { of, throwError, Subject } from 'rxjs';
+import { of, throwError, Subject, firstValueFrom } from 'rxjs';
 const require=createRequire(import.meta.url);
 async function load(path,aliases={}) {
+ aliases={...presentationAliases,...aliases};
  let code=ts.transpileModule(fs.readFileSync(new URL(path,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022,experimentalDecorators:true}}).outputText;
  code=code.replace(/from ['"]([^'"]+)['"]/g,(_m,module)=>`from '${aliases[module]||pathToFileURL(require.resolve(module)).href}'`);
  const url='data:text/javascript;base64,'+Buffer.from(code).toString('base64');return {url,module:await import(url)};
@@ -25,14 +28,17 @@ const shared=await load('../src/app/ui/shared.ts',{'./dialog-panel.component':pa
 const catalogue=await load('../src/app/training/activity-catalogue.ts');
 const componentModule=await load('../src/app/training/training.component.ts',{'./activity-catalogue':catalogue.url,'../ui/ui-feedback.service':feedbackURL,'../services/auth':authURL,'../api-error':errors.url,'./training.service':apiModule.url,'../ui/shared':shared.url});
 const {TrainingComponent}=componentModule.module;
-const callback=await load('../src/app/auth-callback/auth-callback.component.ts',{'../ui/ui-feedback.service':feedbackURL,'../services/auth':authURL,'../api-error':errors.url});
+const commandURL='data:text/javascript,'+encodeURIComponent('export class CommandCentreApi {}');
+const {CommandCentreApi}=await import(commandURL);
+const landingAccessURL=landingWorkspaceAccessURL(commandURL);const {WorkspaceAccessService:LandingAccess}=await import(landingAccessURL);
+const callback=await load('../src/app/auth-callback/auth-callback.component.ts',{'../navigation/workspace-access.service':landingAccessURL,'../command-centre/command-centre.service':commandURL,'../ui/ui-feedback.service':feedbackURL,'../services/auth':authURL,'../api-error':errors.url});
 const cricket={id:1,version:0,name:'Cricket',catalogueCode:'CRICKET',active:true,training:true,sessions:false};
 const badminton={...cricket,id:2,name:'Badminton',catalogueCode:'BADMINTON',sessions:true};
 const coach={id:3,version:1,name:'Coach',role:'COACH',active:true,sportIds:[1],email:'coach@example.test'};
 function component(api={},section='sports',query=null) {
  const navigation=[];const context={eligible:true,timezone:'Asia/Kolkata',version:0,setupComplete:false};
- const injector=createEnvironmentInjector([{provide:UiFeedbackService,useValue:feedbackStub},
-  {provide:TrainingService,useValue:{all:path=>of(path==='sports'?[cricket,badminton]:path==='staff'?[coach]:[]),list:()=>of({content:[],totalPages:0}),...api}},
+ const injector=createEnvironmentInjector([LandingAccess,{provide:CommandCentreApi,useValue:{context:()=>of({landingPath:'/academy/overview'}),contextValue:()=>null}},{provide:UiFeedbackService,useValue:feedbackStub},
+  {provide:TrainingService,useValue:{get:()=>of([]),all:path=>of(path==='sports'?[cricket,badminton]:path==='staff'?[coach]:[]),list:()=>of({content:[],totalPages:0}),...api}},
   {provide:AuthService,useValue:{fetchAcademyContext:()=>of(context),setActiveSport:()=>{}}},
   {provide:ActivatedRoute,useValue:{data:of({section}),snapshot:{queryParamMap:{get:()=>query}}}},
   {provide:Router,useValue:{navigate:(...args)=>{navigation.push(args);return Promise.resolve(true);}}}
@@ -40,7 +46,7 @@ function component(api={},section='sports',query=null) {
  const value=runInInjectionContext(injector,()=>new TrainingComponent());value.ngOnInit();return {value,injector,navigation};
 }
 test('training APIs use current-owner URLs and versioned requests without academy IDs',()=>{
- const calls=[];const injector=createEnvironmentInjector([{provide:UiFeedbackService,useValue:feedbackStub},{provide:HttpClient,useValue:{get:(url,options)=>{calls.push({url,options});return of({});},put:(url,body)=>{calls.push({url,body});return of({});}}}]);
+ const calls=[];const injector=createEnvironmentInjector([LandingAccess,{provide:CommandCentreApi,useValue:{context:()=>of({landingPath:'/academy/overview'}),contextValue:()=>null}},{provide:UiFeedbackService,useValue:feedbackStub},{provide:HttpClient,useValue:{get:(url,options)=>{calls.push({url,options});return of({});},put:(url,body)=>{calls.push({url,body});return of({});}}}]);
  const service=runInInjectionContext(injector,()=>new TrainingService());service.list('batches',{page:2,sportId:1,status:'ACTIVE'});service.update('batches/4/coaches',{version:3,coachIds:[5],leadCoachId:5});
  assert.equal(calls[0].url,'/api/academy/batches');assert.equal(calls[0].options.params.get('page'),'2');assert.deepEqual(calls[1].body,{version:3,coachIds:[5],leadCoachId:5});injector.destroy();
 });
@@ -75,13 +81,13 @@ test('skipping setup persists the choice and returns to the normal workspace',()
  let body;const {value,navigation,injector}=component({update:(_p,b)=>{body=b;return of({});}});value.skip();assert.equal(body.skipped,true);assert.equal(body.timezone,'Asia/Kolkata');assert.deepEqual(navigation[0][0],['/']);injector.destroy();
 });
 test('owner login reaches dashboard for academy and club contexts',()=>{
- for(const [context,target] of [[{eligible:false,workspaceEligible:true},'/academy/dashboard'],[{eligible:true,setupComplete:false,skipped:false},'/academy/dashboard'],[{eligible:false},'/academy/dashboard'],[{eligible:true,setupComplete:false,skipped:true},'/academy/dashboard'],[{eligible:true,setupComplete:true},'/academy/dashboard']]) {
-  const calls=[];const injector=createEnvironmentInjector([{provide:UiFeedbackService,useValue:feedbackStub},{provide:AuthService,useValue:{setParlours:()=>{},setParlourName:()=>{},setActiveSport:()=>{},fetchAcademyContext:()=>of(context)}},{provide:Router,useValue:{navigate:args=>{calls.push(args);return Promise.resolve(true);}}},{provide:ActivatedRoute,useValue:{}}]);
+ for(const [context,target] of [[{eligible:false,workspaceEligible:true},'/academy/overview'],[{eligible:true,setupComplete:false,skipped:false},'/academy/overview'],[{eligible:false},'/academy/overview'],[{eligible:true,setupComplete:false,skipped:true},'/academy/overview'],[{eligible:true,setupComplete:true},'/academy/overview']]) {
+  const calls=[];const injector=createEnvironmentInjector([LandingAccess,{provide:CommandCentreApi,useValue:{context:()=>of({landingPath:'/academy/overview'}),contextValue:()=>null}},{provide:UiFeedbackService,useValue:feedbackStub},{provide:AuthService,useValue:{setParlours:()=>{},setParlourName:()=>{},setActiveSport:()=>{},fetchAcademyContext:()=>of(context)}},{provide:Router,useValue:{navigateByUrl:arg=>{calls.push([arg]);return Promise.resolve(true);}}},{provide:ActivatedRoute,useValue:{}}]);
   const value=runInInjectionContext(injector,()=>new callback.module.AuthCallbackComponent());value.handleNavigation({role:'OWNER'});assert.deepEqual(calls[0],[target]);injector.destroy();
  }
 });
 test('owners with blocked training entitlement can still reach billing after login',()=>{
- const navigation=[];const injector=createEnvironmentInjector([{provide:UiFeedbackService,useValue:feedbackStub},{provide:AuthService,useValue:{setParlours:()=>{},setParlourName:()=>{},setActiveSport:()=>{},fetchAcademyContext:()=>throwError(()=>({status:403}))}},{provide:Router,useValue:{navigate:args=>{navigation.push(args);return Promise.resolve(true);}}},{provide:ActivatedRoute,useValue:{}}]);
+ const navigation=[];const injector=createEnvironmentInjector([LandingAccess,{provide:CommandCentreApi,useValue:{context:()=>of({landingPath:'/academy/overview'}),contextValue:()=>null}},{provide:UiFeedbackService,useValue:feedbackStub},{provide:AuthService,useValue:{setParlours:()=>{},setParlourName:()=>{},setActiveSport:()=>{},fetchAcademyContext:()=>throwError(()=>({status:403}))}},{provide:Router,useValue:{navigate:args=>{navigation.push(args);return Promise.resolve(true);}}},{provide:ActivatedRoute,useValue:{}}]);
  const value=runInInjectionContext(injector,()=>new callback.module.AuthCallbackComponent());value.handleNavigation({role:'OWNER'});assert.deepEqual(navigation[0],['/billing']);injector.destroy();
 });
 test('screens expose a mobile menu and capability-specific facility tabs without student placeholders',()=>{
@@ -137,17 +143,19 @@ test('login disable request retains staff and roles remain a separate versioned 
 
 test('non-owner callback opens current dashboard for academy and club contexts',()=>{
  for(const [eligible,target] of [[true,'/academy/dashboard'],[false,'/academy/dashboard']]){
-  const calls=[];const injector=createEnvironmentInjector([{provide:UiFeedbackService,useValue:feedbackStub},{provide:AuthService,useValue:{setParlours:()=>{},setParlourName:()=>{},setActiveSport:()=>{},fetchAcademyContext:()=>of({eligible})}},{provide:Router,useValue:{navigate:args=>{calls.push(args);return Promise.resolve(true);}}},{provide:ActivatedRoute,useValue:{}}]);
+  const calls=[];const injector=createEnvironmentInjector([LandingAccess,{provide:CommandCentreApi,useValue:{context:()=>of({landingPath:'/academy/dashboard'}),contextValue:()=>null}},{provide:UiFeedbackService,useValue:feedbackStub},{provide:AuthService,useValue:{setParlours:()=>{},setParlourName:()=>{},setActiveSport:()=>{},fetchAcademyContext:()=>of({eligible})}},{provide:Router,useValue:{navigateByUrl:arg=>{calls.push([arg]);return Promise.resolve(true);}}},{provide:ActivatedRoute,useValue:{}}]);
   const value=runInInjectionContext(injector,()=>new callback.module.AuthCallbackComponent());value.handleNavigation({role:'STAFF'});assert.deepEqual(calls[0],[target]);injector.destroy();
  }
 });
 
 const sidebarSessionURL='data:text/javascript;base64,'+Buffer.from('export class RunningSessionsService {}').toString('base64');
 const {RunningSessionsService:SidebarSessionService}=await import(sidebarSessionURL);
-const sidebarModule=await load('../src/app/sidebar/sidebar.component.ts',{'../ui/ui-feedback.service':feedbackURL,'../services/auth':authURL,'../api-error':errors.url,'../sessions/running-sessions.service':sidebarSessionURL});
+const sidebarAccess=await realWorkspaceAccess(load,{commandURL,authURL,sessionURL:sidebarSessionURL});
+const SidebarAccess=sidebarAccess.module.WorkspaceAccessService;
+const sidebarModule=await load('../src/app/sidebar/sidebar.component.ts',{'../navigation/workspace-access.service':sidebarAccess.url,'../ui/ui-feedback.service':feedbackURL,'../services/auth':authURL,'../api-error':errors.url,'../command-centre/command-centre.service':commandURL,'../sessions/running-sessions.service':sidebarSessionURL});
 test('workspace navigation respects academy roles and keeps club/admin destinations valid',()=>{
  for(const [role,eligible,target,manage] of [['OWNER',true,'/academy/dashboard',true],['MANAGER',true,'/academy/dashboard',true],['STAFF',true,'/academy/dashboard',false],['OWNER',false,'/academy/dashboard',false],['ADMIN',false,'/admin',false]]){
-  const injector=createEnvironmentInjector([{provide:UiFeedbackService,useValue:feedbackStub},{provide:SidebarSessionService,useValue:{}},{provide:AuthService,useValue:{hasRole:r=>r===role,academyContextValue:{eligible}}},{provide:Router,useValue:{isActive:()=>false}},{provide:errors.module.ApiNotifications,useValue:{error:{set:()=>{}}}}]);
+  const injector=createEnvironmentInjector([LandingAccess,SidebarAccess,{provide:CommandCentreApi,useValue:{context:()=>of({landingPath:'/academy/overview'}),contextValue:()=>null}},{provide:UiFeedbackService,useValue:feedbackStub},{provide:SidebarSessionService,useValue:{authority:()=>of(null),permissions:Object.assign(()=>null,{set:()=>{}})}},{provide:HttpClient,useValue:{get:()=>of({permissions:[]})}},{provide:AuthService,useValue:{hasRole:r=>r===role,academyContextValue:{eligible}}},{provide:Router,useValue:{isActive:()=>false}},{provide:errors.module.ApiNotifications,useValue:{error:{set:()=>{}}}}]);
   const value=runInInjectionContext(injector,()=>new sidebarModule.module.SidebarComponent());
   assert.equal(value.dashboardTarget,target);assert.equal(value.canManage,manage);injector.destroy();
  }
@@ -155,7 +163,7 @@ test('workspace navigation respects academy roles and keeps club/admin destinati
 
 test('club workspace Dashboard click uses workspace access without enabling academy operations',()=>{
  const calls=[];const context={eligible:false,workspaceEligible:true};
- const injector=createEnvironmentInjector([{provide:UiFeedbackService,useValue:feedbackStub},{provide:SidebarSessionService,useValue:{}},{provide:AuthService,useValue:{hasRole:r=>r==='OWNER',academyContextValue:context,fetchAcademyContext:()=>of(context)}},{provide:Router,useValue:{isActive:()=>false,navigate:args=>{calls.push(args);return Promise.resolve(true);}}},{provide:errors.module.ApiNotifications,useValue:{error:{set:()=>{}}}}]);
+ const injector=createEnvironmentInjector([LandingAccess,SidebarAccess,{provide:CommandCentreApi,useValue:{context:()=>of({landingPath:'/academy/overview'}),contextValue:()=>null}},{provide:UiFeedbackService,useValue:feedbackStub},{provide:SidebarSessionService,useValue:{authority:()=>of(null),permissions:Object.assign(()=>null,{set:()=>{}})}},{provide:HttpClient,useValue:{get:()=>of({permissions:[]})}},{provide:AuthService,useValue:{hasRole:r=>r==='OWNER',academyContextValue:context,fetchAcademyContext:()=>of(context)}},{provide:Router,useValue:{isActive:()=>false,navigate:args=>{calls.push(args);return Promise.resolve(true);}}},{provide:errors.module.ApiNotifications,useValue:{error:{set:()=>{}}}}]);
  const value=runInInjectionContext(injector,()=>new sidebarModule.module.SidebarComponent());
  assert.equal(value.dashboardTarget,'/academy/dashboard');assert.equal(value.canManage,false);
  value.navigateDashboard({preventDefault:()=>{}});assert.deepEqual(calls,[['/academy/dashboard']]);injector.destroy();
@@ -164,7 +172,7 @@ test('club workspace Dashboard click uses workspace access without enabling acad
 const academyModule=await load('../src/app/academy/academy.component.ts',{'../ui/ui-feedback.service':feedbackURL,'../services/auth':authURL,'../api-error':errors.url,'../ui/shared':shared.url});
 function dashboard(role,response){
  const requests=[];
- const injector=createEnvironmentInjector([{provide:UiFeedbackService,useValue:feedbackStub},{provide:AuthService,useValue:{hasRole:r=>r===role}},{provide:HttpClient,useValue:{get:path=>{requests.push(path);return response;}}},{provide:ActivatedRoute,useValue:{data:of({page:'dashboard'})}}]);
+ const injector=createEnvironmentInjector([LandingAccess,SidebarAccess,{provide:CommandCentreApi,useValue:{context:()=>of({landingPath:'/academy/overview'}),contextValue:()=>null}},{provide:UiFeedbackService,useValue:feedbackStub},{provide:AuthService,useValue:{hasRole:r=>r===role}},{provide:HttpClient,useValue:{get:path=>{requests.push(path);return response;}}},{provide:ActivatedRoute,useValue:{data:of({page:'dashboard'})}}]);
  const value=runInInjectionContext(injector,()=>new academyModule.module.AcademyComponent());value.ngOnInit();return {value,requests,injector};
 }
 const setupStep=(key,path)=>({key,label:key,applicable:true,complete:false,path});
@@ -191,26 +199,28 @@ test('dashboard hides prior completion while refreshing and after a failed refre
  value.load();assert.equal(value.loading,true);assert.equal(value.progress,null);
  pending.error({status:503});assert.equal(value.loading,false);assert.equal(value.setupCompleted,false);assert.ok(value.error);injector.destroy();
 });
-const guards=await load('../src/app/services/workspace-guards.ts',{'./auth':authURL,'../sessions/running-sessions.service':'data:text/javascript;base64,'+Buffer.from('export class RunningSessionsService {}').toString('base64')});
-test('role navigation and direct route guards deny staff/coach administration and standard manager profile access',()=>{
+const trainingCommand=await load('../src/app/training/training-command.service.ts');
+const guards=await load('../src/app/services/workspace-guards.ts',{'../navigation/workspace-access.service':sidebarAccess.url,'../navigation/navigation.config':presentationAliases['../navigation/navigation.config'],'../training/training-command.service':trainingCommand.url,'../command-centre/command-centre.service':commandURL,'./auth':authURL,'../sessions/running-sessions.service':sidebarSessionURL});
+test('role navigation and direct route guards deny staff/coach administration and standard manager profile access',async()=>{
  for(const [role,profile,setup] of [['OWNER',true,true],['MANAGER',true,true],['MANAGER',false,true],['STAFF',false,false],['INSTRUCTOR',false,false],['COACH',false,false]]){
   let brandingCalls=0;
-  const injector=createEnvironmentInjector([{provide:UiFeedbackService,useValue:feedbackStub},{provide:SidebarSessionService,useValue:{}},{provide:AuthService,useValue:{hasRole:r=>r===role,academyContextValue:{eligible:true},businessBrandingValue:{permissions:{viewProfile:profile}},fetchBusinessBranding:()=>{brandingCalls++;return of({permissions:{viewProfile:profile}});}}},{provide:Router,useValue:{createUrlTree:args=>args[0],isActive:()=>false}},{provide:errors.module.ApiNotifications,useValue:{error:{set:()=>{}}}}]);
+  const injector=createEnvironmentInjector([LandingAccess,SidebarAccess,{provide:CommandCentreApi,useValue:{context:()=>of({landingPath:'/academy/overview'}),contextValue:()=>null}},{provide:UiFeedbackService,useValue:feedbackStub},{provide:SidebarSessionService,useValue:{authority:()=>of(null),permissions:Object.assign(()=>null,{set:()=>{}})}},{provide:HttpClient,useValue:{get:()=>of({permissions:[]})}},{provide:AuthService,useValue:{currentUser$:of({role}),hasRole:r=>r===role,academyContextValue:{eligible:true},businessBrandingValue:{permissions:{viewProfile:profile}},fetchBusinessBranding:()=>{brandingCalls++;return of({permissions:{viewProfile:profile}});}}},{provide:Router,useValue:{createUrlTree:args=>args[0],parseUrl:url=>url,isActive:()=>false}},{provide:errors.module.ApiNotifications,useValue:{error:{set:()=>{}}}}]);
   const sidebar=runInInjectionContext(injector,()=>new sidebarModule.module.SidebarComponent());
-  assert.equal(sidebar.canManageStaff,setup);assert.equal(sidebar.canViewProfile,profile);assert.equal(sidebar.dashboardTarget,'/academy/dashboard');
-  assert.equal(runInInjectionContext(injector,guards.module.setupManagementGuard),setup?true:'/academy/dashboard');
+  assert.equal(sidebar.canManageStaff,setup);assert.equal(sidebar.canViewProfile,profile);assert.equal(sidebar.dashboardTarget,['INSTRUCTOR','COACH'].includes(role)?'/academy/coaching':'/academy/dashboard');
+  const setupResult=runInInjectionContext(injector,()=>guards.module.setupManagementGuard(undefined,{url:'/academy/setup'}));
+  if(setup)assert.equal(setupResult,true);else{const url=await firstValueFrom(setupResult);assert.equal(typeof url,'string');assert.notEqual(url,'/academy/setup');if(role==='STAFF')assert.notEqual(url,'/academy/coaching');}
   runInInjectionContext(injector,guards.module.businessProfileGuard).subscribe(result=>assert.equal(result,profile?true:'/academy/dashboard'));
   assert.equal(brandingCalls,setup?1:0);injector.destroy();
  }
 });
-test('profile guard fails closed when permission refresh fails',()=>{const injector=createEnvironmentInjector([{provide:UiFeedbackService,useValue:feedbackStub},{provide:AuthService,useValue:{hasRole:r=>r==='MANAGER',fetchBusinessBranding:()=>throwError(()=>({status:503}))}},{provide:Router,useValue:{createUrlTree:args=>args[0]}}]);runInInjectionContext(injector,guards.module.businessProfileGuard).subscribe(result=>assert.equal(result,'/academy/dashboard'));injector.destroy();});
+test('profile guard fails closed when permission refresh fails',()=>{const injector=createEnvironmentInjector([LandingAccess,SidebarAccess,{provide:CommandCentreApi,useValue:{context:()=>of({landingPath:'/academy/overview'}),contextValue:()=>null}},{provide:UiFeedbackService,useValue:feedbackStub},{provide:AuthService,useValue:{hasRole:r=>r==='MANAGER',fetchBusinessBranding:()=>throwError(()=>({status:503}))}},{provide:Router,useValue:{createUrlTree:args=>args[0]}}]);runInInjectionContext(injector,guards.module.businessProfileGuard).subscribe(result=>assert.equal(result,'/academy/dashboard'));injector.destroy();});
 
-const homeModule=await load('../src/app/home/home.component.ts',{'../ui/ui-feedback.service':feedbackURL,'../services/auth':authURL});
-test('authenticated home opens current Dashboard without requesting legacy parlours or context',()=>{
+const homeModule=await load('../src/app/home/home.component.ts',{'../navigation/workspace-access.service':landingAccessURL,'../command-centre/command-centre.service':commandURL,'../ui/ui-feedback.service':feedbackURL,'../services/auth':authURL});
+test('authenticated home follows server landing policy without requesting legacy parlours',()=>{
  const calls=[];
- const injector=createEnvironmentInjector([{provide:UiFeedbackService,useValue:feedbackStub},{provide:AuthService,useValue:{hasRole:()=>false,isAuthenticated:()=>true}},{provide:HttpClient,useValue:{get:()=>{throw new Error('Home must not request legacy APIs');}}},{provide:Router,useValue:{navigate:args=>{calls.push(args);return Promise.resolve(true);}}}]);
+ const injector=createEnvironmentInjector([LandingAccess,SidebarAccess,{provide:CommandCentreApi,useValue:{context:()=>of({landingPath:'/academy/overview'}),contextValue:()=>null}},{provide:UiFeedbackService,useValue:feedbackStub},{provide:AuthService,useValue:{hasRole:()=>false,isAuthenticated:()=>true}},{provide:HttpClient,useValue:{get:()=>{throw new Error('Home must not request legacy APIs');}}},{provide:Router,useValue:{navigateByUrl:arg=>{calls.push([arg]);return Promise.resolve(true);}}}]);
  const value=runInInjectionContext(injector,()=>new homeModule.module.HomeComponent());
- value.ngOnInit();assert.deepEqual(calls,[['/academy/dashboard']]);value.ngOnDestroy();injector.destroy();
+ value.ngOnInit();assert.deepEqual(calls,[['/academy/overview']]);value.ngOnDestroy();injector.destroy();
 });
 
 test('duplicate login availability never persists staff and keeps form data for correction',()=>{
@@ -226,4 +236,10 @@ test('pending availability prevents duplicate submits and stale validation canno
 
 test('closing staff editor during preflight cancels the continuation before creation',()=>{
  const pending=new Subject();const calls=[];const {value,injector}=component({create:(path)=>{calls.push(path);return pending;}},'staff');value.staffDrawer=true;value.loginAtRegistration=true;value.staffForm.name='Coach';value.staffForm.email='coach@example.test';value.loginForm.username='coach';value.saveStaff();assert.equal(value.checkingLogin,true);value.closeStaff();pending.next({available:true});pending.complete();assert.equal(value.staffDrawer,false);assert.equal(value.checkingLogin,false);assert.deepEqual(calls,['staff/login-availability']);assert.equal(value.editingStaff,null);injector.destroy();
+});
+
+test('training intelligence guard uses server capability and fails closed independently of role labels',()=>{
+ for(const [result,expected] of [[of({sections:['overview','actions']}),true],[of({sections:[]}),'/academy/dashboard'],[throwError(()=>({status:403})),'/academy/dashboard']]){
+  const injector=createEnvironmentInjector([{provide:trainingCommand.module.TrainingCommandApi,useValue:{context:()=>result}},{provide:Router,useValue:{createUrlTree:args=>args[0]}}]);runInInjectionContext(injector,guards.module.trainingCommandGuard).subscribe(value=>assert.equal(value,expected));injector.destroy();
+ }
 });

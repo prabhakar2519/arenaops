@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="finance-operational-currency-01" author="arenaops">
+  <createTable schemaName="${ARENA_DB_SCHEMA}" tableName="finance_settings">
+   <column name="academy_id" type="BIGINT"><constraints primaryKey="true" nullable="false"/></column>
+   <column name="currency" type="VARCHAR(3)"/>
+   <column name="legacy_currency_confirmed" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+   <column name="business_day_cutoff" type="TIME" defaultValue="00:00:00"><constraints nullable="false"/></column>
+   <column name="closing_mode" type="VARCHAR(16)" defaultValue="DAILY"><constraints nullable="false"/></column>
+   <column name="blind_count" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+   <column name="version" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+  </createTable>
+  <addForeignKeyConstraint baseTableSchemaName="${ARENA_DB_SCHEMA}" baseTableName="finance_settings" baseColumnNames="academy_id" referencedTableSchemaName="${ARENA_DB_SCHEMA}" referencedTableName="customer" referencedColumnNames="id" constraintName="fk_finance_settings_customer"/>
+  <addColumn schemaName="${ARENA_DB_SCHEMA}" tableName="academy_payment"><column name="currency" type="VARCHAR(3)"/></addColumn>
+  <addColumn schemaName="${ARENA_DB_SCHEMA}" tableName="academy_fee_charge"><column name="currency" type="VARCHAR(3)"/></addColumn>
+  <!-- No backfill: existing numeric amounts and missing historical currency are preserved. -->
+ </changeSet>
+</databaseChangeLog>

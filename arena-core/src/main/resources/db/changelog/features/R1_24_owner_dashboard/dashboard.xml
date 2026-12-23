@@ -1,0 +1,14 @@
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.17.xsd">
+<changeSet id="r1-24-owner-dashboard" author="arena"><sql><![CDATA[
+CREATE TABLE ${ARENA_DB_SCHEMA}.dashboard_preference(id bigserial PRIMARY KEY,academy_id bigint NOT NULL,user_id bigint NOT NULL,widget_order varchar(2000) NOT NULL DEFAULT '',hidden_widgets varchar(2000) NOT NULL DEFAULT '',landing_page varchar(255),version bigint NOT NULL DEFAULT 0,UNIQUE(academy_id,user_id));
+CREATE TABLE ${ARENA_DB_SCHEMA}.dashboard_role_policy(id bigserial PRIMARY KEY,academy_id bigint NOT NULL,role varchar(255) NOT NULL,allowed_widgets varchar(2000) NOT NULL DEFAULT '',landing_page varchar(255),version bigint NOT NULL DEFAULT 0,UNIQUE(academy_id,role));
+CREATE TABLE ${ARENA_DB_SCHEMA}.dashboard_settings(academy_id bigint PRIMARY KEY,attendance_reminder_minutes integer NOT NULL DEFAULT 30,membership_reminder_days integer NOT NULL DEFAULT 14,version bigint NOT NULL DEFAULT 0);
+CREATE TABLE ${ARENA_DB_SCHEMA}.dashboard_notification_read(id bigserial PRIMARY KEY,academy_id bigint NOT NULL,user_id bigint NOT NULL,notice_id bigint NOT NULL REFERENCES ${ARENA_DB_SCHEMA}.operational_notice(id),read_at timestamp NOT NULL,UNIQUE(academy_id,user_id,notice_id));
+ALTER TABLE ${ARENA_DB_SCHEMA}.operational_notice ALTER COLUMN session_id DROP NOT NULL;
+ALTER TABLE ${ARENA_DB_SCHEMA}.operational_notice ADD COLUMN notice_key varchar(255),ADD COLUMN entity_type varchar(255),ADD COLUMN entity_id bigint,ADD COLUMN severity varchar(255),ADD COLUMN path varchar(255);
+CREATE UNIQUE INDEX operational_notice_key_uq ON ${ARENA_DB_SCHEMA}.operational_notice(academy_id,notice_key) WHERE notice_key IS NOT NULL;
+CREATE INDEX dashboard_sessions_earned_idx ON ${ARENA_DB_SCHEMA}.academy_running_session(academy_id,ended_at,sport_id) WHERE status IN ('STOPPED','UNCONFIRMED');
+CREATE INDEX dashboard_payment_recorded_idx ON ${ARENA_DB_SCHEMA}.academy_payment(academy_id,recorded_at);
+CREATE INDEX dashboard_visit_period_idx ON ${ARENA_DB_SCHEMA}.club_customer_visit(academy_id,started_at,customer_id);
+CREATE INDEX dashboard_notice_open_idx ON ${ARENA_DB_SCHEMA}.operational_notice(academy_id,created_at) WHERE resolved_at IS NULL;
+]]></sql></changeSet></databaseChangeLog>

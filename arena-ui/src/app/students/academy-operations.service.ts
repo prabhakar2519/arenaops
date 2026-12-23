@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { StudentPage } from './students.service';
+import { Student, StudentPage } from './students.service';
 
 export interface BatchOption { id: number; name: string; sportId: number; status: string; }
 export interface TrainingSession { id: number; batchId: number; batchName: string; sportId: number; date: string; startTime: string; endTime: string; status: string; }
@@ -16,6 +16,7 @@ export class AcademyOperationsService {
   private readonly base = '/api/academy';
   batches(): Observable<{ content: BatchOption[] }> { return this.http.get<{ content: BatchOption[] }>(`${this.base}/batches?size=100&status=ACTIVE`); }
   students(): Observable<StudentPage> { return this.http.get<StudentPage>(`${this.base}/students?size=100&status=ACTIVE`); }
+  student(id:number):Observable<Student>{return this.http.get<Student>(`${this.base}/students/${id}`);}
   sessions(date: string): Observable<TrainingSession[]> { return this.http.get<TrainingSession[]>(`${this.base}/training-sessions`, { params: new HttpParams().set('date', date) }); }
   resolveSession(batchId: number, date: string): Observable<TrainingSession> { return this.http.post<TrainingSession>(`${this.base}/training-sessions`, { batchId, date }); }
   attendance(sessionId: number): Observable<AttendanceRow[]> { return this.http.get<AttendanceRow[]>(`${this.base}/training-sessions/${sessionId}/attendance`); }
@@ -26,5 +27,5 @@ export class AcademyOperationsService {
   summary(): Observable<CollectionSummary> { return this.http.get<CollectionSummary>(`${this.base}/collections/summary`); }
   charges(): Observable<Charge[]> { return this.http.get<Charge[]>(`${this.base}/collections/charges`); }
   addCharge(body: unknown): Observable<Charge> { return this.http.post<Charge>(`${this.base}/collections/charges`, body); }
-  addPayment(chargeId: number, body: unknown): Observable<unknown> { return this.http.post(`${this.base}/collections/charges/${chargeId}/payments`, body); }
+  addPayment(chargeId: number, body: unknown, requestKey?:string): Observable<unknown> { return this.http.post(`${this.base}/collections/charges/${chargeId}/payments`, body,requestKey?{headers:{'Idempotency-Key':requestKey}}:{}); }
 }

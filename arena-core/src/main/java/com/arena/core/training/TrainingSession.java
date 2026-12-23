@@ -19,6 +19,25 @@ import lombok.Setter;
 @Getter
 @Setter
 public class TrainingSession {
+ @jakarta.persistence.Transient private String batchName;
+  @jakarta.persistence.ElementCollection(fetch=jakarta.persistence.FetchType.EAGER) @jakarta.persistence.CollectionTable(name="training_session_coach",joinColumns=@jakarta.persistence.JoinColumn(name="session_id")) @Column(name="staff_id") private java.util.Set<Long> coachIds=new java.util.HashSet<>();
+  @jakarta.persistence.ElementCollection(fetch=jakarta.persistence.FetchType.EAGER) @jakarta.persistence.CollectionTable(name="training_session_facility",joinColumns=@jakarta.persistence.JoinColumn(name="session_id")) @Column(name="facility_id") private java.util.Set<Long> facilityIds=new java.util.HashSet<>();
+  private Long replacesSessionId;
+  @Column(length=24) private String executionOutcome;
+  private Integer capacitySnapshot;
+  private boolean assignmentSnapshot;
+  private boolean assignmentException;
+  @Column(length=500) private String changeReason;
+  @Column(length=100) private String executionConfirmedBy;
+  private LocalDateTime executionConfirmedAt;
+  @Column(length=100) private String trainingStartedBy;
+  @Column(length=100) private String trainingEndedBy;
+
+  @Column(length=16) private String verificationPolicy;
+  private LocalDateTime trainingStartedAt;
+  private LocalDateTime trainingEndedAt;
+  private LocalDateTime attendanceConfirmedAt;
+  @Column(length=100) private String attendanceConfirmedBy;
   @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
   @Column(name = "academy_id", nullable = false) private Long academyId;
   @Column(name = "batch_id", nullable = false) private Long batchId;

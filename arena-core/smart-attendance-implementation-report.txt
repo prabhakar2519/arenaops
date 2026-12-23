@@ -1,0 +1,232 @@
+ArenaOps Smart Attendance implementation
+Branch: feature/badminton-club-management
+
+1. Features completed
+
+Sport-independent Smart Attendance covers manual registers, academy entrance QR,
+student QR ID cards, NFC tap events and automatic UHF RFID detection events.
+Owners independently enable methods and set timing, expiry, fees and grace policies.
+Manual attendance defaults on. Arrival suggestions remain provisional until an
+explicit transactional batch confirmation. Authorized corrections and financial
+eligibility exceptions retain audit history. No student identity/login is duplicated.
+The UI is available at /academy/attendance, with desktop/tablet/mobile layouts.
+
+2. Existing modules reused
+
+Extended AttendanceService, AcademyAttendance, AttendanceCredential and existing
+attendance repositories/controllers. Reused AcademyAuthorization roles/tenant locks,
+AcademyStudent/common person profiles, dated AcademyEnrollment assignments,
+TrainingBatch/BatchSchedule/TrainingSession occurrences, staff/coach assignments,
+PlayMembership/shared PlayOperations membership facts, AcademyPayment and existing
+student fee charges/allocations. Reused Angular design tokens, AuthService, branding,
+BusinessLogoComponent, ZXing QR generation and camera scanning, and public API rate
+limits. Commercial facility QR and session checkout remain separate workflows.
+
+3. Architectural overview
+
+A single AttendanceService processes all identification methods. Existing attendance
+rows hold the draft suggestion and official status. New AttendanceArrival rows hold
+normalized arrival events and pending visitor requests, including unmatched arrivals.
+AttendanceSettings stores academy policy and opaque entrance QR. AttendanceDevice
+stores reader identity and a secret hash. AttendanceChange stores append-only
+correction, configuration, credential lifecycle, approval and confirmation history.
+Hardware-specific normalization is the AttendanceDeviceAdapter contract, outside
+attendance business rules. No extra broker, service, authentication system or student
+identity is introduced.
+
+4. New and modified files
+
+Core training: AttendanceService.java, AttendanceContracts.java,
+AttendanceController.java, AcademyAttendance.java, AttendanceCredential.java,
+TrainingSession.java; new SmartAttendanceContracts.java,
+SmartAttendanceController.java, PublicAttendanceController.java,
+AttendanceSettings.java, AttendanceDevice.java, AttendanceArrival.java,
+AttendanceChange.java and AttendanceDeviceAdapter.java.
+Core play/PlayOperations.java adds shared training membership eligibility facts.
+Core play/PlayPricing.java and PlayPricingTest.java fix and cover fractional-second
+time lost when a booked hour crosses midnight or a rate boundary.
+Core config/SecurityConfig.java and PublicCheckinRateLimit.java enable narrowly
+scoped anonymous attendance input and bounded reader traffic. Documentation config
+and OpenApiContractTest include the new endpoints and device API-key security.
+Core tests: play/SmartAttendanceIntegrationTest.java, training/AttendanceServiceTest.java.
+Database: R1_22_smart_attendance/01-smart-attendance.xml and master include.
+UI: attendance/smart-attendance.component.ts/html/scss,
+attendance/public-attendance.component.ts, app.routes.ts, app.ts, styles.scss,
+sidebar/sidebar.component.ts, e2e/specs/smart-attendance.spec.ts.
+Gateway: TokenController.java, config/PublicCheckinRateLimit.java,
+controller/PublicCheckinProxyTest.java. API contracts/manifests and validator updated.
+Earlier badminton, common academy, theme and Android working changes are preserved.
+
+5. Database migration details
+
+R1_22 adds academy policy, readers, arrivals/requests and audit tables with tenant and
+student/session foreign keys, event idempotency uniqueness and lookup indexes.
+Existing attendance rows gain proposed status, simulation and eligibility/exception
+metadata. TrainingSession gains batch confirmation metadata. Existing credentials
+gain label, recoverable private QR value for authorized ID-card reprinting, and
+inactive timestamp. Existing constraints expand for RFID, academy QR and UNMARKED.
+One official student/session row is enforced alongside the original enrollment key.
+Legacy suggestions are backfilled without altering official historical statuses.
+No existing attendance, person, membership or payment table is replaced.
+Apply Liquibase normally before enabling the new UI. Do not use Hibernate create/drop
+against a development database.
+
+6. API endpoints
+
+Under /api/academy/attendance (existing JWT/BFF session access):
+ GET/PUT settings; GET academy-qr; POST academy-qr/rotate;
+ GET/POST students/{id}/credentials; POST credentials/{id}/state;
+ GET students/{id}/id-card; GET/POST devices; PUT devices/{id};
+ GET simulation (capability); POST simulation (owner/test configuration only);
+ POST scan; GET arrivals; POST arrivals/{id}/resolve;
+ GET sessions?date; GET/PUT register/{id}; POST register/{id}/confirm;
+ GET report?from&to&sportId&batchId&studentId&coachId&status&method.
+Public POST /api/public/attendance/check-in accepts opaque academy QR and visitor
+name/contact/request UUID, returning only a generic receipt. It performs no public
+student lookup. Public POST /api/public/attendance/events authenticates the device
+using X-Arena-Device-Key; academy comes from device registration, never input.
+Existing student QR issuance and manual/QR endpoints delegate into the shared flow.
+Legacy direct /attendance/nfc is explicitly disabled: it cannot bypass reader
+identity, enabled-method policy or simulation controls.
+
+7. Processing workflow
+
+Resolve credential or pending visitor request; verify academy/method/device and
+input time. Deduplicate event UUID (changed payload is rejected) and repeated reader
+signals. Preserve unmatched arrivals. Materialize all applicable recurring session
+occurrences, then match dated enrollments and academy-local timing windows.
+A single arrival never automatically marks two sessions. Ambiguity requires staff
+selection. Evaluate shared membership facts with owner policy; block, warn or require
+an authorized exception. Academy QR always needs physical presence approval.
+Student QR staff scans and authenticated device detections suggest PRESENT/LATE in
+a draft. Undetected students remain UNMARKED. The register refreshes arrivals every 15 seconds while preserving unsaved manual
+edits. Coach reviews every row and explicitly confirms the whole register. Management corrections require a reason. Exceptions
+record original eligibility, approver, time and reason without renewing or paying.
+
+8. NFC and RFID simulation instructions
+
+Use a dedicated test academy. Set APP_ATTENDANCE_SIMULATION_ENABLED=true and
+APP_ATTENDANCE_SIMULATION_ACADEMIES to a comma-separated list of test academy IDs.
+Simulation is disabled unless both settings allow the academy and the caller is its
+owner. Production Spring profiles and ARENA_ENV=prod/production reject simulation.
+Enable the relevant method in Smart Attendance > Settings. In Devices, register a
+simulation reader with type NFC or UHF_RFID, location, reliable direction (or
+UNSPECIFIED) and an owner-provisioned secret at least 32 characters long.
+In Credentials, select the existing student and register the raw NFC/RFID identifier.
+Open Simulator, select the simulation reader and enter one raw credential per line.
+Set repeat count to test repeated detections; submit multiple lines for group arrivals.
+NFC uses TAP; UHF RFID uses DETECTED, without a tap requirement. Optional timestamps
+must include an offset; blank means now. Use earlier session-window times, revoked or
+unknown tags, inactive readers, and membership policy changes to exercise rejection,
+late arrival, missing session and eligibility warnings. Simulation is clearly labeled
+in the register and arrival audit and never confirms final attendance automatically.
+
+9. Future hardware integration contract
+
+Implement AttendanceDeviceAdapter<T>.normalize(T) for the reader vendor. Provision
+an active PHYSICAL device and secret through authorized academy management. Keep the
+secret in gateway/device configuration; APIs never return its value or stored hash.
+POST normalized JSON to /api/public/attendance/events over the normal TLS endpoint:
+ {"eventId":"unique-reader-event-uuid","deviceId":"ENTRANCE-001",
+  "credentialType":"UHF_RFID","credentialId":"registered-tag-value",
+  "eventType":"DETECTED","detectedAt":"2026-11-29T16:45:00+05:30",
+  "direction":"UNSPECIFIED","simulated":false}
+Send X-Arena-Device-Key with the provisioned secret. NFC uses credentialType NFC and
+eventType TAP; QR readers use QR/SCANNED. Retrying the identical event UUID/payload is
+idempotent. Reusing the UUID for another payload conflicts. Events are bounded to
+24 hours old / 60 seconds ahead; timing eligibility still uses the training window.
+Unspecified readers cannot assert entry/exit. Repeated matching detections within
+60 seconds do not duplicate attendance. EXIT is retained as arrival history only.
+Inactive/unregistered/cross-academy or wrong-type/mode readers are rejected.
+Physical range, doorway coverage and vendor behavior await real hardware testing.
+
+10. Automated verification
+
+Final full Core Maven suite: 449 tests, 446 passed, 3 environment-gated skips,
+zero failures/errors. This includes 27 Smart Attendance integration scenarios,
+7 pricing tests including fractional-second boundary regression, 12 shared play
+integration scenarios and all existing regression suites. Real disposable local
+PostgreSQL verified Liquibase R1_22, Hibernate schema validation and facility,
+training, billing and attendance persistence. Keycloak/manual environment smoke
+checks remain gated rather than silently simulated as live authentication.
+Gateway Maven suite: 44 tests passed, including new anonymous attendance/device
+proxy coverage and preservation of device authentication headers without staff tokens.
+UI node checks: 223 passed. Production Angular build and E2E TypeScript checks passed.
+Browser verification: 134 existing snooker/badminton/academy/check-in/dashboard/mobile
+scenarios passed in the broad run; all 8 new Smart Attendance browser scenarios
+passed in the final desktop/tablet run. Total: 142 distinct passing scenarios across
+broad verification and targeted reruns. Early new browser tests needed locator and
+Angular numeric-option selection corrections; final checks passed. The final register
+was visually inspected in green dark mode and light mode. Browser tests use API
+fixtures and cover draft/confirm, credential cards/download, group RFID simulation,
+settings and the private-information-free public check-in page.
+OpenAPI source/schema/security/example checks passed: Core 191 operations, Login 21.
+The disposable PostgreSQL validation container was stopped after the checks. No
+existing development database, SIT or production deployment was modified.
+
+11. Manual testing of all five methods
+
+Manual: as assigned coach choose date/session, mark individual PRESENT/ABSENT/LATE,
+use Mark all present, save draft, correct a suggestion, and confirm the batch. An
+unmarked row blocks final confirmation. As management, correct confirmed status with
+a reason; verify the audit. Another coach and another academy must be denied.
+Academy QR: owner enables method, displays/downloads/prints the entrance QR. Scan as
+an anonymous parent, submit two different children sharing the same contact, then
+approve/reject as staff with the correct student/session. Confirm only after review.
+Revoke/regenerate the academy QR and verify the old image is rejected. Pending
+requests expire after two hours; duplicate submissions do not duplicate attendance.
+Student QR: issue an ID card, view/download/print it, scan with camera or scanner as
+assigned staff, and verify a draft suggestion. Revoke/replace the card; old cards
+must fail. Same credential works across the student's enrolled sports; ambiguous
+sessions require choosing exactly one. No financial data is encoded in the QR.
+NFC: assign a tag, configure the NFC simulation reader, simulate TAP and repeated
+TAP, then review the draft and confirm manually. Try revoked/unknown identifiers.
+RFID: assign a UHF tag and simulate DETECTED, multiple students and repeated signals.
+Verify no tap is required, no final confirmation is automatic and no duplicate rows
+appear. Try an inactive device and another academy's identifiers.
+For each automatic method test early/late/cutoff/end boundaries and the configured
+academy timezone. Test expired membership/grace/fees with BLOCK, WARN and approval.
+Record a real-attendance exception as authorized management, then verify membership
+and payment ledgers were unchanged. Filter History by student/batch/sport/coach/method.
+Check narrow phone/tablet layouts and both themes. Smoke-test existing snooker,
+badminton booking/extension/QR/checkout, common person registration and training plans.
+
+12. Security and tenant isolation
+
+Existing authorization and academy row locks serialize staff/device writes and batch
+confirmation. Assigned instructors see only their batches and associated students.
+Unresolved anonymous requests are management-only until student identity is resolved.
+Financial exceptions require existing operations permissions; no new coach financial
+rights are granted. Method checks and simulation restrictions are server-side.
+Opaque QR values contain no person, membership or financial fields. Device secrets
+and credential hashes are omitted from API responses; sensitive input DTOs redact
+their log representation. Public routes do not borrow staff cookies/Bearer tokens.
+Public check-in returns no names, schedules, membership details or lookup results.
+Rate/size limits cover public and device ingestion; timestamps, replay fingerprints,
+revocation and reader mode/direction are enforced. Frontend hiding is not permission.
+
+13. Assumptions and known limitations
+
+No student photograph exists in the current shared profile model, so cards show
+academy branding, student name/code and QR; no duplicate photo storage was invented.
+Old QR secrets stored only as hashes cannot be recovered for printing; replace once
+through the new credential flow. NFC/RFID hardware identifiers must be supplied from
+the credential/card; ownership is immutable and replacements preserve history.
+Automatic cutoff is clamped to each concrete session's end. Report windows are at
+most 92 days; unconfirmed rows never count as absence. Arrival review returns up to
+2,000 events per day. Ingestion rejects devices with unreliable asserted direction.
+Visitor physical presence and ambiguous session resolution depend on authorized
+staff review. Pending requests expire on review or resolution. No unattended batch
+confirmation, OS push notification, parent portal or attendance-based fee renewal is
+introduced. Historical individual confirmations retain their official status and
+need management reasons for correction, even before their batch is first confirmed.
+Browser suites use deterministic API fixtures; real Keycloak multi-user smoke testing
+and physical reader range/coverage remain manual environment checks.
+
+14. Pending requirements and blockers
+
+No automatic SIT/production deployment is performed. Physical NFC drivers, vendor
+RFID adapters, biometric/face/GPS attendance, parent/WhatsApp notifications, payroll,
+new coach financial permissions, performance assessments and automated renewals are
+outside this scope. Real devices are not available and their physical integration
+requires later validation; the normalized software ingestion path is implemented.

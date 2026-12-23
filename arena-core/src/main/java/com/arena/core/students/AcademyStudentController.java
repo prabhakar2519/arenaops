@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AcademyStudentController {
   private final AcademyStudentService service;
+  @GetMapping("/{id}/sports/history") @io.swagger.v3.oas.annotations.Operation(summary="Read sport enrollment history",description="Owner/Manager, academy-scoped student. Current and ended sport associations.") public java.util.List<AcademyStudentSport> sportHistory(@AuthenticationPrincipal Jwt jwt,@PathVariable Long id){return service.sportHistory(jwt,id);}
 
   @io.swagger.v3.oas.annotations.Operation(summary = "Search academy students", description = "Owner or Manager only. Search is case-insensitive across student and guardian names, code, email, and phone. Results are scoped to the current academy; status is ACTIVE or INACTIVE; pagination is zero-based with size 1..100.")
   @GetMapping

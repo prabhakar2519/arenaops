@@ -1,0 +1,32 @@
+:host{display:contents}
+.identity-icon{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--shell-divider);border-radius:10px;flex:none}
+.eyebrow{font-size:11px;letter-spacing:.08em;margin:0 0 4px}
+.enrollment-columns{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:24px;margin-top:20px}
+.enrollment-workspace,.financial-column{min-width:0}
+.step-label{color:var(--brand);font-size:11px;font-weight:700;letter-spacing:.1em}
+h3{font-size:20px;margin:5px 0 8px}.intro{color:var(--text-muted);font-size:14px;margin:0 0 20px}
+label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:14px}
+.hint{color:var(--text-muted);font-size:12px;line-height:1.6;margin:10px 0}
+.search-field>div{position:relative}.search-field ao-navigation-icon{position:absolute;left:12px;top:12px;width:20px;height:20px;pointer-events:none}.search-field input{width:100%;box-sizing:border-box;padding-inline-start:40px!important}
+.student-results{display:grid;gap:8px;max-height:260px;overflow:auto;margin-top:12px}
+.student-card{display:flex;flex-direction:row;align-items:center;gap:10px;padding:12px;border:1px solid var(--border-main);border-radius:9px;background:var(--bg-card);cursor:pointer}
+.student-card input{flex:none}.student-card>span:not(.avatar):not(.selected-label){min-width:0;flex:1;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}
+.student-card strong{font-size:14px}.student-card small{color:var(--text-muted);font-size:12px}.avatar{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-weight:600}
+.selected{border-color:var(--brand)!important;background:var(--brand-soft)!important}.selected-label{font-size:11px;font-weight:600;color:var(--brand)}
+.pricing-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.pricing-card{position:relative;border:1px solid var(--border-main);border-radius:10px;background:var(--bg-card);padding:14px;gap:7px;cursor:pointer}
+.pricing-card input{position:absolute;right:12px;top:12px}.pricing-card .plan-type{display:flex;align-items:center;gap:5px;color:var(--text-muted);font-size:10px;letter-spacing:.05em;padding-right:22px}.plan-type ao-navigation-icon{width:18px;height:18px}.pricing-card strong{font-size:15px;overflow-wrap:anywhere}.pricing-card>span:not(.plan-type):not(.selected-label){color:var(--text-muted);font-size:13px}.pricing-card b{font-size:24px;color:var(--brand);margin:5px 0;overflow-wrap:anywhere}.pricing-card small{font-size:12px;color:var(--text-muted)}
+.context-card{display:flex;gap:12px;align-items:center;background:var(--brand-soft);border:1px solid var(--border-main);border-radius:10px;padding:14px;margin-bottom:16px}.context-card ao-navigation-icon{color:var(--brand)}.context-card p{font-size:12px;margin:5px 0 0;color:var(--text-muted)}
+.batch-tags{display:flex;gap:6px;flex-wrap:wrap}.batch-tags span{font-size:12px;border:1px solid var(--brand);border-radius:6px;padding:5px 8px;background:var(--brand-soft)}
+dl{font-size:14px;margin:10px 0}dl>div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border-main)}dl>div:last-child{border:0}dt{flex:1;color:var(--text-muted)}dd{margin:0;flex:1;text-align:right;overflow-wrap:anywhere}.total-line{font-weight:700;font-size:17px}.total-line dt,.total-line dd{color:var(--brand)}
+.scope-note{padding:12px 14px;border-left:3px solid var(--brand);background:var(--brand-soft);border-radius:6px;font-size:13px;line-height:1.6}
+.activation-note{display:flex;gap:12px;padding:16px;border:1px solid var(--brand);background:var(--brand-soft);border-radius:10px}.activation-note ao-navigation-icon{color:var(--brand)}.activation-note p{font-size:13px;color:var(--text-muted);margin:5px 0 0}
+.financial-summary{position:sticky;top:0;background:var(--shell-background);color:var(--shell-text);border:1px solid var(--shell-divider);border-radius:12px;overflow:hidden}
+.financial-summary summary{padding:16px 18px;font-size:13px;font-weight:600;border-bottom:1px solid var(--shell-divider);color:var(--shell-secondary);cursor:pointer}.financial-summary summary>span{float:right}.financial-content{padding:20px 18px}
+.summary-eyebrow{font-size:11px;letter-spacing:.08em;color:var(--shell-secondary)}.financial-summary h3{font-size:23px;color:var(--shell-text)!important;overflow-wrap:anywhere;margin:14px 0}.student-identity{font-size:14px;color:var(--shell-secondary)}.student-identity small{display:block;font-size:12px;margin-top:5px}.summary-total{font-size:31px;letter-spacing:-.04em;font-weight:700;overflow-wrap:anywhere;margin:24px 0 18px}.summary-total small{display:block;font-size:12px;font-weight:400;letter-spacing:0;color:var(--shell-secondary);margin-top:5px}
+.financial-summary dl>div{border-color:var(--shell-divider);font-size:12px;padding:11px 0}.financial-summary dt{color:var(--shell-secondary)}.financial-summary dd{color:var(--shell-text)}.summary-note,.summary-pending{font-size:12px;color:var(--shell-secondary);line-height:1.6}.summary-note{border-top:1px solid var(--shell-divider);padding-top:14px;margin:18px 0 0}
+.footer-progress{margin-right:auto;font-size:12px;color:var(--text-muted)}footer button{padding:8px 14px;border:1px solid var(--border-main);background:var(--bg-card);color:var(--text-main)}footer button.primary{background:var(--brand);border-color:var(--brand);color:var(--on-primary)}footer button.primary:hover:not(:disabled){background:var(--brand-hover)}
+@media(max-width:900px){.enrollment-columns{grid-template-columns:minmax(0,1fr);gap:16px}.financial-column{grid-row:1}.financial-summary{position:static}.financial-content{padding:16px}.summary-total{margin:14px 0}.financial-summary h3{font-size:20px}}
+@media(max-width:680px){.enrollment-columns{margin-top:14px}.pricing-options{grid-template-columns:minmax(0,1fr)}.student-card{padding:10px;gap:8px}.student-card .selected-label{display:none}.avatar{width:32px;height:32px}.footer-progress{display:none}.financial-summary summary{padding:12px 14px}h3{font-size:18px}.eyebrow{font-size:10px}.identity-icon{display:none}}
+
+@media(max-width:680px){footer button{padding:8px 10px;font-size:14px}}

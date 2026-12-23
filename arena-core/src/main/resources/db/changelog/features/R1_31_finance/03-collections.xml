@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="finance-explicit-family-links-03" author="arenaops">
+  <createTable schemaName="${ARENA_DB_SCHEMA}" tableName="finance_family_link">
+   <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column><column name="academy_id" type="BIGINT"><constraints nullable="false"/></column><column name="customer_id" type="BIGINT"><constraints nullable="false"/></column>
+   <column name="family_reference" type="VARCHAR(80)"><constraints nullable="false"/></column><column name="label" type="VARCHAR(160)"/><column name="linked_by" type="VARCHAR(255)"/><column name="linked_at" type="TIMESTAMP"/>
+  </createTable>
+  <addUniqueConstraint schemaName="${ARENA_DB_SCHEMA}" tableName="finance_family_link" columnNames="academy_id,customer_id" constraintName="uq_finance_family_customer"/>
+  <addForeignKeyConstraint baseTableSchemaName="${ARENA_DB_SCHEMA}" baseTableName="finance_family_link" baseColumnNames="customer_id,academy_id" referencedTableSchemaName="${ARENA_DB_SCHEMA}" referencedTableName="club_customer" referencedColumnNames="id,academy_id" constraintName="fk_finance_family_customer"/>
+ </changeSet>
+</databaseChangeLog>

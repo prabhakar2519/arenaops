@@ -1,0 +1,75 @@
+ArenaOps Owner Command Centre — implementation and verification
+
+Scope
+Separate owner business overview at /academy/overview, preserving /academy/dashboard as Live Floor. Local source changes only; no deployment, Keycloak changes, new service or external notification provider. The approved deep emerald shell and existing operational court/table graphics remain intact.
+
+Existing functionality and reuse
+The repository already provided Angular standalone screens, a shared navigation shell, Spring Core APIs behind a generic authenticated Login/BFF proxy, tenant authorization, facility configuration, session pricing and checkout, actual payment/allocation ledgers, customer visits, training schedules and attendance, memberships, audit events, durable operational notices, and Capacitor Android packaging. Financial reports and the staff dashboard were operational in scope. There was no owner-wide business view, persisted widget policy/layout, cross-sport attributed payment ledger, or server-persisted notification read state.
+Reuse: AcademyAuthorization, RunningSessionService pricing and current facility state, PlayEngine/facility usage segments, AcademyPayment and fee allocations, ClubCustomerVisit canonical identities, training/attendance repositories, existing audit service, OperationalNotice, existing BFF proxy and mobile lifecycle.
+
+Implementation
+New Angular CommandCentreApi, CommandCentreComponent, reusable SVG AnalyticsChartComponent and separate NotificationCentreComponent. Financial cards, comparison charts, sport/source tables, compact live facilities and quick views, hourly weekday occupancy heatmap, training occurrence table/mobile cards, academy/student/membership trends, factual staff/coach activity and customer visit analysis. Backend-only reporting aggregates use parameterized SQL and tenant filters. No sample production data or new chart dependency.
+Owner and Full Operations Manager default to Business Overview; standard managers and staff to Live Floor; coaches to Training/Attendance when enabled. Owner role policies can grant selected manager widgets and change eligible landing pages. Per-account, per-academy preferences save widget visibility, order and landing, with version checks and restore defaults. Backend checks apply independently of UI visibility. Staff/coach cannot enable business widgets. Existing staff bottom navigation is retained; business users have Home, Live Floor, authorized Reports and More.
+
+Financial definitions
+Earned revenue = net total of completed facility bills (STOPPED/UNCONFIRMED), recognized at recorded completion. Collections = positive dated receipt ledger entries. Refunds = actual negative refund entries; obligations are not refunds paid. Net collections = signed receipts less completed refunds. Advances = facility receipts recorded before completion; included in collections, never added to earned revenue. Live running charges are current pricing estimates, independent of the selected reporting range. Customer outstanding and unpaid training invoices are current balances, explicitly labelled as such. Booking revenue is the subset of completed bills with reservation metadata. Training invoices and membership contract values remain separate from earned revenue because delivery recognition timing is unavailable. No profit calculation.
+Fee payment allocations attribute a shared payment to recorded batch sports. Remaining amounts stay unattributed. Membership receipts use the existing membership reference and sport. No invented multi-sport allocation. Drill-downs display attributed amount alongside original receipt total so a shared receipt is not mistaken for multiple receipts.
+Academy timezone controls local boundaries and visit instants. Presets include today/yesterday/current and last week/month/year/custom. Partial current periods compare equivalent elapsed prior periods, clamped at calendar boundaries. Historical analytics never turn live facility status into a historical snapshot.
+
+API / database
+/api/academy/command-centre: context, analytics, live, details/{widget}, preferences, access/{role}, settings, notifications and notifications/{id}/read. Owner-only policy/reminder changes; widget, academy and sport checks server-side; bounded details (100).
+Liquibase R1_24 creates dashboard_preference, dashboard_role_policy, dashboard_settings and dashboard_notification_read. Extends OperationalNotice with generic entity, severity, path and unique deduplication key. Adds academy/date indexes for completed sessions, receipts, visits and unresolved notices. Existing operational notice consumers exclude generic notices safely. No historical operational records are rewritten.
+
+Training / staff / customers
+Daily training combines recorded sessions with currently valid schedule occurrences. COMPLETED/CANCELLED require recorded lifecycle states. Elapsed scheduled occurrences remain UNVERIFIED; scheduled-now does not assert actual running. Actual execution timestamps are shown as unavailable. Recorded counts are provisional until confirmed. Confirmed attendance denominator uses expected student attendance occurrences only in confirmed registers; unique expected students are counted separately.
+Academy aggregates include students, enrollments, batches and current membership expiry states, plus enrollment and recorded/confirmed attendance trends. Shared coaches are factual per-coach views and must not be summed into academy totals. Staff starts/stops and payment actors remain separate, with recorded method totals, refunds and audit actions. Historical reservation creator attribution without a reliable creation audit is unavailable. No arbitrary performance scores. Customer metrics use academy-specific canonical IDs; phone numbers do not merge identities.
+
+Drill-down / notification / refresh
+Facility and batch quick views, actual billing/payment attribution, current unpaid customer bills, staff audit records, individual coach occurrence history, customer visits, membership records and usage segments. Date and sport filters are passed to reporting detail APIs. Attendance navigation passes selected day and session/batch identity to the existing register.
+Separate bell reuses durable OperationalNotice with per-user read/unread state. Existing operational conflicts/cutoffs/no-shows are retained. Scheduler adds pending attendance after configurable threshold, membership expiry, overdue training invoices, unpaid completed bills and pending discount approvals. Deduplicates and resolves notices; expiry reminders distinguish a changed expiry date. Coaches see only assigned batch attendance notices; money-related notices require authorized financial widgets. No push/WhatsApp dependency.
+Live refresh 20 seconds, analytics 5 minutes, notifications 20 seconds; visible/foreground only with Capacitor app-state handling, overlap prevention, retry backoff and last-success/stale indication. Out-of-order filter responses are discarded. The live snapshot reuses existing pricing without loading historical bills, unsettled history or daily collection lists. Reporting sums/groups execute in PostgreSQL; drill-downs and chart datasets are bounded.
+
+Unsupported historical metrics
+Historical capacity utilization percentage cannot be reliable without versioned operating hours, active periods and complete training occupancy. The heatmap therefore shows recorded occupied hours; zero means no recorded occupancy, not known available capacity. Training earned revenue, membership-earned timing, actual batch start/end times, verified running/missed execution and membership renewal lineage cannot be inferred. Existing records expose no reliable renewal predecessor link or complete execution timestamps. Coach scheduling history is labelled recorded occurrences; historical schedule versions are incomplete. No unsupported retention/profit/working-hour scores are generated.
+
+Reporting policy details
+Collections and receipt trends use the immutable recorded_at receipt timestamp, consistently across totals, source/sport attribution and payment drill-downs. The separate declared payment_date remains available in the existing billing module; this dashboard does not reconstruct a different historical cash-receipt time for late-entered receipts. Current balances are not historical balance snapshots. Date-only membership/training reports respect the exclusive reporting end (a completed month excludes the first day of the next month).
+Chart intervals: automatic or explicit hourly, daily, weekly, monthly and yearly, with the same interval for the comparison period. Hourly is bounded to 14 days; custom reporting ranges are bounded to 366 days. Current training day is independent of historical reporting filters. Current student/enrollment/batch/membership counts are labelled separately from selected-period registrations and trends.
+
+Reconciliation evidence
+Populated PostgreSQL case: earned completed reservation bill 500; positive receipts 1700; actual refunds 50; net collections 1650; pre-completion facility advances 400. A 1000 training receipt is allocated 300 and 400 to two sports, retaining 300 unattributed. Sport/source receipt totals reconcile to 1650, including the unallocated remainder; earned revenue remains 500. Final payment does not recognize the reservation advance again. Sport-filtered payment detail reconciles to its allocated 400. Staff payment actor differs from session starter and is not reassigned.
+
+Final verification
+- Core mvn package: SUCCESS. 500 tests discovered; 470 executed, 30 environment-gated skips; zero failures/errors. Includes 8 dashboard period/boundary tests and 8 PostgreSQL reporting, reconciliation, tenant/role, preference, live-redaction and notification cases.
+- Disposable PostgreSQL 16: complete Liquibase migration and Hibernate schema validation passed. Every aggregate and supported detail query executed with All Sports and a selected sport, including all five chart intervals.
+- Existing shared operational integration: 35 scenarios pass in the final standard suite; prior operational verification also exercised PostgreSQL transfer/payment/refund cases. Live snapshot refactor retains existing facility options and session pricing.
+- Frontend npm test: 226/226 passed.
+- Angular production build: SUCCESS. E2E TypeScript check: SUCCESS.
+- Broader Chromium regression: 148/148 passed across desktop/light and tablet/dark, including explicit mobile widths, Live Floor, shared operations and attendance.
+- After final chart interval/loading/label changes: 24/24 Owner Command Centre Chromium cases passed, including 390px and 1440px layouts, empty/partial states, filters, yearly aggregation, saved layout, role denial, cold-start routing, notifications and foreground/background polling. These overlap earlier regression cases; they are not 172 unique scenarios.
+- API export and source review: 222 Core and 21 Login operations validated, with references, schemas, security metadata and source manifest checks. The earlier approval usage limit was resolved and final documentation generation completed. Existing non-fatal Springdoc additionalProperties warning remains documented by the existing API validator.
+- Measured complete analytics aggregation: 286 ms on an empty, training-enabled disposable academy requesting all reporting widgets. Earlier run: 320 ms. These are service integration fixture measurements, not production latency or a large-volume load benchmark. Analytics returns queryMilliseconds for measurement; live uses a separate compact current-state response.
+- Capacitor synchronization: SUCCESS. Android SIT Angular build and Gradle assembleDebug: SUCCESS (139 tasks; final Gradle build 27 seconds).
+- All 7 generated Android JS/CSS assets byte-match their entries in the APK archive, using Capacitor's configured dist/arena-ui-android/browser directory.
+- Source whitespace check passed. No SIT/production deployment, test-data insertion into real environments, account/realm changes or external messages.
+
+APK
+/home/prabhu/Prabhu/Projects/Logos Technologies/Arenaops/arenaops/arena-ui/artifacts/arenaops-owner-command-centre-sit-debug.apk
+SHA-256: 46e351bd7569e8b20ebcf3dd622c65ceccbaeaeea2a29dd0c69d477a43d2da46
+Bytes: 7192818
+The normal artifacts/arenaops-sit-debug.apk also contains this build. The named operational APK remains preserved separately as arenaops-shared-operations-sit-debug.apk.
+
+Screenshots (final controlled browser fixtures)
+arena-ui/artifacts/owner-command-centre-1440-desktop-light-viewport.png
+arena-ui/artifacts/owner-command-centre-1440-tablet-dark-viewport.png
+arena-ui/artifacts/owner-command-centre-390-desktop-light-viewport.png
+arena-ui/artifacts/owner-command-centre-390-tablet-dark-viewport.png
+Matching full-page screenshots are saved without the -viewport suffix. All screenshot data is synthetic test fixture data, not a claim of live academy runtime testing.
+
+Evidence
+arena-ui/artifacts/owner-command-centre-validation/verification.json
+arena-ui/artifacts/owner-command-centre-validation/: backend, frontend, API, browser, production and Android logs; selected JUnit XML reports.
+arena-core/target/arena-core-0.0.1-SNAPSHOT.jar
+
+Remaining verification limits
+Browser runtime checks use controlled API fixtures. Backend reporting and migrations were tested against a disposable local PostgreSQL database with synthetic records; no live SIT/production or Keycloak flow was exercised for this feature. APK compilation and archive parity are verified; physical-device/emulator installation, native runtime behavior and push delivery were not tested. Large historical datasets have not been load-tested. Unsupported history and reporting basis are listed above; historical capacity, renewal lineage, actual coach execution and unsupported cash timing are not fabricated. The owned disposable PostgreSQL validation container was removed after testing; existing developer database/Keycloak containers were not changed. No build blocker remains.

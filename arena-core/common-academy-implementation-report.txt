@@ -1,0 +1,309 @@
+ArenaOps common academy and training implementation
+Branch: feature/badminton-club-management
+
+1. Features completed
+
+Extended existing, sport-independent ArenaOps modules for common people, students,
+sport associations, training memberships, coach profiles, batch facility allocations,
+student transfers, and academy/coaching dashboards. No student Keycloak account is
+created. Guardian contacts may be shared by siblings; mobile number is optional and
+is not a person uniqueness constraint. A surname is optional.
+
+Existing student registration/editing, multi-sport enrollment, weekly batches,
+multiple coaches, coach scheduling checks and financial ledgers are reused.
+Training plans are independent of batches. Assignments retain purchase price,
+validity and training entitlement snapshots. Renewals create separate assignments.
+Batch transfers retain the same membership and historical enrollment.
+
+Training allocations use existing BatchSchedule recurrence and the existing
+AcademyRunningSession reservation ledger and availability validator. Facility
+locks and the academy write lock serialize commercial and training reservations.
+Future replacement cancels future allocations atomically and retains earlier rows.
+Training reservations cannot be started, edited or cancelled as commercial sessions.
+
+Capacity uses date-inclusive peak concurrent enrollment rather than the total
+number of historical students. Batch capacity changes, student assignment conflicts,
+coach conflicts, sport compatibility, membership compatibility and tenant scope are
+validated on the backend. First-day transfers cancel the unused assignment while
+preserving its history and maintaining valid date ranges.
+
+2. Badminton court surface issue: root cause and fix
+
+The prior implementation already persisted surfaceType and rendered it on the
+operations dashboard. The selector was available only inside an existing court's
+Edit panel. New-court generation had no selector, and collapsed facility details did
+not display the configured surface.
+
+Facilities & Resources now exposes Court Surface Type during creation and editing,
+and shows the saved material and reusable court graphic in facility details.
+Generation retains the chosen material with its existing safe-retry operation and
+initial-rate configuration. Green Synthetic Court and Wooden Court use structured
+SYNTHETIC/WOODEN values. Null legacy values retain the green synthetic appearance.
+The backend rejects surface edits for unrelated sports.
+
+The SVG retains flooring material independently of session status, with singles and
+doubles boundaries, service lines, centre net, flooring texture and wooden planks.
+Status remains represented by surrounding indicators/borders/timers.
+
+3. Existing modules reused
+
+ClubCustomer: canonical academy person/customer identity and optional personal data.
+AcademyStudent: existing student registration, student code, status and compatibility
+fields; now links to the common customer. Existing profile columns remain compatibility
+projections; API profile reads use the common person record.
+AcademyStudentSport: active and ended sport association history.
+AcademyEnrollment: batch assignments, date ranges, cancellation and transfer history.
+TrainingBatch/BatchSchedule: generic sport, skill level, capacity, dates and recurrence.
+AcademyStaff: staff identity, sport specializations and existing authentication/RBAC.
+PlayMembership: shared recreational and training membership assignment lifecycle.
+AcademyPayment: existing shared payment ledger, idempotency and overpayment guards.
+AcademyRunningSession: shared facility occupancy/reservation ledger.
+AcademyAuthorization, existing tenant locks, AuditService, Liquibase, Angular shell,
+existing students/staff/batches/facilities routes and existing theme support.
+
+Reviewed legacy SPMS academy-members service for person, guardian, enrollment and
+batch concepts. Its batch/fee coupling and attendance/QR workflow were not copied.
+
+4. New and modified files
+
+New Core files under src/main/java/com/arena/core/training/:
+ TrainingPlan.java
+ CoachProfile.java
+ TrainingAcademyContracts.java
+ TrainingAcademyController.java
+ TrainingAcademyService.java
+ TrainingAllocations.java
+ EnrollmentRules.java
+New migration:
+ src/main/resources/db/changelog/features/R1_21_common_academy/01-common-academy.xml
+New tests:
+ src/test/java/com/arena/core/play/CommonAcademyIntegrationTest.java
+ src/test/java/com/arena/core/training/EnrollmentRulesTest.java
+Modified Core source:
+ students/AcademyStudent.java, AcademyStudentSport.java, AcademyStudentService.java,
+ AcademyStudentController.java, AcademyEnrollment.java, StudentContracts.java
+ publicclub/ClubCustomer.java, ClubCustomerRepository.java, ClubCustomerService.java,
+ PublicClubController.java
+ training/TrainingService.java, TrainingOperationsService.java,
+ TrainingOperationsContracts.java
+ play/PlayMembership.java, PlayOperations.java, PlayContracts.java, PlayEngine.java
+ sessions/AcademyRunningSession.java, RunningSessionService.java, RunningSessionContracts.java
+ facility/FacilityService.java
+ resources/db/changelog/db.changelog-master.xml
+Modified Core tests:
+ students/AcademyStudentServiceTest.java
+ training/TrainingOperationsServiceTest.java
+ facility/FacilityPostgresTest.java
+ documentation/OpenApiContractTest.java
+
+New UI files under arena-ui/src/app/training/:
+ academy-management.component.ts/.html/.scss
+ coaching-schedule.component.ts
+New UI browser test: arena-ui/e2e/specs/common-academy.spec.ts
+Modified UI:
+ app.routes.ts, sidebar/sidebar.component.ts
+ facilities/facility-api.service.ts, facility-resources.component.ts/.html
+ play/court-visual.component.ts, play-api.service.ts, play-management.component.ts
+ sessions/running-dashboard.component.html
+ students/students.service.ts, students.component.ts/.html
+ training/training.service.ts, training.component.ts/.html
+ scripts/test-facilities.mjs, scripts/test-training.mjs
+Generated API contracts, source-review manifests and coverage: docs/api/.
+Report: arena-core/common-academy-implementation-report.txt
+
+Earlier badminton, theme and unrelated Android changes already in this working tree
+are preserved. Regression browser tests may refresh existing QA screenshots.
+
+5. Database migration
+
+R1_21_common_academy adds optional personal/guardian fields to club_customer and
+widens name/mobile compatibility lengths. Existing students link to common people.
+Unambiguous existing customer matches require academy, full name AND non-null mobile,
+plus an unambiguous student match; mobile alone never merges people. Ambiguous
+identities remain separate to avoid merging siblings or unrelated people.
+
+Adds academy_student.customer_id with a unique academy/person student association.
+Sport associations retain ended history and permit subsequent re-enrollment, with a
+partial unique index for active student/sport links.
+Adds training_plan and staff-linked coach_profile; specializations reuse staff data.
+Adds batch_facility, training membership plan/student/entitlement snapshot references,
+optional enrollment membership_id and reservation training_batch_id.
+A second changeset permits CANCELLED enrollment records for unused assignments.
+Foreign keys, indexes and checks preserve existing data and enforce valid values.
+No new attendance tables, payment engine or authentication system is introduced.
+
+6. New and modified API endpoints
+
+New, under /api/academy/training:
+ GET  /dashboard? sportId=&date=        Academy metrics, capacity and daily schedule
+ GET  /plans                          Training membership plans
+ POST /plans                          Create plan
+ PUT  /plans/{id}                     Versioned update/deactivation
+ POST /memberships                    Assign/renew; UUID Idempotency-Key
+ GET  /students/{id}/memberships       Entitlement options without financial fields
+ GET  /coaches                        Staff-linked coach profiles
+ PUT  /coaches/self                    Owner coaching through existing account/staff
+ PUT  /coaches/{id}                    Save coaching information/specializations
+ PUT  /batches/{id}/facilities         Atomic future allocation replacement
+ POST /enrollments/{id}/transfer       Transfer without another membership purchase
+ GET  /my-schedule?date=               Instructor's assigned schedule and roster
+Also:
+ GET /api/academy/students/{id}/sports/history
+ GET /api/academy/customers/{id}/profile
+
+Extended existing students create/update with optional customerId and common profile
+integration. Existing enroll API accepts optional membershipId. Existing batch detail
+returns generic facilityIds. Existing play calendar returns trainingBatchId.
+Training payments reuse POST /api/academy/play/memberships/{id}/payments.
+Existing facility PATCH retains structured surfaceType; no duplicate surface API.
+Commercial reservation endpoints reject operations on training allocation rows.
+
+7. UI changes
+
+/academy/training: Training & Academy Management, sport/date filters, students,
+enrollments, memberships, expiring memberships, authorized outstanding fees, coaches,
+batches, schedule, capacity, independent plan configuration, assignment/renewal and
+shared payment collection. Links reuse Students and Training Batches.
+/academy/coaching: assigned instructor schedule and student roster without finances.
+/academy/students: select existing person/customer, guardian data, optional personal
+contact/surname, sport history, optional training membership association and transfers.
+/academy/batches: multiple generic facility selections with apply-from date and
+head/assistant coach interpretation independent of application permissions.
+/academy/facilities: material selection at creation/edit and visible saved graphics.
+Shared reservation calendar/live dashboard identify training allocations and direct
+management to Training Batches instead of commercial checkout.
+Desktop, tablet, mobile, existing light and green dark modes are retained.
+
+8. Automated verification
+
+Clean Core Maven suite: 420 tests, 417 passed, 3 environment-gated skips,
+zero failures/errors. Includes real PostgreSQL migration, Hibernate validation,
+facility, training persistence and billing checks. The common academy integration
+suite covers 19 scenarios; reusable badminton QR is also checked server-side.
+UI unit checks: 223 passed. Production Angular build and E2E TypeScript checks passed.
+Gateway suite: 43 passed in the preceding verification run.
+OpenAPI validation: Core 168 and Login 21 operations; schemas, references, security,
+examples and source-review fingerprints passed.
+Final browser verification: 62 scenarios passed across desktop-light and tablet-dark
+for common academy, badminton operations, reusable QR/check-in and operational
+alerts/customer flows (60 in the broad run plus the 2 corrected-selector overdue
+checks rerun successfully). Earlier broader dashboard/facility/mobile regressions
+also passed. Browser APIs are fixture-backed, not a live Keycloak deployment.
+The temporary PostgreSQL validation container was stopped and removed afterward.
+No development database or deployment was changed.
+
+9. Manual testing
+
+Start the usual local PostgreSQL, Keycloak, Core, gateway and UI processes using the
+repository's local configuration. Enable Core Liquibase as normally required for
+local startup; apply the new R1_21 migration before using these features. Do not apply
+Hibernate create/drop to a development database.
+
+Use an existing academy workspace, register active training-enabled activities and
+create staff/facilities using the existing setup routes. Managed badminton resources
+remain under Facilities & Resources. Generic resource identifiers support other sports.
+
+Create one green synthetic and one wooden court. Save, reload and edit each. Confirm
+both configured materials on the live dashboard and the synthetic fallback for null.
+Confirm no surface selector on snooker.
+
+Create two minor students with different names and the same guardian number; leave
+personal mobile/email empty. Register another student by selecting an existing customer.
+Select multiple sports. Check that no Keycloak student account is created.
+
+Create a training plan, assign it with a start date, verify inclusive expiry and make
+a partial payment. Retry the same payment request key and verify no duplicate payment.
+Changing the plan must not change existing purchase terms.
+
+Create a draft batch with sport, level, capacity and explicit start/end dates. Assign
+multiple coaches and a head coach, configure valid weekly schedules and activate it.
+Allocate multiple facilities from the desired date. Verify occurrences in the common
+reservation calendar. Attempt a commercial booking and a second batch at the same
+facilities/times; both must fail without partial allocation.
+
+Assign students with compatible memberships; verify wrong sport/duration/weekdays,
+capacity and schedule overlap rejection. Transfer to a compatible batch and confirm
+history plus the unchanged membership/payment. End one sport and confirm other sport
+associations and unrelated memberships remain.
+
+Use Save my owner coaching profile to add owner coaching without another account.
+Sign in as an assigned instructor: My Coaching Schedule shows only assigned roster
+information. Test another academy and an unassigned batch; access must be denied.
+Check owner versus standard/full-operations manager financial permissions.
+
+Check widths 1440, 820 and 390 in both themes. Smoke-test existing snooker start/pause/
+stop/checkout and badminton walk-in/fixed/recurring/recreational membership flows.
+
+10. Architectural decisions
+
+Keep one common person identity, with legacy student fields maintained for existing
+clients/search. Do not derive identity from a shared parent's contact number.
+Keep sport participation separate from batch assignments and financial memberships.
+Use existing membership/payment persistence despite the historical Play naming.
+Keep entitlement snapshots independent of future plan edits and batch transfers.
+Use coarse existing academy locking plus facility locks for transactional integrity.
+Read operations that invoke academy authorization cannot be read-only transactions:
+PostgreSQL correctly rejects the authorization write lock in read-only mode.
+Use dated shared reservation rows rather than an independent training calendar.
+Head/assistant designations do not grant Keycloak or application permissions.
+Owner coaching reuses the existing owner account through its staff membership; no
+additional login or application role is created.
+Durable academy student profiles are excluded from transient club visit cleanup;
+explicit authorized anonymization clears shared and compatibility personal data.
+
+11. Assumptions and known limitations
+
+Training management uses the existing academy workspace/setup model; it does not
+silently change an existing club's organization type. Plan validity is configurable
+in inclusive days. Membership assignment and financial collection retain existing
+owner/FULL_OPERATIONS manager authorization; detailed future coach permissions are
+not invented. Batch membership links are optional pending attendance entitlement rules.
+
+Materialized facility allocations require an explicit batch end date within two years
+of apply-from. Earlier occurrences remain historical; current allocations are not
+released by commercial cancellation. Training allocations are reservations, not paid
+walk-in sessions. No court price is made a mandatory batch attribute.
+
+Existing customer/student duplicates with ambiguous identity are not automatically
+merged. New registrations can explicitly reuse the intended common person profile.
+
+Browser suites use deterministic API fixtures; a live Keycloak multi-user smoke test
+and review against the academy's actual legacy data remain manual.
+
+12. Deferred requirements and blockers
+
+No additional attendance workflows, QR verification/ID generation, assessments,
+parent/self-service portals, payroll/commission, reminders, WhatsApp, biometrics, AI,
+automatic renewals or refund policy are introduced. Existing attendance features are
+left intact for the later requirements phase. Existing student, enrollment, batch,
+TrainingSession and membership identifiers remain available for future references.
+No automatic SIT/production deployment is performed.
+
+Badminton follow-up: reusable court QR and overdue bookings
+
+Available BADMINTON courts now expose Show QR, using the existing permanent QR
+check-in endpoint. The missing control was restricted to SNOOKER in the template.
+Scanning records customer readiness; it never automatically starts a paid session.
+
+Five minutes after a fixed badminton booking ends, the live dashboard shows an
+attention banner with Extend session and Stop session actions. Owner/manager bell
+notifications refresh across routes. Extending beyond the threshold or stopping
+clears the warning; a later overdue period is a new unread notification. Paused,
+open-ended and non-badminton sessions are excluded. Academy timezone and second
+precision are used. Staff retain the existing dashboard permissions.
+
+The implemented behavior notifies staff and keeps the court occupied until staff
+stop it. There is no unattended automatic stop or background OS notification.
+
+Additional files for this follow-up: sessions/badminton-overdue.ts,
+sessions/dashboard-information.service.ts, header/header.component.ts,
+sessions/running-dashboard.component.ts/html, scripts/test-dashboard-structure.mjs,
+scripts/test-session-checkout.mjs, e2e/specs/badminton-play.spec.ts and
+Core sessions/PublicClubsIntegrationTest.java. Recreational membership cards now
+correctly label TRAINING memberships instead of displaying them as fixed-slot.
+
+Manual follow-up check: open Show QR on an available badminton court and scan it.
+Confirm the court remains available until staff start the session. Start a fixed
+one-hour booking; at five minutes after its planned end check the warning and bell.
+Extend it and confirm the warning clears without releasing the occupied court.
+Stop it through normal checkout and confirm its final charges and availability.

@@ -28,6 +28,9 @@ public class AcademyStudentSport {
   @Column(name = "sport_id", nullable = false)
   private Long sportId;
 
+  private String status="ACTIVE";
+  private java.time.LocalDate endedOn;
+
   @Column(name = "created_at", nullable = false)
   private LocalDateTime createdAt;
 

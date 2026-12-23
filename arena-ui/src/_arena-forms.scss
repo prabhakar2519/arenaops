@@ -1,0 +1,135 @@
+@use 'sass:meta';
+// Mandatory shared form language. Feature templates own models and constraints.
+:root {
+ --af-button:#047857;--af-button-text:#FFFFFF;--af-header:#064E3B;--af-primary:#047857;--af-active:#065F46;--af-mint:#34D399;
+ --af-selected:#E2F5EC;--af-focus:#F5FFFA;--af-workspace:#F3F6F7;--af-surface:#FFFFFF;
+ --af-text:#202D38;--af-secondary:#526473;--af-muted:#64748B;--af-border:#D8E1E8;
+ --af-on-dark:#A7DCC8;--af-dark-divider:#26745B;
+ --af-error:#B91C1C;--af-error-soft:#FEF2F2;--af-info:#1D4ED8;--af-info-soft:#EFF6FF;
+ --af-warning:#92400E;--af-warning-soft:#FFF3DB;
+ --es-primary:var(--af-primary);--es-dark:var(--af-header);--es-soft:var(--af-selected);
+ --es-workspace:var(--af-workspace);--es-surface:var(--af-surface);--es-text:var(--af-text);
+ --es-secondary:var(--af-secondary);--es-muted:var(--af-muted);--es-border:var(--af-border);--es-focus:var(--af-mint);
+}
+.dark-green {
+ --es-primary:var(--af-primary);--es-dark:var(--af-header);--es-soft:var(--af-selected);
+ --es-workspace:var(--af-workspace);--es-surface:var(--af-surface);--es-text:var(--af-text);
+ --es-secondary:var(--af-secondary);--es-muted:var(--af-muted);--es-border:var(--af-border);--es-focus:var(--af-mint);
+ --af-button:#34D399;--af-button-text:#064E3B;
+ --af-primary:#6EE7B7;--af-active:#6EE7B7;--af-selected:#173E32;--af-focus:#163A2D;--af-workspace:#10231D;
+ --af-surface:#142821;--af-text:#ECFDF5;--af-secondary:#B0C8BE;--af-muted:#A0B5AC;--af-border:#365046;
+ --af-error:#FCA5A5;--af-error-soft:#381F22;--af-info:#93C5FD;--af-info-soft:#142B46;
+ --af-warning:#FCD34D;--af-warning-soft:#382C16;color-scheme:dark;
+}
+// Native semantics, constraints, autocomplete and model events remain intact.
+body .ao-control:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]) {
+ box-sizing:border-box;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;
+ border:1px solid var(--af-border);border-radius:9px;background:var(--af-surface);color:var(--af-text);
+ font:inherit;line-height:1.45;box-shadow:none;
+ &:focus{border-color:var(--af-primary);outline:2px solid var(--af-mint);outline-offset:1px;background:var(--af-focus)}
+ &:disabled{opacity:.65;cursor:not-allowed;background:var(--af-workspace)}
+ &[aria-invalid=true],&.ng-invalid.ng-touched{border-color:var(--af-error)}
+ &::placeholder{color:var(--af-muted);opacity:1}
+}
+body textarea.ao-control{resize:vertical;min-height:88px}
+body input.ao-control:is([type=checkbox],[type=radio]){width:18px;height:18px;min-height:18px;accent-color:var(--af-primary);flex-shrink:0;cursor:pointer}
+body .ao-field{color:var(--af-text);font-size:13px;line-height:1.5;position:relative;min-width:0}
+body .ao-selection{border:1px solid var(--af-border);border-radius:9px;padding:10px 12px;background:var(--af-surface);display:flex;align-items:center;gap:9px;min-height:44px;box-sizing:border-box}
+body .ao-selection:has(input:checked){border-color:var(--af-primary);background:var(--af-selected)}
+body :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--af-mint);outline-offset:3px}
+body button:disabled{cursor:not-allowed;opacity:.6}
+body :is(.choice,.selection-card,.sport-choice,.day-choice,.facility-choice,.coach-choice)[aria-pressed=true],body :is(.choice,.selection-card,.sport-choice,.day-choice,.facility-choice,.coach-choice).selected{background:var(--af-selected);border-color:var(--af-primary);color:var(--af-text)}
+body :is(.choice,.selection-card)[aria-pressed=true]:after{content:' ✓';font-weight:700;color:var(--af-primary)}
+// Preserve browser text editing; the same accessible picker is used everywhere.
+.ao-picker-trigger{display:inline-grid;place-items:center;min-width:36px;min-height:36px;border:1px solid var(--af-border);border-radius:8px;background:var(--af-selected);color:var(--af-primary);font-size:20px;cursor:pointer;vertical-align:middle;margin:4px 0 0 4px}
+.ao-field:has(>input[type=date],>input[type=time],>input[type=datetime-local]){padding-bottom:0}
+.ao-picker{background:var(--af-surface);color:var(--af-text);border:1px solid var(--af-border);border-radius:12px;padding:12px;font:14px var(--font-main,Inter,sans-serif);box-sizing:border-box}
+.ao-picker header{background:var(--af-header);color:white;margin:-12px -12px 12px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between}
+.ao-picker button,.ao-picker select,.ao-picker input{min-height:40px;border:1px solid var(--af-border);border-radius:7px;background:var(--af-surface);color:var(--af-text);font:inherit;padding:6px;box-sizing:border-box}
+.ao-picker header button{background:transparent;border-color:var(--af-dark-divider);color:white;width:40px;font-size:22px}
+.ao-picker nav{display:flex;gap:5px;align-items:center;justify-content:space-between}.ao-picker nav select{min-width:0;max-width:42%}
+.ao-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;margin:12px 0}
+.ao-calendar>span{font-size:12px;color:var(--af-secondary);padding:5px 0}.ao-calendar button{border-color:transparent;padding:5px 0;min-width:0;cursor:pointer}
+.ao-calendar button:disabled{opacity:.35;cursor:default}.ao-calendar button.selected{background:var(--af-selected);border-color:var(--af-primary);font-weight:700;color:var(--af-primary)}
+.ao-calendar button.selected:after{content:'•';display:block;line-height:5px}.ao-picker footer{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--af-border);margin-top:12px;padding-top:12px}
+.ao-picker footer .primary{background:var(--af-button);color:var(--af-button-text);border-color:var(--af-button)}.ao-picker-error{color:var(--af-error);font-size:13px}.ao-time-fields{display:flex;gap:8px;flex-wrap:wrap}.ao-time-fields label{display:grid;gap:4px;width:80px}.ao-time-fields input{width:100%}.ao-time-fields>button{margin-top:8px}.ao-today{margin-bottom:8px}
+ao-date-range{display:block;grid-column:1/-1}.ao-date-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.ao-date-range label{display:flex;flex-direction:column;gap:6px}
+// Named progress, with separate current/completed/remaining indicators.
+ao-wizard-stepper{display:block;grid-column:1/-1}.ao-wizard ol{display:flex;gap:8px;list-style:none;padding:0;margin:0 0 20px;flex-wrap:wrap}.ao-wizard li{flex:1;min-width:130px;border:1px solid var(--af-border);background:var(--af-surface);color:var(--af-secondary);border-radius:10px}
+.ao-wizard li>div,.ao-wizard li>button{padding:10px 12px;display:block;background:transparent;border:0;color:inherit;width:100%;text-align:left;font:600 13px var(--font-main,Inter,sans-serif);box-sizing:border-box;min-height:62px}.ao-wizard li span{display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid var(--af-border);border-radius:50%;margin-right:7px;font-size:12px}.ao-wizard small{display:block;font-weight:400;margin:5px 0 0 29px;color:var(--af-secondary)}.ao-wizard .current,.ao-wizard .completed{background:var(--af-selected);border-color:var(--af-primary);color:var(--af-text)}.ao-wizard .current span,.ao-wizard .completed span{background:var(--af-header);color:var(--shell-text);border-color:var(--af-header)}.ao-wizard .current{box-shadow:inset 0 3px 0 var(--af-primary)}
+// One modal structure across native dialogs, legacy overlays and shared drawers.
+body [data-arena-modal]{box-sizing:border-box;width:min(640px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100dvh - 48px);padding:0!important;border:1px solid var(--af-border);border-radius:14px;overflow:hidden!important;background:var(--af-workspace);color:var(--af-text);font-family:var(--font-main,Inter,sans-serif);box-shadow:0 20px 70px #001e1640}
+body dialog[data-arena-modal]{margin:auto}body dialog[data-arena-modal]::backdrop{background:#001a1366}
+body [data-arena-modal][data-size=small]{width:min(460px,calc(100vw - 32px))}body [data-arena-modal][data-size=medium]{width:min(680px,calc(100vw - 32px))}body [data-arena-modal][data-size=large]{width:min(920px,calc(100vw - 32px))}body [data-arena-modal][data-size=xl]{width:min(1120px,calc(100vw - 32px))}
+body .ao-modal-frame{display:flex!important;flex-direction:column;max-height:calc(100dvh - 48px);min-height:0;padding:0!important;gap:0!important;background:var(--af-workspace);color:var(--af-text);margin:0}
+body .ao-modal-frame>header,body .ao-modal-frame>.drawer-heading{flex:none;position:relative;background:var(--af-header)!important;color:white!important;padding:20px 24px!important;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--af-dark-divider);border-radius:0;margin:0!important}
+body .ao-modal-frame>header :is(h1,h2,h3),body .ao-modal-frame>.drawer-heading :is(h1,h2,h3){color:white!important;font-size:20px;line-height:1.3;margin:0}
+body .ao-modal-frame>header :is(p,.eyebrow,.dialog-icon),body .ao-modal-frame>.drawer-heading :is(p,.eyebrow){color:var(--af-on-dark)!important}
+body .ao-modal-frame>header>button,body .ao-modal-frame>.drawer-heading>button{margin-left:auto;color:white!important;background:transparent!important;border:1px solid var(--af-dark-divider)!important;min-width:44px;min-height:44px;border-radius:9px;font-size:22px}
+body .ao-modal-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:24px;background:var(--af-workspace);scroll-padding:20px}
+body .ao-modal-body :is(fieldset,.form-section,.preview-block,.review,.summary-card){box-sizing:border-box;min-width:0;padding:16px;border:1px solid var(--af-border);border-radius:10px;background:var(--af-surface);color:var(--af-text);margin:0 0 16px}
+body .ao-modal-body :is(h3,h4,legend){color:var(--af-text);font-weight:600}body .ao-modal-body p{line-height:1.6}
+body .ao-modal-frame>footer,body .ao-modal-frame>.modal-actions,body .ao-form-footer{flex:none;position:relative!important;bottom:auto;display:flex!important;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 24px max(16px,env(safe-area-inset-bottom))!important;margin:0!important;border-top:1px solid var(--af-border);background:var(--af-surface)!important;z-index:2;grid-column:1/-1}
+body [data-arena-modal] button:not(.ao-calendar button){min-height:44px;border-radius:8px;cursor:pointer}
+body [data-arena-modal] :is(button.primary,.btn-primary,button[type=submit],.dialog-confirm){background:var(--af-button);color:var(--af-button-text);border:1px solid var(--af-button)}
+body [data-arena-modal] :is(button.primary,.btn-primary,button[type=submit]):hover:not(:disabled){background:var(--af-active)}
+body .ao-dialog:is([data-variant=destructive],[data-variant=error]) .dialog-confirm{background:#B91C1C;border-color:#B91C1C;color:white}
+body .ao-dialog[data-variant=warning] .dialog-confirm{background:var(--af-warning-soft);color:var(--af-warning);border-color:var(--af-warning)}
+body [data-arena-modal] :is(.feedback,.notice,.error,.dialog-error)[role=alert]{background:var(--af-error-soft);color:var(--af-error);border:1px solid var(--af-error);border-radius:8px;padding:12px 14px}
+body :is(.feedback,.notice).success{background:var(--af-selected);color:var(--af-primary);border:1px solid var(--af-primary)}body :is(.feedback,.notice).info{background:var(--af-info-soft);color:var(--af-info);border:1px solid var(--af-info)}body :is(.feedback,.notice).warning{background:var(--af-warning-soft);color:var(--af-warning);border:1px solid var(--af-warning)}
+body .ao-modal-frame.drawer-panel{height:100dvh;max-height:100dvh;border-radius:0;top:0;bottom:0;max-width:100vw}
+body .drawer-panel>.ao-modal-body{padding:0;display:block;overflow:auto}.drawer-panel .drawer-content{padding:24px!important;display:block;overflow:visible!important}
+@media(max-width:680px){
+ body [data-arena-modal]{max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px)}body .ao-modal-frame{max-height:calc(100dvh - 16px)}
+ body [data-arena-modal]:is([data-size=large],[data-size=xl]),body .drawer-panel[data-arena-modal]{width:100vw!important;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;margin:0}
+ body [data-arena-modal]:is([data-size=large],[data-size=xl])>.ao-modal-frame,body [data-arena-modal].ao-modal-frame:is([data-size=large],[data-size=xl]){height:100dvh;max-height:100dvh}
+ body .ao-modal-frame>header,body .ao-modal-frame>.drawer-heading{padding:16px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))!important}
+ body .ao-modal-body{padding:16px}body .ao-modal-frame>footer,body .ao-form-footer{padding:12px 16px max(12px,env(safe-area-inset-bottom))!important}
+ body .ao-modal-body :is(.form-grid,.grid,.two-column),.ao-form-body,.ao-date-range{grid-template-columns:minmax(0,1fr)!important}
+ .ao-wizard ol{gap:6px}.ao-wizard li{min-width:110px}.ao-wizard li>div,.ao-wizard li>button{padding:8px;font-size:12px}.ao-wizard small{margin-left:0}
+ body .drawer-panel .drawer-content{padding:16px!important}.ao-form-footer{margin:0 -16px -16px!important}
+}
+@media(prefers-reduced-motion:reduce){.ao-modal-frame,.ao-control,.ao-picker{scroll-behavior:auto;transition:none;animation:none}}
+// Respect the native dialog open state after it has acquired its shared frame.
+body dialog[data-arena-modal]:not([open]){display:none!important}
+
+// Keep the calendar affordance in the input row, including legacy flex labels.
+body .ao-temporal-field>.ao-picker-trigger{position:absolute!important;right:4px;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;margin:0!important;padding:4px!important;z-index:1;flex:none!important}
+body .ao-temporal-field>input{width:100%;padding-right:48px!important}
+body input.ao-control::-webkit-calendar-picker-indicator{opacity:0}
+body .ao-modal-body app-form-section{display:block;padding:0 18px;background:var(--af-surface);border:1px solid var(--af-border);border-radius:10px;margin:0 0 16px}
+body .ao-modal-body app-form-section .section{border:0}
+
+// Existing live previews keep their authoritative values and share a summary shell.
+body .ao-modal-body :is(.price-summary,.admission-review,.review,.live-summary,.summary-card){padding:16px;border:1px solid var(--af-border);border-radius:10px;background:var(--af-surface);color:var(--af-text);margin-block:16px}
+body .ao-modal-body :is(.price-summary,.admission-review,.review,.live-summary,.summary-card)>:is(header,h3){background:var(--af-header);color:white!important;border-radius:8px;padding:12px 14px;margin:0 0 14px}
+body .ao-modal-body .reservation-summary{background:var(--af-header);color:white;padding:16px;border-radius:10px}
+
+// The body owns scrolling, including programmatic autofocus scrolling.
+body .ao-modal-frame{overflow:clip!important}
+
+body .ao-modal-frame{align-items:stretch}
+body .drawer-panel>.ao-form-footer{margin:0!important;width:auto;align-self:stretch}
+
+// Calendar rows retain the ARIA grid hierarchy and one sequential day tab stop.
+.ao-calendar{display:block}.ao-calendar>[role=row]{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-bottom:3px}.ao-calendar [role=columnheader]{font-size:12px;color:var(--af-secondary);padding:5px 0}
+body .ao-required-marker{color:var(--af-error);white-space:nowrap}body .ao-required-marker.floating{position:absolute;inset-inline-end:0;top:0}
+
+// Keep transient feedback clear of pinned modal actions, including safe areas.
+body:has([data-arena-modal][aria-modal="true"]:not(dialog),dialog[data-arena-modal][open]) .ao-toasts { bottom: calc(180px + env(safe-area-inset-bottom, 0px)); }
+
+.ao-required-marker::before { content: " *"; }
+
+// Optional compact progress for full-screen mobile wizards.
+@media(max-width:680px){
+ ao-wizard-stepper[data-compact] .ao-wizard ol{flex-wrap:nowrap;gap:5px}
+ ao-wizard-stepper[data-compact] .ao-wizard li{min-width:0;flex:1}
+ ao-wizard-stepper[data-compact] .ao-wizard li>button{padding:8px 4px;min-height:82px;text-align:center;font-size:11px;overflow-wrap:anywhere}
+ ao-wizard-stepper[data-compact] .ao-wizard li span{display:grid;margin:0 auto 5px}
+ ao-wizard-stepper[data-compact] .ao-wizard small{display:none}
+}
+
+// Optional identity overlay follows the shared form baseline.
+@include meta.load-css('arena-fusion');
+
+@include meta.load-css('arena-workspaces');

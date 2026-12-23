@@ -1,3 +1,5 @@
+import {ArenaFormsModule} from '../ui/standard/form-standard.module';
+import {SportIconComponent} from '../ui/sport-icon.component';
 import {UiFeedbackService} from '../ui/ui-feedback.service';
 import {DialogPanelComponent} from '../ui/dialog-panel.component';
 import {Component,OnInit,inject,ViewChild,ElementRef,HostListener} from '@angular/core';
@@ -8,7 +10,7 @@ import {forkJoin} from 'rxjs';
 import {TrainingService,AcademySport,CatalogueItem} from './training.service';
 import {activityCategory,activityIcon} from './activity-catalogue';
 import {apiError} from '../api-error';
-@Component({selector:'ao-sports-activities',standalone:true,imports:[CommonModule,FormsModule,RouterLink,DialogPanelComponent],templateUrl:'./sports-activities.component.html',styleUrl:'./sports-activities.component.scss'})
+@Component({selector:'ao-sports-activities',standalone:true,imports:[ArenaFormsModule,SportIconComponent,CommonModule,FormsModule,RouterLink,DialogPanelComponent],templateUrl:'./sports-activities.component.html',styleUrl:'./sports-activities.component.scss'})
 export class SportsActivitiesComponent implements OnInit {
  @ViewChild('activityDialog') dialog?:ElementRef<HTMLElement>;
  private previousFocus:HTMLElement|null=null;
