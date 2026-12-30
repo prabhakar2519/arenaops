@@ -1,0 +1,14 @@
+{
+  "automaticRegistrationOnRealmCreate": true,
+  "automaticRegistrationOnRestart": true,
+  "noDuplicateActions": true,
+  "automaticSmtpConfiguration": true,
+  "automaticAdminOnlyAcademyAttributes": true,
+  "automaticSubjectScopeRepair": true,
+  "emailBranding": true,
+  "verified": true,
+  "requiredActionsCompleted": true,
+  "passwordStoredByKeycloak": true,
+  "singleUseLinkVerified": true,
+  "expiredLinkRejected": true
+}

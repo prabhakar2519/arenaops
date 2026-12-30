@@ -1,3 +1,5 @@
+import {PRODUCT_BRAND} from '../branding/product-brand';
+import {ProductLogoComponent} from '../branding/product-logo.component';
 import { scrollToTopOnError } from '../api-error';
 import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { Subscription } from 'rxjs';
@@ -8,11 +10,12 @@ import { AuthService } from '../services/auth';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ProductLogoComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
 })
 export class LoginComponent implements OnInit, OnDestroy {
+  readonly brand = PRODUCT_BRAND;
   authService = inject(AuthService);
   router = inject(Router);
   accessDeniedMessage: string | null = null;

@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -90,6 +91,7 @@ public class BrevoEmailService implements InvitationEmailService {
       }
       helper.setSubject(subject);
       helper.setText(plainText, htmlText);
+      helper.addInline("arena-product-logo", new ClassPathResource("branding/product-logo-dark.png"), "image/png");
       log.info("[Email] attempt={} submitting message to SMTP; connection, TLS and authentication handled by mail transport", attemptId);
       mailSender.send(message);
       log.info("[Email] attempt={} SMTP accepted message; elapsedMs={}; inbox delivery is not yet confirmed",
@@ -160,7 +162,7 @@ public class BrevoEmailService implements InvitationEmailService {
         + "<tr><td align=\"center\"><table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" "
         + "style=\"max-width:600px;background:#fff;border:1px solid #dbe5df\">"
         + "<tr><td style=\"padding:24px 32px;background:#102d20;color:#fff\">"
-        + "<div style=\"font-size:24px;font-weight:700\">ArenaOps</div>"
+        + "<div style=\"font-size:24px;font-weight:700\"><img src=\"cid:arena-product-logo\" alt=\"\" width=\"40\" height=\"40\" style=\"vertical-align:middle;object-fit:contain;margin-right:10px\">ArenaOps</div>"
         + "<div style=\"margin-top:4px;font-size:12px;color:#c9d8cf\">Sports Academy &amp; Venue Management</div></td></tr>"
         + "<tr><td style=\"padding:32px\"><h1 style=\"margin:0 0 18px;font-size:26px\">"
         + HtmlUtils.htmlEscape(heading) + "</h1>" + body + "</td></tr></table></td></tr></table></body></html>";

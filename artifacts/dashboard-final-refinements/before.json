@@ -1,0 +1,1696 @@
+[
+  {
+    "theme": "light",
+    "width": 1920,
+    "geometry": {
+      "heading": {
+        "top": 112,
+        "height": 144.671875,
+        "bottom": 256.671875
+      },
+      "snapshot": {
+        "top": 280.671875,
+        "height": 223.171875,
+        "bottom": 503.84375
+      },
+      "tabs": {
+        "top": 861.6875,
+        "height": 74.390625,
+        "bottom": 936.078125
+      },
+      "facility": {
+        "top": 966.078125,
+        "height": 323.578125,
+        "bottom": 1289.65625
+      }
+    },
+    "sidebar": {
+      "width": 232,
+      "links": [
+        {
+          "text": "▦Dashboard",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Overview",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Session History",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Reports",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "⚙Setup & Management",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Business Profile",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◈Sports & Activities",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "♧Staff & Coaches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Facilities & Resources",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        },
+        {
+          "text": "Academy Operations",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "♙Students & Members",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▤Training & Batches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "✓Attendance",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "¤Student Collections",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▣Subscription & Billing",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        }
+      ]
+    }
+  },
+  {
+    "theme": "light",
+    "width": 1440,
+    "geometry": {
+      "heading": {
+        "top": 112,
+        "height": 144.671875,
+        "bottom": 256.671875
+      },
+      "snapshot": {
+        "top": 280.671875,
+        "height": 223.171875,
+        "bottom": 503.84375
+      },
+      "tabs": {
+        "top": 861.6875,
+        "height": 74.390625,
+        "bottom": 936.078125
+      },
+      "facility": {
+        "top": 966.078125,
+        "height": 323.578125,
+        "bottom": 1289.65625
+      }
+    },
+    "sidebar": {
+      "width": 232,
+      "links": [
+        {
+          "text": "▦Dashboard",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Overview",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Session History",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Reports",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "⚙Setup & Management",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Business Profile",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◈Sports & Activities",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "♧Staff & Coaches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Facilities & Resources",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        },
+        {
+          "text": "Academy Operations",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "♙Students & Members",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▤Training & Batches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "✓Attendance",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "¤Student Collections",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▣Subscription & Billing",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        }
+      ]
+    }
+  },
+  {
+    "theme": "light",
+    "width": 1024,
+    "geometry": {
+      "heading": {
+        "top": 112,
+        "height": 144.671875,
+        "bottom": 256.671875
+      },
+      "snapshot": {
+        "top": 280.671875,
+        "height": 223.171875,
+        "bottom": 503.84375
+      },
+      "tabs": {
+        "top": 907.875,
+        "height": 74.390625,
+        "bottom": 982.265625
+      },
+      "facility": {
+        "top": 1012.265625,
+        "height": 323.578125,
+        "bottom": 1335.84375
+      }
+    },
+    "sidebar": {
+      "width": 212,
+      "links": [
+        {
+          "text": "▦Dashboard",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Overview",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Session History",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Reports",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "⚙Setup & Management",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Business Profile",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◈Sports & Activities",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "♧Staff & Coaches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Facilities & Resources",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        },
+        {
+          "text": "Academy Operations",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "♙Students & Members",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        },
+        {
+          "text": "▤Training & Batches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "✓Attendance",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "¤Student Collections",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▣Subscription & Billing",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        }
+      ]
+    }
+  },
+  {
+    "theme": "light",
+    "width": 901,
+    "geometry": {
+      "heading": {
+        "top": 112,
+        "height": 144.671875,
+        "bottom": 256.671875
+      },
+      "snapshot": {
+        "top": 280.671875,
+        "height": 223.171875,
+        "bottom": 503.84375
+      },
+      "tabs": {
+        "top": 953.359375,
+        "height": 74.390625,
+        "bottom": 1027.75
+      },
+      "facility": {
+        "top": 1057.75,
+        "height": 323.578125,
+        "bottom": 1381.328125
+      }
+    },
+    "sidebar": {
+      "width": 212,
+      "links": [
+        {
+          "text": "▦Dashboard",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Overview",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Session History",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Reports",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "⚙Setup & Management",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Business Profile",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◈Sports & Activities",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "♧Staff & Coaches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Facilities & Resources",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        },
+        {
+          "text": "Academy Operations",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "♙Students & Members",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        },
+        {
+          "text": "▤Training & Batches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "✓Attendance",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "¤Student Collections",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▣Subscription & Billing",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        }
+      ]
+    }
+  },
+  {
+    "theme": "light",
+    "width": 900,
+    "geometry": {
+      "heading": {
+        "top": 178.390625,
+        "height": 144.671875,
+        "bottom": 323.0625
+      },
+      "snapshot": {
+        "top": 347.0625,
+        "height": 223.171875,
+        "bottom": 570.234375
+      },
+      "tabs": {
+        "top": 951.171875,
+        "height": 74.390625,
+        "bottom": 1025.5625
+      },
+      "facility": {
+        "top": 1055.5625,
+        "height": 323.578125,
+        "bottom": 1379.140625
+      }
+    },
+    "sidebar": {
+      "width": 260,
+      "links": [
+        {
+          "text": "▦Dashboard",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Overview",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Session History",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Reports",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "⚙Setup & Management",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Business Profile",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◈Sports & Activities",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "♧Staff & Coaches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Facilities & Resources",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "Academy Operations",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "♙Students & Members",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▤Training & Batches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "✓Attendance",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "¤Student Collections",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▣Subscription & Billing",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        }
+      ]
+    }
+  },
+  {
+    "theme": "light",
+    "width": 390,
+    "geometry": {
+      "heading": {
+        "top": 166.390625,
+        "height": 124.671875,
+        "bottom": 291.0625
+      },
+      "snapshot": {
+        "top": 315.0625,
+        "height": 334.15625,
+        "bottom": 649.21875
+      },
+      "tabs": {
+        "top": 1302.984375,
+        "height": 68.390625,
+        "bottom": 1371.375
+      },
+      "facility": {
+        "top": 1401.375,
+        "height": 323.578125,
+        "bottom": 1724.953125
+      }
+    },
+    "sidebar": {
+      "width": 260,
+      "links": [
+        {
+          "text": "▦Dashboard",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Overview",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Session History",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Reports",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "⚙Setup & Management",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Business Profile",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◈Sports & Activities",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "♧Staff & Coaches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Facilities & Resources",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "Academy Operations",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "♙Students & Members",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▤Training & Batches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "✓Attendance",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "¤Student Collections",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▣Subscription & Billing",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        }
+      ]
+    }
+  },
+  {
+    "theme": "light",
+    "width": 320,
+    "geometry": {
+      "heading": {
+        "top": 166.390625,
+        "height": 124.671875,
+        "bottom": 291.0625
+      },
+      "snapshot": {
+        "top": 315.0625,
+        "height": 356.546875,
+        "bottom": 671.609375
+      },
+      "tabs": {
+        "top": 1370.859375,
+        "height": 68.390625,
+        "bottom": 1439.25
+      },
+      "facility": {
+        "top": 1469.25,
+        "height": 323.578125,
+        "bottom": 1792.828125
+      }
+    },
+    "sidebar": {
+      "width": 260,
+      "links": [
+        {
+          "text": "▦Dashboard",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Overview",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Session History",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Reports",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "⚙Setup & Management",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Business Profile",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◈Sports & Activities",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "♧Staff & Coaches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Facilities & Resources",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "Academy Operations",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "♙Students & Members",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▤Training & Batches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "✓Attendance",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "¤Student Collections",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▣Subscription & Billing",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        }
+      ]
+    }
+  },
+  {
+    "theme": "dark-green",
+    "width": 1920,
+    "geometry": {
+      "heading": {
+        "top": 112,
+        "height": 144.671875,
+        "bottom": 256.671875
+      },
+      "snapshot": {
+        "top": 280.671875,
+        "height": 223.171875,
+        "bottom": 503.84375
+      },
+      "tabs": {
+        "top": 861.6875,
+        "height": 74.390625,
+        "bottom": 936.078125
+      },
+      "facility": {
+        "top": 966.078125,
+        "height": 323.578125,
+        "bottom": 1289.65625
+      }
+    },
+    "sidebar": {
+      "width": 232,
+      "links": [
+        {
+          "text": "▦Dashboard",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Overview",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Session History",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Reports",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "⚙Setup & Management",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Business Profile",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◈Sports & Activities",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "♧Staff & Coaches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Facilities & Resources",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        },
+        {
+          "text": "Academy Operations",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "♙Students & Members",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▤Training & Batches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "✓Attendance",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "¤Student Collections",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▣Subscription & Billing",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        }
+      ]
+    }
+  },
+  {
+    "theme": "dark-green",
+    "width": 1440,
+    "geometry": {
+      "heading": {
+        "top": 112,
+        "height": 144.671875,
+        "bottom": 256.671875
+      },
+      "snapshot": {
+        "top": 280.671875,
+        "height": 223.171875,
+        "bottom": 503.84375
+      },
+      "tabs": {
+        "top": 861.6875,
+        "height": 74.390625,
+        "bottom": 936.078125
+      },
+      "facility": {
+        "top": 966.078125,
+        "height": 323.578125,
+        "bottom": 1289.65625
+      }
+    },
+    "sidebar": {
+      "width": 232,
+      "links": [
+        {
+          "text": "▦Dashboard",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Overview",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Session History",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Reports",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "⚙Setup & Management",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Business Profile",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◈Sports & Activities",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "♧Staff & Coaches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Facilities & Resources",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        },
+        {
+          "text": "Academy Operations",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "♙Students & Members",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▤Training & Batches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "✓Attendance",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "¤Student Collections",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▣Subscription & Billing",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        }
+      ]
+    }
+  },
+  {
+    "theme": "dark-green",
+    "width": 1024,
+    "geometry": {
+      "heading": {
+        "top": 112,
+        "height": 144.671875,
+        "bottom": 256.671875
+      },
+      "snapshot": {
+        "top": 280.671875,
+        "height": 223.171875,
+        "bottom": 503.84375
+      },
+      "tabs": {
+        "top": 907.875,
+        "height": 74.390625,
+        "bottom": 982.265625
+      },
+      "facility": {
+        "top": 1012.265625,
+        "height": 323.578125,
+        "bottom": 1335.84375
+      }
+    },
+    "sidebar": {
+      "width": 212,
+      "links": [
+        {
+          "text": "▦Dashboard",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Overview",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Session History",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Reports",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "⚙Setup & Management",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Business Profile",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◈Sports & Activities",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "♧Staff & Coaches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Facilities & Resources",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        },
+        {
+          "text": "Academy Operations",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "♙Students & Members",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        },
+        {
+          "text": "▤Training & Batches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "✓Attendance",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "¤Student Collections",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▣Subscription & Billing",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        }
+      ]
+    }
+  },
+  {
+    "theme": "dark-green",
+    "width": 901,
+    "geometry": {
+      "heading": {
+        "top": 112,
+        "height": 144.671875,
+        "bottom": 256.671875
+      },
+      "snapshot": {
+        "top": 280.671875,
+        "height": 223.171875,
+        "bottom": 503.84375
+      },
+      "tabs": {
+        "top": 953.359375,
+        "height": 74.390625,
+        "bottom": 1027.75
+      },
+      "facility": {
+        "top": 1057.75,
+        "height": 323.578125,
+        "bottom": 1381.328125
+      }
+    },
+    "sidebar": {
+      "width": 212,
+      "links": [
+        {
+          "text": "▦Dashboard",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Overview",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Session History",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Reports",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "⚙Setup & Management",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Business Profile",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◈Sports & Activities",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "♧Staff & Coaches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Facilities & Resources",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        },
+        {
+          "text": "Academy Operations",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "♙Students & Members",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        },
+        {
+          "text": "▤Training & Batches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "✓Attendance",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "¤Student Collections",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▣Subscription & Billing",
+          "font": "14px",
+          "overflow": false,
+          "size": 66.78125
+        }
+      ]
+    }
+  },
+  {
+    "theme": "dark-green",
+    "width": 900,
+    "geometry": {
+      "heading": {
+        "top": 178.390625,
+        "height": 144.671875,
+        "bottom": 323.0625
+      },
+      "snapshot": {
+        "top": 347.0625,
+        "height": 223.171875,
+        "bottom": 570.234375
+      },
+      "tabs": {
+        "top": 951.171875,
+        "height": 74.390625,
+        "bottom": 1025.5625
+      },
+      "facility": {
+        "top": 1055.5625,
+        "height": 323.578125,
+        "bottom": 1379.140625
+      }
+    },
+    "sidebar": {
+      "width": 260,
+      "links": [
+        {
+          "text": "▦Dashboard",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Overview",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Session History",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Reports",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "⚙Setup & Management",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Business Profile",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◈Sports & Activities",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "♧Staff & Coaches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Facilities & Resources",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "Academy Operations",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "♙Students & Members",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▤Training & Batches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "✓Attendance",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "¤Student Collections",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▣Subscription & Billing",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        }
+      ]
+    }
+  },
+  {
+    "theme": "dark-green",
+    "width": 390,
+    "geometry": {
+      "heading": {
+        "top": 166.390625,
+        "height": 124.671875,
+        "bottom": 291.0625
+      },
+      "snapshot": {
+        "top": 315.0625,
+        "height": 334.15625,
+        "bottom": 649.21875
+      },
+      "tabs": {
+        "top": 1302.984375,
+        "height": 68.390625,
+        "bottom": 1371.375
+      },
+      "facility": {
+        "top": 1401.375,
+        "height": 323.578125,
+        "bottom": 1724.953125
+      }
+    },
+    "sidebar": {
+      "width": 260,
+      "links": [
+        {
+          "text": "▦Dashboard",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Overview",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Session History",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Reports",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "⚙Setup & Management",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Business Profile",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◈Sports & Activities",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "♧Staff & Coaches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Facilities & Resources",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "Academy Operations",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "♙Students & Members",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▤Training & Batches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "✓Attendance",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "¤Student Collections",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▣Subscription & Billing",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        }
+      ]
+    }
+  },
+  {
+    "theme": "dark-green",
+    "width": 320,
+    "geometry": {
+      "heading": {
+        "top": 166.390625,
+        "height": 124.671875,
+        "bottom": 291.0625
+      },
+      "snapshot": {
+        "top": 315.0625,
+        "height": 356.546875,
+        "bottom": 671.609375
+      },
+      "tabs": {
+        "top": 1370.859375,
+        "height": 68.390625,
+        "bottom": 1439.25
+      },
+      "facility": {
+        "top": 1469.25,
+        "height": 323.578125,
+        "bottom": 1792.828125
+      }
+    },
+    "sidebar": {
+      "width": 260,
+      "links": [
+        {
+          "text": "▦Dashboard",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Overview",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Session History",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "Reports",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "⚙Setup & Management",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Business Profile",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◈Sports & Activities",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "♧Staff & Coaches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "◇Facilities & Resources",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "Academy Operations",
+          "font": "14px",
+          "overflow": false,
+          "size": 44.390625
+        },
+        {
+          "text": "♙Students & Members",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▤Training & Batches",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "✓Attendance",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "¤Student Collections",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        },
+        {
+          "text": "▣Subscription & Billing",
+          "font": "14px",
+          "overflow": false,
+          "size": 50.796875
+        }
+      ]
+    }
+  }
+]

@@ -85,3 +85,5 @@
 .login-action {background:var(--brand);border-color:var(--brand);color:var(--on-primary);}
 .login-action:hover:not(:disabled) {background:var(--accent-hover);}
 .login-action:active:not(:disabled) {background:var(--accent-pressed);}
+
+.auth-product-logo{--product-logo-size:80px;margin-bottom:8px}

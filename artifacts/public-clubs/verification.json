@@ -1,0 +1,66 @@
+{
+  "angular": {
+    "build": "passed",
+    "testsPassed": 161,
+    "failed": 0
+  },
+  "core": {
+    "fullDiscovered": 301,
+    "fullPassed": 262,
+    "skipped": 39,
+    "failed": 0,
+    "latestTargetedPassed": 24,
+    "latestContractPrivacyPassed": 6,
+    "package": "passed"
+  },
+  "login": {
+    "testsPassed": 30,
+    "failed": 0,
+    "package": "passed"
+  },
+  "deployment": {
+    "testsPassed": 14,
+    "actionlint": "passed"
+  },
+  "openapi": {
+    "coreOperations": 131,
+    "loginOperations": 21,
+    "sourceSchemaSecurityValidation": "passed"
+  },
+  "postgres": {
+    "version": 16,
+    "migrationSqlAndConstraints": "passed",
+    "fullLiquibaseDeployment": false
+  },
+  "caddy": {
+    "localConfig": "valid",
+    "stockDnsProviderModules": false,
+    "publicAcmeOrDnsChanged": false,
+    "localHttps": "passed",
+    "upstream": "synthetic fixture",
+    "sniHostMismatch": 421
+  },
+  "browsers": {
+    "fixtureQrFlows": "passed",
+    "qrDownloadPrintControls": "passed",
+    "twoHostWebsite": "passed",
+    "themes": [
+      "light",
+      "dark-green"
+    ],
+    "mobileWidth": 390,
+    "desktopWidth": 1440,
+    "availableFacilityDimensions": "unchanged against saved baseline"
+  },
+  "builds": {
+    "coreJar": "passed",
+    "loginJar": "passed"
+  },
+  "limitations": [
+    "No live DNS, certificates, deployment or external authentication exercised",
+    "Authoritative DNS and production API access not verified",
+    "39 environment-gated regression tests skipped",
+    "Existing Springdoc additionalProperties warning and deprecated Spring test annotation warnings",
+    "Other sports retain existing session engine eligibility restrictions"
+  ]
+}

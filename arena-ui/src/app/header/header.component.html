@@ -2,8 +2,8 @@
 <header class="main-header">
   <button *ngIf="auth.isAuthenticated()" type="button" class="mobile-menu-button" aria-label="Open workspace menu" aria-controls="workspace-navigation" (click)="openWorkspaceMenu()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <a class="logo-container" [routerLink]="homeTarget" [attr.title]="businessName">
-    <ao-business-logo [url]="auth.businessBrandingValue?.logoUrl" [initial]="businessInitial"></ao-business-logo>
-    <span class="business-brand"><span class="logo-text">{{ businessName }}</span><small *ngIf="auth.isAuthenticated() && !auth.hasRole('ADMIN')">Powered by ArenaOps</small><small *ngIf="auth.isAuthenticated()&&auth.hasRole('ADMIN')">Platform Command Centre</small></span>
+    <ao-business-logo *ngIf="auth.isAuthenticated() && !auth.hasRole('ADMIN'); else productMark" [url]="auth.businessBrandingValue?.logoUrl" [initial]="businessInitial"></ao-business-logo><ng-template #productMark><ao-product-logo class="dark-surface" /></ng-template>
+    <span class="business-brand"><span class="logo-text">{{ businessName }}</span><small *ngIf="auth.isAuthenticated() && !auth.hasRole('ADMIN')"><ao-product-logo class="dark-surface powered-logo" /> Powered by {{brand.name}}</small><small *ngIf="auth.isAuthenticated()&&auth.hasRole('ADMIN')">Platform Command Centre</small></span>
   </a>
   <nav class="public-nav" *ngIf="!auth.isAuthenticated()" aria-label="Public navigation"><a routerLink="/">Home</a><a routerLink="/register">Register</a></nav>
   <div class="user-actions">

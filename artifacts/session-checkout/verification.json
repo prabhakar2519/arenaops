@@ -1,0 +1,186 @@
+{
+  "angularBuild": "passed",
+  "frontendTests": {
+    "total": 148,
+    "passed": 148,
+    "failed": 0,
+    "command": "npm --prefix arena-ui test"
+  },
+  "coreTests": {
+    "total": 260,
+    "passed": 221,
+    "failed": 0,
+    "skipped": 39,
+    "command": "mvn -o -f arena-core/pom.xml test",
+    "skippedSuites": [
+      "TrainingPersistenceTest (22)",
+      "FacilityPostgresTest (9)",
+      "BillingPersistenceTest (5)",
+      "DatabaseSchemaStartupTest (2)",
+      "AcademyKeycloakIntegrationTest (1)"
+    ]
+  },
+  "loginTests": {
+    "total": 24,
+    "passed": 24,
+    "failed": 0,
+    "command": "mvn -o -f arena-login/pom.xml test"
+  },
+  "coreAndLoginExecutableJarBuilds": "passed: mvn -o -f MODULE/pom.xml -DskipTests package",
+  "apiContractChecks": {
+    "coreOperations": 112,
+    "loginOperations": 21,
+    "passed": true
+  },
+  "postgres16Migration": {
+    "passed": true,
+    "scope": "New migration SQL with representative prior-schema/legacy fixtures; not full Liquibase master or live application startup",
+    "containerRemoved": true,
+    "legacyBillsUnchanged": true,
+    "studentPaymentsRetained": true,
+    "defaultStaffPolicyOff": true,
+    "tenantForeignKeys": true,
+    "onePendingRequestPerSession": true,
+    "exclusivePaymentSubject": true
+  },
+  "browser": {
+    "fixtureApis": true,
+    "results": [
+      {
+        "role": "OWNER",
+        "theme": "light",
+        "colors": [
+          {
+            "border": "rgb(8, 127, 101)",
+            "background": "linear-gradient(150deg, color(srgb 0.932196 0.964863 0.957725), rgb(255, 255, 255))"
+          },
+          {
+            "border": "rgb(183, 101, 17)",
+            "background": "linear-gradient(150deg, rgb(255, 241, 219), rgb(255, 255, 255))"
+          }
+        ],
+        "quoteFrozen": true,
+        "cancelKeepsRunning": true,
+        "discountStatus": "APPROVED",
+        "widths": [
+          1440,
+          1024,
+          820,
+          390
+        ],
+        "pageErrors": []
+      },
+      {
+        "role": "OWNER",
+        "theme": "dark-green",
+        "colors": [
+          {
+            "border": "rgb(102, 214, 181)",
+            "background": "linear-gradient(150deg, color(srgb 0.0936471 0.266627 0.210157), rgb(18, 57, 44))"
+          },
+          {
+            "border": "rgb(183, 101, 17)",
+            "background": "linear-gradient(150deg, rgb(73, 62, 35), rgb(18, 57, 44))"
+          }
+        ],
+        "quoteFrozen": true,
+        "cancelKeepsRunning": true,
+        "discountStatus": "APPROVED",
+        "widths": [
+          1440,
+          1024,
+          820,
+          390
+        ],
+        "pageErrors": []
+      },
+      {
+        "role": "STAFF",
+        "theme": "light",
+        "colors": [
+          {
+            "border": "rgb(8, 127, 101)",
+            "background": "linear-gradient(150deg, color(srgb 0.932196 0.964863 0.957725), rgb(255, 255, 255))"
+          },
+          {
+            "border": "rgb(183, 101, 17)",
+            "background": "linear-gradient(150deg, rgb(255, 241, 219), rgb(255, 255, 255))"
+          }
+        ],
+        "quoteFrozen": true,
+        "cancelKeepsRunning": true,
+        "discountStatus": "PENDING",
+        "widths": [
+          1440,
+          1024,
+          820,
+          390
+        ],
+        "pageErrors": []
+      },
+      {
+        "role": "STAFF",
+        "theme": "dark-green",
+        "colors": [
+          {
+            "border": "rgb(102, 214, 181)",
+            "background": "linear-gradient(150deg, color(srgb 0.0936471 0.266627 0.210157), rgb(18, 57, 44))"
+          },
+          {
+            "border": "rgb(183, 101, 17)",
+            "background": "linear-gradient(150deg, rgb(73, 62, 35), rgb(18, 57, 44))"
+          }
+        ],
+        "quoteFrozen": true,
+        "cancelKeepsRunning": true,
+        "discountStatus": "PENDING",
+        "widths": [
+          1440,
+          1024,
+          820,
+          390
+        ],
+        "pageErrors": []
+      }
+    ]
+  },
+  "adminBrowser": {
+    "fixtureApis": true,
+    "checks": [
+      {
+        "theme": "light",
+        "approval": true,
+        "audit": true,
+        "reports": true,
+        "staffPolicy": true,
+        "pageErrors": []
+      },
+      {
+        "theme": "dark-green",
+        "approval": true,
+        "audit": true,
+        "reports": true,
+        "staffPolicy": true,
+        "pageErrors": []
+      }
+    ]
+  },
+  "cardPreservation": {
+    "cardGeometryAndSpacingIdentical": true,
+    "themes": [
+      "light",
+      "dark-green"
+    ]
+  },
+  "pausedCardCssUnchanged": true,
+  "limits": [
+    "39 environment-gated Core tests skipped",
+    "Browser checks use fixture APIs; no live Keycloak/Core/PostgreSQL browser integration",
+    "Historical discounts and exact payment dates cannot be reconstructed; imported collections marked LEGACY_SESSION_OPENING",
+    "Inbox/audit list maximum 100 requests",
+    "Notification uses existing in-app polling bell",
+    "Quote retention cleanup deferred",
+    "Manual duration override rejected; Stop clients require quoteToken",
+    "Existing Springdoc map-schema generation warning remains"
+  ]
+}

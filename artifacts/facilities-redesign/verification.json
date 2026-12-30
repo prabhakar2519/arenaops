@@ -1,0 +1,23 @@
+{
+  "themes": [
+    "light",
+    "dark-green"
+  ],
+  "widths": [
+    1440,
+    1024,
+    820,
+    390
+  ],
+  "noOverflow": true,
+  "pageErrors": [],
+  "syntheticData": true,
+  "checks": [
+    "creation waits for Save Configuration",
+    "count and initial rates save together",
+    "existing prices retained",
+    "individual editing",
+    "safe deactivation",
+    "sport switching"
+  ]
+}

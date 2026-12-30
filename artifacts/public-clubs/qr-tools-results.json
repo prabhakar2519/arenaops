@@ -1,0 +1,21 @@
+{
+  "fixtureApis": true,
+  "results": [
+    {
+      "theme": "light",
+      "pngDownloaded": true,
+      "printInvoked": true,
+      "sameAfterRefresh": true,
+      "revokeRegenerate": true,
+      "pageErrors": []
+    },
+    {
+      "theme": "dark-green",
+      "pngDownloaded": true,
+      "printInvoked": true,
+      "sameAfterRefresh": true,
+      "revokeRegenerate": true,
+      "pageErrors": []
+    }
+  ]
+}

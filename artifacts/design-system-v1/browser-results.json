@@ -1,0 +1,342 @@
+{
+  "results": [
+    {
+      "theme": "light",
+      "route": "/academy/dashboard",
+      "count": 85,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 12.945569297240182
+        },
+        {
+          "class": "availability-dot",
+          "ratio": 4.702598789269429
+        }
+      ]
+    },
+    {
+      "theme": "light",
+      "route": "running",
+      "count": 89,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 12.945569297240182
+        }
+      ]
+    },
+    {
+      "theme": "light",
+      "route": "session-dialog",
+      "count": 99,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 12.945569297240182
+        }
+      ]
+    },
+    {
+      "theme": "light",
+      "route": "/academy/history",
+      "count": 59,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 12.945569297240182
+        }
+      ]
+    },
+    {
+      "theme": "light",
+      "route": "/academy/reports",
+      "count": 66,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 12.945569297240182
+        }
+      ]
+    },
+    {
+      "theme": "light",
+      "route": "/academy/students",
+      "count": 45,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 12.945569297240182
+        }
+      ]
+    },
+    {
+      "theme": "light",
+      "route": "/academy/attendance",
+      "count": 50,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 12.945569297240182
+        }
+      ]
+    },
+    {
+      "theme": "light",
+      "route": "/academy/collections",
+      "count": 61,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 12.945569297240182
+        }
+      ]
+    },
+    {
+      "theme": "light",
+      "route": "/academy/batches",
+      "count": 46,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 12.945569297240182
+        }
+      ]
+    },
+    {
+      "theme": "light",
+      "route": "/academy/staff",
+      "count": 48,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 12.945569297240182
+        }
+      ]
+    },
+    {
+      "theme": "light",
+      "route": "/academy/sports",
+      "count": 39,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 12.945569297240182
+        }
+      ]
+    },
+    {
+      "theme": "light",
+      "route": "/academy/facilities",
+      "count": 57,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 12.945569297240182
+        }
+      ]
+    },
+    {
+      "theme": "light",
+      "route": "/business-profile",
+      "count": 39,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 12.945569297240182
+        }
+      ]
+    },
+    {
+      "theme": "dark-green",
+      "route": "/academy/dashboard",
+      "count": 85,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 11.707428102644085
+        },
+        {
+          "class": "availability-dot",
+          "ratio": 8.078664631850547
+        }
+      ]
+    },
+    {
+      "theme": "dark-green",
+      "route": "running",
+      "count": 89,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 11.707428102644085
+        }
+      ]
+    },
+    {
+      "theme": "dark-green",
+      "route": "session-dialog",
+      "count": 99,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 11.707428102644085
+        }
+      ]
+    },
+    {
+      "theme": "dark-green",
+      "route": "/academy/history",
+      "count": 59,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 11.707428102644085
+        }
+      ]
+    },
+    {
+      "theme": "dark-green",
+      "route": "/academy/reports",
+      "count": 66,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 11.707428102644085
+        }
+      ]
+    },
+    {
+      "theme": "dark-green",
+      "route": "/academy/students",
+      "count": 45,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 11.707428102644085
+        }
+      ]
+    },
+    {
+      "theme": "dark-green",
+      "route": "/academy/attendance",
+      "count": 50,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 11.707428102644085
+        }
+      ]
+    },
+    {
+      "theme": "dark-green",
+      "route": "/academy/collections",
+      "count": 61,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 11.707428102644085
+        }
+      ]
+    },
+    {
+      "theme": "dark-green",
+      "route": "/academy/batches",
+      "count": 46,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 11.707428102644085
+        }
+      ]
+    },
+    {
+      "theme": "dark-green",
+      "route": "/academy/staff",
+      "count": 48,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 11.707428102644085
+        }
+      ]
+    },
+    {
+      "theme": "dark-green",
+      "route": "/academy/sports",
+      "count": 39,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 11.707428102644085
+        }
+      ]
+    },
+    {
+      "theme": "dark-green",
+      "route": "/academy/facilities",
+      "count": 57,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 11.707428102644085
+        }
+      ]
+    },
+    {
+      "theme": "dark-green",
+      "route": "/business-profile",
+      "count": 39,
+      "failures": [],
+      "graphics": [
+        {
+          "class": {},
+          "ratio": 11.707428102644085
+        }
+      ]
+    }
+  ],
+  "overflows": [],
+  "platformFonts": [
+    {
+      "familyName": "Inter",
+      "postScriptName": "Inter-Regular",
+      "isCustomFont": true,
+      "glyphCount": 17
+    }
+  ],
+  "fallbackFonts": [
+    {
+      "familyName": "Noto Sans",
+      "postScriptName": "NotoSans-Bold",
+      "isCustomFont": false,
+      "glyphCount": 17
+    }
+  ],
+  "errors": []
+}

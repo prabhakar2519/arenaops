@@ -1,0 +1,9 @@
+{
+  "arena-ui/src/app/sessions/running-dashboard.component.scss": "b1a464d7409f37632c4c91f54e040f0ac9df2d30fafc74b37d30fe970240240e",
+  "arena-ui/src/_design-tokens.scss": "d634256371a641a4f587a1a90c29209b6bafba30b39ebd303416e42f5ed39436",
+  "arena-ui/src/styles.scss": "5eff8495d43985d411056bdcbdbd0853da5ce45f54563b667d5cd78b4c044f4d",
+  "arena-ui/src/_workspace.scss": "37ebe91468f9f54169dcbfb7df513907df19dd51f404c9a355796b00ac4749e8",
+  "arena-ui/src/app/header/header.component.html": "d0a2da695cf5162e1146fc2b769f44b2259fffd9bbc624e1d5afcbfb6d9a437a",
+  "arena-ui/src/app/sidebar/sidebar.component.ts": "f325186993103a7112204dc0b964e50184a2debcec89a0fa37073f996e63f799",
+  "arena-ui/src/app/sessions/running-dashboard.component.ts": "e8ec900de22c501007f127afc09700d1e0664c51b0071500a95cf287240dd464"
+}

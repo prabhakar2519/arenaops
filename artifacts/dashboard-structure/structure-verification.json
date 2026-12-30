@@ -1,0 +1,41 @@
+{
+  "roles": [
+    {
+      "role": "OWNER",
+      "alerts": 6,
+      "training": true,
+      "reports": true,
+      "readOnlyRequests": true
+    },
+    {
+      "role": "MANAGER",
+      "eligible": true,
+      "notifications": true
+    },
+    {
+      "role": "OWNER",
+      "eligible": false,
+      "notifications": true
+    },
+    {
+      "role": "STAFF",
+      "eligible": true,
+      "notifications": false
+    }
+  ],
+  "themes": [
+    "light",
+    "dark-green"
+  ],
+  "widths": [
+    1440,
+    1024,
+    820,
+    390
+  ],
+  "sidebarCollapse": true,
+  "headingsConsistent": true,
+  "horizontalMetrics": true,
+  "decorativeImageRemoved": true,
+  "reportsPaginationAndExport": true
+}

@@ -54,6 +54,8 @@ class BrevoEmailServiceTest {
     assertEquals("You're invited to ArenaOps", message.getSubject());
     assertEquals("owner@example.com", message.getRecipients(Message.RecipientType.TO)[0].toString());
     String content = messageContent(message);
+    assertTrue(content.contains("cid:arena-product-logo"));
+    assertTrue(hasInlineLogo(message.getContent()));
     assertTrue(content.contains("Cue Arena"));
     assertTrue(content.contains("ARENA-ABCD-2345"));
     assertTrue(content.contains("2026-09-10T18:30"));
@@ -106,6 +108,18 @@ class BrevoEmailServiceTest {
 
   private String messageContent(MimeMessage message) throws Exception {
     return contentText(message.getContent());
+  }
+
+  private boolean hasInlineLogo(Object content) throws Exception {
+    if (!(content instanceof Multipart multipart)) return false;
+    for (int index = 0; index < multipart.getCount(); index++) {
+      var part = multipart.getBodyPart(index);
+      String[] ids = part.getHeader("Content-ID");
+      if (ids != null && ids.length > 0 && "<arena-product-logo>".equals(ids[0])
+          && part.isMimeType("image/png")) return true;
+      if (part.isMimeType("multipart/*") && hasInlineLogo(part.getContent())) return true;
+    }
+    return false;
   }
 
   private String contentText(Object content) throws Exception {

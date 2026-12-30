@@ -1,0 +1,11 @@
+{
+  "backendProductionAndBillingUnchanged": [
+    "arena-core/src/main/java/com/arena/core/sessions/RunningSessionService.java",
+    "arena-core/src/main/java/com/arena/core/sessions/AcademyRunningSession.java",
+    "arena-core/src/main/java/com/arena/core/sessions/RunningSessionContracts.java",
+    "arena-ui/src/app/sessions/running-dashboard.component.ts",
+    "arena-ui/src/app/sessions/running-sessions.service.ts"
+  ],
+  "sessionCardGeometryTypographyAndSpacingRulesUnchanged": true,
+  "databaseMigrationAdded": false
+}

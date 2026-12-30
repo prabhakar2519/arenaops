@@ -1,0 +1,9 @@
+{
+  "origin": "http://192.168.0.219:4200",
+  "realm": "arena-dev",
+  "callback": "http://192.168.0.219:4200/login/callback",
+  "authorizationStatus": 200,
+  "loginFormPresent": true,
+  "redirectUriRejected": false,
+  "credentialsSubmitted": false
+}

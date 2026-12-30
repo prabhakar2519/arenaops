@@ -1,7 +1,7 @@
 <div class="registration-container">
     <div class="registration-card">
-        <h1>Create Account</h1>
-        <p class="subtitle" *ngIf="!isInvitationLink">Register as an owner using your one-time ArenaOps activation code</p>
+        <ao-product-logo class="auth-product-logo" /><h1>Create Account</h1>
+        <p class="subtitle" *ngIf="!isInvitationLink">Register as an owner using your one-time {{brand.name}} activation code</p>
         <p class="subtitle" *ngIf="isInvitationLink && invitationReady">Create your account for {{ organizationName }} using {{ invitedEmail }}. Choose your username and password.</p>
         <p *ngIf="isCheckingInvitation" role="status">Checking your invitation...</p>
 
@@ -16,7 +16,7 @@
                 <div class="error-message"
                     *ngIf="userForm.get('onboardingCode')?.invalid && userForm.get('onboardingCode')?.touched">
                     <span *ngIf="userForm.get('onboardingCode')?.errors?.['required']">Activation code is required</span>
-                    <span *ngIf="userForm.get('onboardingCode')?.errors?.['minlength']">Enter the full activation code shared by ArenaOps</span>
+                    <span *ngIf="userForm.get('onboardingCode')?.errors?.['minlength']">Enter the full activation code shared by {{brand.name}}</span>
                 </div>
             </div>
 

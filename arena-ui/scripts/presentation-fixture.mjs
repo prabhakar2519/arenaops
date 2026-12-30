@@ -13,6 +13,8 @@ export const presentationAliases={
  '../standard/form-standard.module':component('ArenaFormsModule'),
  '../play/session-operations.component':component('SessionOperationsComponent'),
  '../ui/navigation-icon.component':component('NavigationIconComponent'),
+ '../branding/product-logo.component':component('ProductLogoComponent'),
+ '../branding/product-brand':'data:text/javascript;base64,'+Buffer.from(ts.transpileModule(fs.readFileSync(new URL('../src/app/branding/product-brand.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'),
  '../ui/sport-icon.component':component('SportIconComponent'),
  '../ui/facility-card.component':component('FacilityCardComponent'),
  '../facilities/facility-visual.component':component('FacilityVisualComponent'),

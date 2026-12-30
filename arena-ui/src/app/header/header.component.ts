@@ -1,3 +1,5 @@
+import {PRODUCT_BRAND} from '../branding/product-brand';
+import {ProductLogoComponent} from '../branding/product-logo.component';
 import {ArenaFormsModule} from '../ui/standard/form-standard.module';
 import {NotificationCentreComponent} from '../command-centre/notification-centre.component';
 import {CommandCentreApi} from '../command-centre/command-centre.service';
@@ -14,11 +16,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 @Component({
     selector: 'app-header',
     standalone: true,
-    imports:[ArenaFormsModule,CommonModule, RouterLink, BusinessLogoComponent,NotificationCentreComponent], // Added CommonModule for *ngIf
+    imports:[ArenaFormsModule,CommonModule, RouterLink, BusinessLogoComponent,NotificationCentreComponent,ProductLogoComponent], // Added CommonModule for *ngIf
     templateUrl: './header.component.html',
     styleUrls: ['./header.component.scss']
 })
 export class HeaderComponent implements OnInit {
+    readonly brand = PRODUCT_BRAND;
     auth = inject(AuthService);
     readonly theme = inject(ThemeService);
     readonly information = inject(DashboardInformationService);
@@ -85,7 +88,7 @@ export class HeaderComponent implements OnInit {
     }
 
     get businessName(): string {
-        if (!this.auth.isAuthenticated() || this.auth.hasRole('ADMIN')) return 'ArenaOps';
+        if (!this.auth.isAuthenticated() || this.auth.hasRole('ADMIN')) return this.brand.name;
         return this.auth.businessBrandingValue?.displayName?.trim() || this.auth.academyContextValue?.name?.trim()
             || this.activeParlourForBooking?.name?.trim()
             || 'Business workspace';

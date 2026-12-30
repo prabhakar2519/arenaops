@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import ts from 'typescript';
 import postcss from 'postcss';
 const root=new URL('../',import.meta.url),out=new URL('dist/arena-ui/browser/',root);
-async function constants(file){const source=await fs.readFile(new URL('src/app/marketing/'+file,root),'utf8');const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;return import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));}
+async function constants(file){const source=await fs.readFile(new URL('src/app/marketing/'+file,root),'utf8');let js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;if(js.includes('../branding/product-brand')){const brand=await fs.readFile(new URL('src/app/branding/product-brand.ts',root),'utf8');const compiled=ts.transpileModule(brand,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;js=js.replace('../branding/product-brand','data:text/javascript;base64,'+Buffer.from(compiled).toString('base64'));}return import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));}
 const {MARKETING_PAGES}=await constants('marketing-content.ts');const {DEFAULT_WEBSITE}=await constants('website.models.ts');
 const origin=process.env.ARENA_WEBSITE_ORIGIN||'';if(origin&&!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(origin))throw Error('ARENA_WEBSITE_ORIGIN must be an HTTPS origin.');
 const indexable=process.env.ARENA_WEBSITE_INDEXABLE==='true'&&!!origin;

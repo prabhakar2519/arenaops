@@ -1,0 +1,31 @@
+{
+  "fixtureApis": true,
+  "results": [
+    {
+      "theme": "light",
+      "decodedQr": true,
+      "publicNoLogin": true,
+      "invalidMobileRejected": true,
+      "pendingPersistsOnRefresh": true,
+      "cardDimensionsPreserved": true,
+      "conflictHandled": true,
+      "confirmation": true,
+      "quickStartUnchanged": true,
+      "permanentQrReusable": true,
+      "pageErrors": []
+    },
+    {
+      "theme": "dark-green",
+      "decodedQr": true,
+      "publicNoLogin": true,
+      "invalidMobileRejected": true,
+      "pendingPersistsOnRefresh": true,
+      "cardDimensionsPreserved": true,
+      "conflictHandled": true,
+      "confirmation": true,
+      "quickStartUnchanged": true,
+      "permanentQrReusable": true,
+      "pageErrors": []
+    }
+  ]
+}

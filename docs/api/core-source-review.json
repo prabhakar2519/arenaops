@@ -216,7 +216,7 @@
   "arena-core/src/main/java/com/arena/core/service/AdminCustomerService.java": "451b34335fb8d3dc10bd8e0031bac5e313195daab49ffb410b7218ff62977831",
   "arena-core/src/main/java/com/arena/core/service/AppUserService.java": "10de69a18159650bd3637f4a15f4853bc49161377787f63d1854ea562e2cbb25",
   "arena-core/src/main/java/com/arena/core/service/AuditService.java": "a86c266680fe7956c20032a0b1f25f5dfdf668dc8576fd36d85e83bf151edc3a",
-  "arena-core/src/main/java/com/arena/core/service/BrevoEmailService.java": "273c3dd20bab33b2edac96c9ae231afe8f43e48cea130ef95e9066fff60e879c",
+  "arena-core/src/main/java/com/arena/core/service/BrevoEmailService.java": "9715976a60ebf898e146acf5d19736bd72e04edf43509e3691e4b7710178ce5c",
   "arena-core/src/main/java/com/arena/core/service/CustomerAccessService.java": "421d26b096dc88c55921befdf2c5661e3069c16435263cc65846efebf9cf642d",
   "arena-core/src/main/java/com/arena/core/service/InvitationEmailService.java": "da5bcf2b7219670db35c37efd632a143828ffdabe9d852e94d344756028d2e22",
   "arena-core/src/main/java/com/arena/core/service/KeycloakService.java": "68bb2f794442868480cd37cb3aa50ae01ffe4cf00da45f70039a49a7ae470c2d",

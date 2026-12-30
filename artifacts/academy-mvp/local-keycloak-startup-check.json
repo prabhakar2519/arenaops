@@ -1,0 +1,12 @@
+{
+  "realm": "arena-dev",
+  "actionRegistered": true,
+  "enabled": true,
+  "defaultAction": false,
+  "actionCount": 1,
+  "emailTheme": "arena-academy",
+  "smtpConfigured": true,
+  "smtpUsernameMatchesConfiguredValue": true,
+  "smtpAuth": "true",
+  "smtpStarttls": "true"
+}

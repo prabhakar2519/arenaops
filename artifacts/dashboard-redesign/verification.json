@@ -1,0 +1,32 @@
+{
+  "themes": [
+    "light",
+    "dark-green"
+  ],
+  "widths": [
+    1440,
+    1024,
+    820,
+    390
+  ],
+  "horizontalOverflow": false,
+  "actions": [
+    "start",
+    "pause",
+    "resume",
+    "stop",
+    "settle",
+    "history",
+    "reserve",
+    "start-reserved",
+    "cancel-reservation",
+    "timed-reservation-form",
+    "history-filter",
+    "in-page-payment",
+    "payment-cancel",
+    "payment-validation",
+    "payment-error-retry"
+  ],
+  "pageErrors": [],
+  "fixtureData": true
+}

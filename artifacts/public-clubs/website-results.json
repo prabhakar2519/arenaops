@@ -1,0 +1,102 @@
+{
+  "syntheticBffUpstream": true,
+  "reservationPostFixture": true,
+  "results": [
+    {
+      "theme": "light",
+      "width": 390,
+      "host": "speed",
+      "httpsRouting": true,
+      "branding": true,
+      "staffApprovalNotice": true,
+      "noPrivateApiCalls": true,
+      "noOverflow": true,
+      "pageErrors": []
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "host": "shradha",
+      "httpsRouting": true,
+      "branding": true,
+      "staffApprovalNotice": true,
+      "noPrivateApiCalls": true,
+      "noOverflow": true,
+      "pageErrors": []
+    },
+    {
+      "theme": "light",
+      "width": 1440,
+      "host": "speed",
+      "httpsRouting": true,
+      "branding": true,
+      "staffApprovalNotice": true,
+      "noPrivateApiCalls": true,
+      "noOverflow": true,
+      "pageErrors": []
+    },
+    {
+      "theme": "light",
+      "width": 1440,
+      "host": "shradha",
+      "httpsRouting": true,
+      "branding": true,
+      "staffApprovalNotice": true,
+      "noPrivateApiCalls": true,
+      "noOverflow": true,
+      "pageErrors": []
+    },
+    {
+      "theme": "dark-green",
+      "width": 390,
+      "host": "speed",
+      "httpsRouting": true,
+      "branding": true,
+      "staffApprovalNotice": true,
+      "noPrivateApiCalls": true,
+      "noOverflow": true,
+      "pageErrors": []
+    },
+    {
+      "theme": "dark-green",
+      "width": 390,
+      "host": "shradha",
+      "httpsRouting": true,
+      "branding": true,
+      "staffApprovalNotice": true,
+      "noPrivateApiCalls": true,
+      "noOverflow": true,
+      "pageErrors": []
+    },
+    {
+      "theme": "dark-green",
+      "width": 1440,
+      "host": "speed",
+      "httpsRouting": true,
+      "branding": true,
+      "staffApprovalNotice": true,
+      "noPrivateApiCalls": true,
+      "noOverflow": true,
+      "pageErrors": []
+    },
+    {
+      "theme": "dark-green",
+      "width": 1440,
+      "host": "shradha",
+      "httpsRouting": true,
+      "branding": true,
+      "staffApprovalNotice": true,
+      "noPrivateApiCalls": true,
+      "noOverflow": true,
+      "pageErrors": []
+    }
+  ],
+  "privateRoutesBlocked": [
+    "/api/academy/customers",
+    "/academy/dashboard",
+    "/auth/realms/arena",
+    "/api/user"
+  ],
+  "forgedAssertionStripped": true,
+  "sniHostMismatchRejected": true
+}

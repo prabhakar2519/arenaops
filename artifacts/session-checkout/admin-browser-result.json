@@ -1,0 +1,21 @@
+{
+  "fixtureApis": true,
+  "checks": [
+    {
+      "theme": "light",
+      "approval": true,
+      "audit": true,
+      "reports": true,
+      "staffPolicy": true,
+      "pageErrors": []
+    },
+    {
+      "theme": "dark-green",
+      "approval": true,
+      "audit": true,
+      "reports": true,
+      "staffPolicy": true,
+      "pageErrors": []
+    }
+  ]
+}

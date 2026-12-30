@@ -1,0 +1,45 @@
+{
+  "fixtureApis": true,
+  "results": [
+    {
+      "theme": "light",
+      "role": "OWNER",
+      "actionableSetupError": true,
+      "correctRecoveryAction": true,
+      "pendingRefreshPreservesQrError": true,
+      "manualStartOpens": true,
+      "cardDimensionsUnchanged": true,
+      "pageErrors": []
+    },
+    {
+      "theme": "light",
+      "role": "STAFF",
+      "actionableSetupError": true,
+      "correctRecoveryAction": true,
+      "pendingRefreshPreservesQrError": true,
+      "manualStartOpens": true,
+      "cardDimensionsUnchanged": true,
+      "pageErrors": []
+    },
+    {
+      "theme": "dark-green",
+      "role": "OWNER",
+      "actionableSetupError": true,
+      "correctRecoveryAction": true,
+      "pendingRefreshPreservesQrError": true,
+      "manualStartOpens": true,
+      "cardDimensionsUnchanged": true,
+      "pageErrors": []
+    },
+    {
+      "theme": "dark-green",
+      "role": "STAFF",
+      "actionableSetupError": true,
+      "correctRecoveryAction": true,
+      "pendingRefreshPreservesQrError": true,
+      "manualStartOpens": true,
+      "cardDimensionsUnchanged": true,
+      "pageErrors": []
+    }
+  ]
+}

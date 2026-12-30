@@ -1,3 +1,5 @@
+import {PRODUCT_BRAND} from '../branding/product-brand';
+import {ProductLogoComponent} from '../branding/product-logo.component';
 import {ArenaFormsModule} from '../ui/standard/form-standard.module';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -12,11 +14,12 @@ import { apiError, applyFieldErrors, scrollToTopOnError } from '../api-error';
     selector: 'app-user-registration',
     host: { '(focusout)': 'scrollToValidationError()' },
     standalone: true,
-    imports: [ArenaFormsModule,ReactiveFormsModule, CommonModule, RouterLink],
+    imports: [ArenaFormsModule,ReactiveFormsModule, CommonModule, RouterLink, ProductLogoComponent],
     templateUrl: './user-registration.component.html',
     styleUrls: ['./user-registration.component.scss']
 })
 export class UserRegistrationComponent implements OnInit {
+    readonly brand = PRODUCT_BRAND;
     private fb = inject(FormBuilder);
     private http = inject(HttpClient);
     private router = inject(Router);

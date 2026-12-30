@@ -1,0 +1,10 @@
+{
+  "changedSourceFiles": [
+    "arena-ui/src/app/app.scss",
+    "arena-ui/src/app/sidebar/sidebar-structure.scss",
+    "arena-ui/src/app/sessions/running-dashboard.component.html",
+    "arena-ui/src/app/sessions/dashboard-structure.scss"
+  ],
+  "protectedSourcesUnchanged": true,
+  "cardMarkupUnchanged": true
+}

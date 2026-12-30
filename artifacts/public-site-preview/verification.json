@@ -1,0 +1,39 @@
+{
+  "angularBuild": "passed",
+  "frontend": {
+    "passed": 170,
+    "failed": 0
+  },
+  "core": {
+    "discovered": 308,
+    "passed": 269,
+    "skipped": 39,
+    "failed": 0
+  },
+  "bff": {
+    "passed": 33,
+    "failed": 0
+  },
+  "deployment": {
+    "passed": 15
+  },
+  "apiOperations": {
+    "core": 133,
+    "bff": 21
+  },
+  "browser": "passed; actual Angular DEV and BFF with synthetic Core for public flow, fixture APIs for Owner settings",
+  "themes": [
+    "light",
+    "dark-green"
+  ],
+  "widths": [
+    390,
+    1440
+  ],
+  "databaseMigration": false,
+  "productionDnsTlsCaddyChanged": false,
+  "warnings": [
+    "Existing Springdoc additionalProperties/deprecation warnings",
+    "Non-fatal sandbox JVM perfdata-file lock warning"
+  ]
+}

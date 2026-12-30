@@ -1,0 +1,13 @@
+{
+  "cause": "Show QR required configured published club site but returned generic INVALID_STATE",
+  "errorCode": "PUBLIC_SITE_NOT_PUBLISHED",
+  "ui": "Separate QR error and role-appropriate setup link; pending refresh cannot clear QR error",
+  "frontendTestsPassed": 163,
+  "coreScopedTestsPassed": 25,
+  "bffTestsPassed": 30,
+  "angularBuild": "passed",
+  "apiValidation": "passed",
+  "databaseMigration": false,
+  "facilityCardCssChanged": false,
+  "publicDnsOrHttpsChanged": false
+}

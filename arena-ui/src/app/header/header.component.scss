@@ -79,3 +79,5 @@
 .main-header .notification-menu>summary.has-unread {color:var(--mint);background:var(--sidebar-active);border-color:var(--mint);}
 
 @media(max-width:760px){.main-header{background:var(--shell-mobile-background);}}
+
+.powered-logo{--product-logo-size:17px;vertical-align:middle;margin-right:3px}

@@ -1,0 +1,27 @@
+{
+  "layoutDeclarationsUnchanged": [
+    "arena-ui/src/_workspace.scss",
+    "arena-ui/src/styles.scss",
+    "arena-ui/src/app/app.scss",
+    "arena-ui/src/app/business-profile/business-profile.component.scss",
+    "arena-ui/src/app/admin/admin-dashboard.component.scss",
+    "arena-ui/src/app/sessions/dashboard-structure.scss",
+    "arena-ui/src/app/sessions/reports.component.scss",
+    "arena-ui/src/app/sessions/running-dashboard.component.scss",
+    "arena-ui/src/app/sessions/session-history.component.scss",
+    "arena-ui/src/app/home/home.component.scss",
+    "arena-ui/src/app/header/header.component.scss",
+    "arena-ui/src/app/facilities/facility-resources.component.scss",
+    "arena-ui/src/app/sidebar/sidebar-structure.scss",
+    "arena-ui/src/app/billing/billing.component.scss",
+    "arena-ui/src/app/login/login.component.scss",
+    "arena-ui/src/app/training/sports-activities.component.scss",
+    "arena-ui/src/app/training/training.component.scss",
+    "arena-ui/src/app/students/academy-operations.component.scss",
+    "arena-ui/src/app/students/students.component.scss",
+    "arena-ui/src/app/user-registration/user-registration.component.scss"
+  ],
+  "allowedAccessibilityCorrection": "Student screen-reader-only label uses fixed instead of absolute positioning to avoid mobile overflow",
+  "lightNeutralSurfacesPreserved": true,
+  "navigationAndCardMarkupUnchanged": true
+}

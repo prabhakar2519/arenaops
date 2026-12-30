@@ -1,0 +1,90 @@
+{
+  "publicFlow": "Actual Angular DEV server + actual BFF + synthetic signed-host validating Core",
+  "ownerSettingsFlow": "Fixture authentication and Core APIs",
+  "results": [
+    {
+      "theme": "light",
+      "url": "http://localhost:4207/public/shradha",
+      "publicBranding": true,
+      "logo": true,
+      "realBffSignature": true,
+      "noLoginCalls": true,
+      "noOverflow": true
+    },
+    {
+      "theme": "light",
+      "url": "http://speed.localhost:4207/",
+      "publicBranding": true,
+      "logo": true,
+      "realBffSignature": true,
+      "noLoginCalls": true,
+      "noOverflow": true
+    },
+    {
+      "theme": "dark-green",
+      "url": "http://localhost:4207/public/shradha",
+      "publicBranding": true,
+      "logo": true,
+      "realBffSignature": true,
+      "noLoginCalls": true,
+      "noOverflow": true
+    },
+    {
+      "theme": "dark-green",
+      "url": "http://speed.localhost:4207/",
+      "publicBranding": true,
+      "logo": true,
+      "realBffSignature": true,
+      "noLoginCalls": true,
+      "noOverflow": true
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "businessProfileCardAligned": true,
+      "settingsSections": true,
+      "checkboxDurations": true,
+      "conditionalSlugAcknowledgement": true,
+      "friendlySlugErrors": true,
+      "overnightExplicit": true,
+      "ownerUnpublishedPreview": true,
+      "noOverflow": true
+    },
+    {
+      "theme": "light",
+      "width": 1440,
+      "businessProfileCardAligned": true,
+      "settingsSections": true,
+      "checkboxDurations": true,
+      "conditionalSlugAcknowledgement": true,
+      "friendlySlugErrors": true,
+      "overnightExplicit": true,
+      "ownerUnpublishedPreview": true,
+      "noOverflow": true
+    },
+    {
+      "theme": "dark-green",
+      "width": 390,
+      "businessProfileCardAligned": true,
+      "settingsSections": true,
+      "checkboxDurations": true,
+      "conditionalSlugAcknowledgement": true,
+      "friendlySlugErrors": true,
+      "overnightExplicit": true,
+      "ownerUnpublishedPreview": true,
+      "noOverflow": true
+    },
+    {
+      "theme": "dark-green",
+      "width": 1440,
+      "businessProfileCardAligned": true,
+      "settingsSections": true,
+      "checkboxDurations": true,
+      "conditionalSlugAcknowledgement": true,
+      "friendlySlugErrors": true,
+      "overnightExplicit": true,
+      "ownerUnpublishedPreview": true,
+      "noOverflow": true
+    }
+  ]
+}

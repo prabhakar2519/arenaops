@@ -1,3 +1,4 @@
+import {PRODUCT_BRAND} from '../branding/product-brand';
 export interface Faq {question:string;answer:string}
 export interface WebsiteContent {
  productName:string;logo:string;favicon:string;tagline:string;description:string;company:string;heroTitle:string;heroDescription:string;
@@ -14,7 +15,7 @@ export interface Revision {id:number;version:number;kind:string;content:string;s
 export interface LeadDetails {name:string;business:string;email:string;phone:string;location:string;businessModel:string;sports:string;facilities:number|null;enquiry:string;message:string;source:string;campaign:string;consent:boolean;website:string}
 export interface Lead {id:number;version:number;details:string;status:string;notes:string;createdAt:string;followUpAt:string|null;customerId:number|null}
 export const DEFAULT_WEBSITE:WebsiteContent={
- productName:'ArenaOps',logo:'/arena-sports-favicon.svg',favicon:'/arena-sports-favicon.svg',tagline:'The Sports Business Operating System',company:'Logos Zo Technologies Pvt. Ltd.',
+ productName:PRODUCT_BRAND.name,logo:PRODUCT_BRAND.logoDark,favicon:PRODUCT_BRAND.favicon,tagline:'The Sports Business Operating System',company:'Logos Zo Technologies Pvt. Ltd.',
  description:'One connected workspace for sports facilities, bookings, training, memberships, teams and finances.',
  heroTitle:'Your Sport.\nYour Business.\nOne Powerful Platform.',heroDescription:'Connect your facilities, bookings, training, memberships, teams and finances. Everything you need to operate and grow your sports business.',
  heroImage:'/images/marketing/snooker.webp',snookerImage:'/images/marketing/snooker.webp',badmintonImage:'/images/marketing/courts.webp',academyImage:'/images/marketing/training.webp',businessImage:'/images/marketing/courts.webp',

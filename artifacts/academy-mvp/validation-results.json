@@ -1,0 +1,83 @@
+{
+  "branch": "feature/academy-setup-mvp-v1",
+  "date": "2026-10-09",
+  "coreRegression": {
+    "discovered": 110,
+    "passed": 109,
+    "skipped": 1,
+    "skipReason": "Keycloak integration runs separately",
+    "command": "deploy/validate-db-schema.sh -Dlogging.level.org.springframework.boot.env=OFF -Dlogging.level.org.springframework.core.env=OFF"
+  },
+  "coreFinalCompatibility": {
+    "passed": 40,
+    "failed": 0,
+    "command": "deploy/validate-db-schema.sh -Dtest=TrainingPersistenceTest,StaffLoginServiceTest,StaffRegistrationTest,OwnerRegistrationTest,CustomerAccessFilterTest -Dlogging.level.org.springframework.boot.env=OFF -Dlogging.level.org.springframework.core.env=OFF"
+  },
+  "loginService": {
+    "passed": 15,
+    "failed": 0,
+    "command": "mvn --batch-mode -f arena-login/pom.xml verify"
+  },
+  "frontend": {
+    "passed": 47,
+    "failed": 0,
+    "testCommand": "npm --prefix arena-ui test",
+    "buildCommand": "npm --prefix arena-ui run build",
+    "productionBuildPassed": true
+  },
+  "keycloak": {
+    "automaticRegistrationOnRealmCreate": true,
+    "automaticRegistrationOnRestart": true,
+    "noDuplicateActions": true,
+    "automaticSmtpConfiguration": true,
+    "emailBranding": true,
+    "verified": true,
+    "requiredActionsCompleted": true,
+    "passwordStoredByKeycloak": true,
+    "singleUseLinkVerified": true,
+    "expiredLinkRejected": true
+  },
+  "browser": {
+    "passed": true,
+    "usesIsolatedApiFixtures": true,
+    "pages": [
+      "dashboard",
+      "setup",
+      "sports",
+      "facilities",
+      "staff",
+      "batches"
+    ],
+    "responsiveWidths": [
+      820,
+      390
+    ],
+    "managerAndInstructorRestrictions": true,
+    "perSportModels": true,
+    "horizontalOverflow": false,
+    "javascriptPageErrors": 0
+  },
+  "deployment": {
+    "liveDatabaseModified": false,
+    "sitDeployed": false,
+    "productionDeployed": false,
+    "requirements": "Academy migrations and local Keycloak startup configuration now installed; no SIT/production deployment.",
+    "localKeycloakRecreated": true
+  },
+  "localKeycloakStartup": {
+    "realm": "arena-dev",
+    "actionRegistered": true,
+    "enabled": true,
+    "defaultAction": false,
+    "actionCount": 1,
+    "emailTheme": "arena-academy",
+    "smtpConfigured": true,
+    "smtpUsernameMatchesConfiguredValue": true,
+    "smtpAuth": "true",
+    "smtpStarttls": "true"
+  },
+  "infrastructureRegression": {
+    "passed": 17,
+    "failed": 0
+  }
+}

@@ -1,3 +1,4 @@
+import {ProductLogoComponent} from '../branding/product-logo.component';
 import {CommandCentreApi} from '../command-centre/command-centre.service';
 import {WorkspaceAccessService} from '../navigation/workspace-access.service';
 import { Component, OnInit, inject } from '@angular/core';
@@ -9,10 +10,11 @@ import { apiError, scrollToTopOnError } from '../api-error';
 @Component({
   selector: 'app-auth-callback',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ProductLogoComponent],
   template: `
     <div class="callback-container">
       <div class="callback-card">
+        <ao-product-logo class="dark-surface" />
         <div *ngIf="!errorMessage" class="spinner"></div>
         <h2>{{ errorMessage ? 'Unable to complete sign in' : 'Authenticating...' }}</h2>
         <p *ngIf="!errorMessage">Please wait while we complete your login.</p>

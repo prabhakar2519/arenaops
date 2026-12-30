@@ -1,0 +1,92 @@
+{
+  "angularBuild": "passed",
+  "frontendTests": {
+    "total": 154,
+    "passed": 154,
+    "failed": 0,
+    "command": "npm --prefix arena-ui test"
+  },
+  "coreTests": {
+    "total": 277,
+    "passed": 238,
+    "failed": 0,
+    "skipped": 39,
+    "command": "mvn -o -f arena-core/pom.xml test",
+    "qrJpaTests": 15,
+    "securityAndBodyRateTests": 3,
+    "skippedSuites": [
+      "TrainingPersistenceTest (22)",
+      "FacilityPostgresTest (9)",
+      "BillingPersistenceTest (5)",
+      "DatabaseSchemaStartupTest (2)",
+      "AcademyKeycloakIntegrationTest (1)"
+    ]
+  },
+  "loginTests": {
+    "total": 27,
+    "passed": 27,
+    "failed": 0,
+    "command": "mvn -o -f arena-login/pom.xml test",
+    "newPublicProxyAndRateTests": 3
+  },
+  "backendExecutableJarBuilds": "both passed (offline Maven package, tests run separately)",
+  "apiContractCheck": {
+    "coreOperations": 118,
+    "loginOperations": 21,
+    "passed": true
+  },
+  "postgresMigration": {
+    "passed": true,
+    "scope": "Migration SQL and representative prior-schema fixtures, not full live application/Liquibase startup",
+    "singleUseChallenge": true,
+    "tenantForeignKeys": true,
+    "statusSessionLinkConstraint": true,
+    "mobileConstraint": true,
+    "existingOneActiveSessionIndex": true,
+    "disposableContainerRemoved": true
+  },
+  "browser": {
+    "fixtureApis": true,
+    "results": [
+      {
+        "theme": "light",
+        "decodedQr": true,
+        "publicNoLogin": true,
+        "invalidMobileRejected": true,
+        "pendingPersistsOnRefresh": true,
+        "cardDimensionsPreserved": true,
+        "conflictHandled": true,
+        "confirmation": true,
+        "quickStartUnchanged": true,
+        "reusedQrRejected": true,
+        "pageErrors": []
+      },
+      {
+        "theme": "dark-green",
+        "decodedQr": true,
+        "publicNoLogin": true,
+        "invalidMobileRejected": true,
+        "pendingPersistsOnRefresh": true,
+        "cardDimensionsPreserved": true,
+        "conflictHandled": true,
+        "confirmation": true,
+        "quickStartUnchanged": true,
+        "reusedQrRejected": true,
+        "pageErrors": []
+      }
+    ]
+  },
+  "existingFacilityCardCssPreserved": true,
+  "limitations": [
+    "39 environment-gated Core tests skipped",
+    "Browser fixture APIs; no live authenticated BFF/Core/PostgreSQL browser integration",
+    "Process-local rate limits; shared ingress limit required for clustered deployments",
+    "Trusted proxy configuration must strip spoofed forwarded headers; shared-NAT peers may share a rate bucket",
+    "QR frontend origin must be reachable by customer phones and use HTTPS in production",
+    "One customer per challenge; pending list capped at 100",
+    "Five-minute cleanup cadence; session history retains player name as disclosed",
+    "Backups remain subject to existing backup-retention/access policy",
+    "Uncertain public submission may have succeeded; staff should inspect pending list",
+    "Existing Springdoc map-schema generator warning remains"
+  ]
+}
